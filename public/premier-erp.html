@@ -1334,7 +1334,7 @@ invoices:{g:'Sales & AR',ic:'▥',name:'Invoices',fields:[T('no','Invoice no.','
 receipts:{g:'Sales & AR',ic:'⬇',name:'Receipts',fields:[T('no','Receipt no.','RCT-001'),D('date','Date'),REF('customer','Customer','customers','name'),REF('invoice','Invoice','invoices','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank ref')],list:['no','date','customer','invoice','amount','method'],badge:r=>r.method},
 /* ---------------- INVENTORY ---------------- */
 items:{g:'Inventory',ic:'▦',name:'Item Master',actionsCol:1,fields:[AUTOCODE('code','Item code','items','ITM'),T('name','Description'),T('manuf','Manufacturer'),T('model','Model No.'),S('cat','Category',['Consumable','Spare part','Tool','Equipment','Chemical','PPE','Other']),S('unit','UoM',['EA','Grams','Kilo gram','Packet','Tin','Litre','Box','SquareYard','Micrometer','Inches','PCs','Feet','Year','Week','Day','Quarter','Hours','Length','Weight','End','All Sizes','Seal','Reading','R. Trip','Joint','Tool','Lump Sum','Bucket','AU','Unit','Set','Spot','Kelly','Month','Gauge','Can','Metre','Trip']),N('reorder','Reorder level',{nospin:1}),S('curr','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('cost','Item Price',{nospin:1}),T('loc','Default location'),FILEF('file','Attachment (image or PDF, optional)'),A('notes','Notes')],list:['code','name','manuf','model','cat','unit','reorder','cost','loc','attachment'],badge:r=>r.cat},
-stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
+stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[FYAUTOCODE('no','Doc No.','stockmoves','ST'),{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['no','date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
 /* ---------------- PROCUREMENT ---------------- */
 purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,rowPdf:'poPdf',fields:[AUTOCODE('no','PO no.','purchaseorders','PO'),D('date','Date'),S('potype','PO type',['PO','PO_FA','Service PO'],{req:1}),REF('vendor','Vendor','vendors','name'),C('amount','Amount',r=>r.amount?fmt(+r.amount):''),S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('taxpct','Tax %',{nospin:1}),S('freight','Freight Terms',['CFR','FOB','EXW','FCA','FAS','CIF','CIP','CPT','DAF','DES','DEQ','DDU','DDP','DAT','DAP']),S('payterms','Payment Terms',['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT']),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>r.status||'Draft'},D('deldate','Required delivery'),T('shipto','Deliver to'),A('terms','Terms / notes')],list:['no','date','vendor','amount','status','deldate'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>['Issued','Acknowledged','Partially received'].includes(r.status)).length,l:'Open POs'}]},
 grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
@@ -1456,7 +1456,7 @@ const GROUPS=['Home','CRM','Sales & AR','Inventory','Procurement','Fixed Assets'
 const EXTRA_NAV={
   'Home':[{id:'dashboard',ic:'⌂',name:'Dashboard'},{id:'leave_requests',ic:'☐',name:'Leave Requests'},{id:'overtime',ic:'⏱',name:'Remote Work Attendance'}],
   'CRM':[{id:'crm_customers',ic:'◆',name:'Customers'},{id:'crm_services',ic:'⚙',name:'Service Catalogue'},{id:'crm_quotations',ic:'▤',name:'Quotations'}],
-  'Inventory':[{id:'inv_stock_report',ic:'📊',name:'Stock Reports'}],
+  'Inventory':[{id:'inv_stock_report',ic:'📊',name:'Stock Reports'},{id:'inv_stock_txn_report',ic:'🧾',name:'Stock Transaction Report'}],
   // RFQ used to live under CRM > Quotations — now its own Procurement
   // screen. Not linked to Quotations for now (decided separately, later).
   'Procurement':[{id:'crm_rfqs',ic:'✉',name:'RFQ'}],
@@ -1505,7 +1505,7 @@ function bootGoTake(){
 const GROUP_NAV_ORDER={
   'CRM':['crm_customers','crm_services','leads','activities','crm_quotations'],
   'Inspection':['insp_report','insp_list','woalloc','insplocs','contracts','workorders','insp_wo_view','insp_map'],
-  'Inventory':['items','stockmoves','inv_stock_report'],
+  'Inventory':['items','stockmoves','inv_stock_report','inv_stock_txn_report'],
 };
 let NAV_EXPANDED=new Set();
 function navExtraItemHtml(x){
@@ -2050,7 +2050,7 @@ const NAV_ICON={
   dashboard:'home',leave_requests:'calcheck',overtime:'clock',
   crm_customers:'users',crm_services:'cog',leads:'target',activities:'activity',crm_quotations:'filetext',salesorders:'cart',
   invoices:'receipt',receipts:'download',
-  items:'package',stockmoves:'swap',inv_stock_report:'chart',
+  items:'package',stockmoves:'swap',inv_stock_report:'chart',inv_stock_txn_report:'list',
   crm_rfqs:'mail',purchaseorders:'clipboard',grns:'truck',vendorbills:'filetext',payments:'wallet',
   assets:'tag',maintenance:'wrench',
   hr_employees:'users',hr_attendance:'radio',hr_report:'table',hr_holidays:'sun',hr_payroll:'banknote',hr_payroll_slips:'receipt',hr_leave_records:'flag',trainings:'cap',
@@ -9806,6 +9806,93 @@ function stockReportPdf(){
    rows.map(r=>[r.code,r.desc,r.cat,r.current==null?'N/A':fmt(r.current),r.reorder==null?'—':fmt(r.reorder)]));
   doc.out('Stock-Report-'+today());
 }
+/* ============ Stock Transaction Report (Inventory -> Stock Transaction Report) ============
+   Every Stock Transaction line as a ledger row: Doc No., date, type, item, quantity and its effect on
+   stock (same rule as stockAvailable(): Receipt / Adjustment + add, Issue / Adjustment - subtract,
+   Transfer and PR move nothing in the total). Filters: dates, type, location (From or To), item,
+   and a search on Doc No. / reference. Click a row to open the transaction. PDF like the Stock Report. */
+let STXR={from:'',to:'',type:'',loc:'',item:'',q:''};
+const stxrQty=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}); // stock moves in whole units
+function stxrSign(type){return (type==='Receipt'||type==='Adjustment +')?1:((type==='Issue'||type==='Adjustment -')?-1:0);}
+function stxrRows(){
+  const codeOf=new Map(coll('items').map(it=>[it.name,it.code||'']));
+  const q=STXR.q.trim().toLowerCase();
+  const out=[];
+  coll('stockmoves').forEach(r=>{
+    if(STXR.from&&(r.date||'')<STXR.from)return;
+    if(STXR.to&&(r.date||'')>STXR.to)return;
+    if(STXR.type&&r.type!==STXR.type)return;
+    if(STXR.loc&&r.from!==STXR.loc&&r.to!==STXR.loc)return;
+    if(q&&!((r.no||'').toLowerCase().includes(q)||(r.ref||'').toLowerCase().includes(q)))return;
+    const sign=stxrSign(r.type);
+    (r.smlines||[]).filter(l=>l.item||l.qty).forEach(l=>{
+      if(STXR.item&&l.item!==STXR.item)return;
+      const qty=+l.qty||0;
+      out.push({id:r.id,no:r.no||'',date:r.date||'',type:r.type||'',code:codeOf.get(l.item)||'',item:l.item||'',qty,
+        effect:sign*qty,sign,from:r.from||'',to:r.to||'',ref:r.ref||'',who:r.who||'',note:l.note||''});
+    });
+  });
+  return out.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no,undefined,{numeric:true}));
+}
+function stxrEffectText(r){return r.sign>0?'+'+stxrQty(r.qty):r.sign<0?'−'+stxrQty(r.qty):'0 ('+(r.type==='Transfer'?'transfer':'no movement')+')';}
+function renderStockTxnReport(){
+  recEnsure('items');recEnsure('stockmoves'); // live with the latest Stock Transactions
+  const c=document.getElementById('content');
+  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';
+  const types=['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)'];
+  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+  const ctl='padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
+  c.innerHTML='<div class="kpis" id="stxr-kpis"></div>'+
+   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction line, with its document number and effect on stock</span>'+
+    '<span style="margin-left:auto"><button class="btn ghost" onclick="stockTxnReportPdf()">↓ Download PDF</button></span></div>'+
+   '<div class="card-b">'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0">From<input type="date" style="'+ctl+'" value="'+esc(STXR.from)+'" onchange="STXR.from=this.value;stxrRefresh()"></label>'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0">To<input type="date" style="'+ctl+'" value="'+esc(STXR.to)+'" onchange="STXR.to=this.value;stxrRefresh()"></label>'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0">Type<select style="'+ctl+'" onchange="STXR.type=this.value;stxrRefresh()">'+opt('','All types',STXR.type)+types.map(t=>opt(t,t,STXR.type)).join('')+'</select></label>'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0">Location<select style="'+ctl+'" onchange="STXR.loc=this.value;stxrRefresh()">'+opt('','All locations',STXR.loc)+STOCK_LOCATIONS.map(t=>opt(t,t,STXR.loc)).join('')+'</select></label>'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0">Item<select style="'+ctl+';max-width:240px" onchange="STXR.item=this.value;stxrRefresh()">'+opt('','All items',STXR.item)+items.map(t=>opt(t,t,STXR.item)).join('')+'</select></label>'+
+     '<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0;flex:1;min-width:180px">Search<input type="search" style="'+ctl+'" placeholder="Doc No. or reference" value="'+esc(STXR.q)+'" oninput="STXR.q=this.value;stxrRefresh()"></label>'+
+     '<button class="btn ghost small" onclick="STXR={from:\'\',to:\'\',type:\'\',loc:\'\',item:\'\',q:\'\'};renderStockTxnReport()">Clear</button>'+
+    '</div>'+
+    '<div class="tblwrap" id="stxr-table"></div>'+
+   '</div></div>';
+  stxrRefresh();
+}
+function stxrRefresh(){
+  const rows=stxrRows();
+  const docs=new Set(rows.map(r=>r.id)).size;
+  const tin=rows.filter(r=>r.sign>0).reduce((s,r)=>s+r.qty,0),tout=rows.filter(r=>r.sign<0).reduce((s,r)=>s+r.qty,0);
+  const k=document.getElementById('stxr-kpis');
+  if(k)k.innerHTML='<div class="kpi"><span>Transactions</span><b>'+docs+'</b></div>'+
+   '<div class="kpi"><span>Item Lines</span><b>'+rows.length+'</b></div>'+
+   '<div class="kpi"><span>Total In (qty)</span><b>'+stxrQty(tin)+'</b></div>'+
+   '<div class="kpi"><span>Total Out (qty)</span><b'+(tout?' class="warn"':'')+'>'+stxrQty(tout)+'</b></div>';
+  const t=document.getElementById('stxr-table');if(!t)return;
+  t.innerHTML='<table><thead><tr><th>Doc No.</th><th>Date</th><th>Type</th><th>Item No.</th><th>Item Description</th><th class="num">Qty</th><th class="num">Stock Effect</th><th>From</th><th>To</th><th>Reference</th><th>By</th></tr></thead><tbody>'+
+   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="smViewOpen(\''+esc(r.id)+'\')"><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
+     '<td><span class="pill '+pillCls(r.type)+'">'+esc(r.type||'—')+'</span></td><td>'+esc(r.code)+'</td><td>'+esc(r.item)+'</td>'+
+     '<td class="num">'+stxrQty(r.qty)+'</td>'+
+     '<td class="num" style="font-weight:700;color:'+(r.sign>0?'var(--teal)':r.sign<0?'var(--rose)':'var(--faint)')+'">'+stxrEffectText(r)+'</td>'+
+     '<td>'+esc(r.from)+'</td><td>'+esc(r.to)+'</td><td>'+esc(r.ref)+'</td><td>'+esc(r.who)+'</td></tr>').join('')
+    :'<tr><td colspan="11" class="empty">No stock transactions match these filters.</td></tr>')+
+   '</tbody></table>';
+}
+function stockTxnReportPdf(){
+  const rows=stxrRows();
+  if(!rows.length)return toast('No stock transactions to report.','err');
+  const parts=[];
+  if(STXR.from||STXR.to)parts.push((STXR.from||'start')+' to '+(STXR.to||'today'));
+  if(STXR.type)parts.push(STXR.type);
+  if(STXR.loc)parts.push(STXR.loc);
+  if(STXR.item)parts.push(STXR.item);
+  if(STXR.q)parts.push('"'+STXR.q+'"');
+  const doc=new PdfDoc({landscape:true});
+  doc.header('STOCK TRANSACTION REPORT',(parts.length?parts.join(' · ')+' — ':'All transactions — ')+'as of '+today());
+  doc.table(['Doc No.','Date','Type','Item No.','Item Description','Qty','Stock Effect','From','To','Reference','By'],
+   rows.map(r=>[r.no,r.date,r.type,r.code,r.item,stxrQty(r.qty),stxrEffectText(r).replace('−','-'),r.from,r.to,r.ref,r.who]));
+  doc.out('Stock-Transaction-Report-'+today());
+}
 function smPickItem(i,v){
   SML[i].item=v;
   const el=document.getElementById('sm-avail-'+i);
@@ -9853,7 +9940,7 @@ function smRefresh(){renderModule._lk=true;const z=document.getElementById('sm-z
 function smEditOpen(id){editId=id;renderModule._lk=false;render();}
 function smViewOpen(id){
   const rec=coll('stockmoves').find(r=>r.id===id);if(!rec)return;
-  document.getElementById('smviewmodal-title').textContent='Stock Transaction'+(rec.ref?' — '+rec.ref:'')+(rec.date?' — '+rec.date:'');
+  document.getElementById('smviewmodal-title').textContent='Stock Transaction'+(rec.no?' '+rec.no:'')+(rec.ref?' — '+rec.ref:'')+(rec.date?' — '+rec.date:'');
   document.getElementById('smviewmodal-body').innerHTML=smViewHtml(rec);
   openModal('smviewmodal');
 }
@@ -9861,6 +9948,7 @@ function smViewHtml(rec){
   const detail=(label,html)=>'<div><div class="hint" style="margin-bottom:3px">'+esc(label)+'</div><div style="font-size:14.5px;font-weight:600">'+(html||'<span style="opacity:.4">—</span>')+'</div></div>';
   const lines=rec.smlines||[];
   return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;padding:2px 2px 20px;border-bottom:1px solid var(--line);margin-bottom:16px">'+
+    detail('Doc No.',esc(rec.no||''))+
     detail('Date',esc(rec.date||''))+
     detail('Type','<span class="pill '+pillCls(rec.type)+'" style="font-size:13px">'+esc(rec.type||'—')+'</span>')+
     detail('From Location',esc(rec.from||''))+
@@ -19150,7 +19238,7 @@ function renderInspMap(){
    :'<div class="empty">No contracts or work orders yet. Add clients under CRM, then create contracts and work orders in the Inspection section.</div>')+
   '</div></div>';
 }
-const TITLES={dashboard:['Home','Dashboard'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
+const TITLES={dashboard:['Home','Dashboard'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
 function render(){
   let crumb,title;
   if(!SESSION){return;}
@@ -19164,7 +19252,7 @@ function render(){
   if(route.startsWith('m_')){const m=MODULES[modKey()];crumb=m.g;title=m.name;renderModule();}
   else{
     const t=TITLES[route]||['Home','Dashboard'];crumb=t[0];title=t[1];
-    ({dashboard:renderDashboard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
+    ({dashboard:renderDashboard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
   }
   document.getElementById('crumb').textContent=crumb.toUpperCase();
   document.getElementById('title').textContent=title;

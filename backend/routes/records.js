@@ -17,6 +17,7 @@ const multer = require('multer');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
 const { canAccess } = require('../roles');
+const docNumbers = require('../docNumbers');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -299,6 +300,10 @@ router.post('/:module/import', requireWrite, async (req, res) => {
     if (result.affectedRows) added++;
   }
   if (added) await audit(req.erpUser.employeeId, 'records-import', `${req.params.module}: ${added} record(s)`);
+  // Uploaded records of a numbered register (Stock Transactions) get their document numbers now.
+  if (added && docNumbers.hasSeries(req.params.module)) {
+    try { await docNumbers.backfill(req.params.module); } catch (e) { console.warn('[records] numbering after import:', e.message); }
+  }
   res.json({ ok: true, added, received: list.length });
 });
 
@@ -333,11 +338,18 @@ async function upsert(req, res, id) {
     released = want === 'ReleasedForApproval' && was !== 'ReleasedForApproval';
   }
 
-  await pool.query(
+  const write = (db) => db.query(
     `INSERT INTO erp_records (module, id, data, created_by, updated_by) VALUES (?,?,?,?,?)
      ON DUPLICATE KEY UPDATE data = VALUES(data), updated_by = VALUES(updated_by), deleted_at = NULL`,
     [req.params.module, id, JSON.stringify(rec), req.erpUser.employeeId, req.erpUser.employeeId]
   );
+  // A numbered register (Stock Transactions): the document number is settled and written under one
+  // lock, so two saves at the same moment can never end up with the same number (see ../docNumbers.js).
+  if (docNumbers.hasSeries(module)) {
+    await docNumbers.withLock(module, async (conn) => { await docNumbers.ensureDocNo(conn, module, id, rec); await write(conn); });
+  } else {
+    await write(pool);
+  }
   await audit(req.erpUser.employeeId, 'record-save', `${req.params.module}/${id}`);
   /* Pushed and released: the person this inspector reports to is told,
      here, where we know it actually reached the server. A failure to
