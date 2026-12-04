@@ -33,6 +33,13 @@
        remove  -> the person is OFF every day outside [start,end]
                   (start = when they joined the job, end = last day they
                   were on it)
+       An add / replace with NO end date is still going on: the new person
+       is ON from its start date through the end of the job, or through TODAY
+       while the job itself has no end date.
+     On a stale job (see above) the original crew only gets the start day, but
+     a change recorded on it says who was there and since when, so its people
+     count for its own dates (no end date: through today, for the same
+     OPEN_JOB_MAX_DAYS from the change's own start).
      Nobody is ever on a job outside the job's own start..end window.
      Later changes (higher id) always win over earlier ones for the same day,
      since they're applied in chronological order.
@@ -85,12 +92,26 @@ function effectiveJobRange(job, today) {
   return { start, end: today, open: true };
 }
 
+// The last day anyone can be on the job. Only a stale job's crew changes reach
+// past its own (start-day-only) range.
+const lastJobDay = (range, today) => (range.stale ? today : range.end);
+
+// The last day of an add / replace: its own end date, or — while it has none —
+// the end of the job (today, if the job is still open).
+function changeEnd(c, cs, range, today) {
+  const ce = toYmd(c.end_date);
+  if (ce || c.change_type === 'remove') return ce;
+  if (range.stale && daysBetween(cs, today) > OPEN_JOB_MAX_DAYS) return cs;
+  return lastJobDay(range, today);
+}
+
 // Is member `m` (normalized name) on this job on day `d`?
-function onJobOn(m, d, range, baseTokens, changes) {
-  if (d < range.start || d > range.end) return false;
-  let on = baseTokens.has(m);
+function onJobOn(m, d, range, baseTokens, changes, today) {
+  if (d < range.start || d > lastJobDay(range, today)) return false;
+  let on = baseTokens.has(m) && d <= range.end;
   for (const c of changes) {
-    const cs = toYmd(c.start_date), ce = toYmd(c.end_date);
+    const cs = toYmd(c.start_date);
+    const ce = cs && changeEnd(c, cs, range, today);
     if (!cs || !ce) continue;
     const oldN = normName(c.old_value), newN = normName(c.new_value);
     if (c.change_type === 'add') {
@@ -118,7 +139,7 @@ function jobPresence(job, changes, today, from, to, nameToEmp) {
   const result = new Map();
   const range = effectiveJobRange(job, today);
   if (!range) return result;
-  const ws = maxYmd(range.start, from), we = minYmd(range.end, to);
+  const ws = maxYmd(range.start, from), we = minYmd(lastJobDay(range, today), to);
   if (ws > we) return result;
 
   const baseTokens = new Set([...splitNames(job.inspector_name), ...splitNames(job.inspector_team)]);
@@ -132,7 +153,7 @@ function jobPresence(job, changes, today, from, to, nameToEmp) {
     const empId = nameToEmp.get(m);
     if (empId == null) continue;
     for (let d = ws; d <= we; d = addDays(d, 1)) {
-      if (onJobOn(m, d, range, baseTokens, changes)) {
+      if (onJobOn(m, d, range, baseTokens, changes, today)) {
         if (!result.has(empId)) result.set(empId, new Set());
         result.get(empId).add(d);
       }
