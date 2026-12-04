@@ -82,7 +82,7 @@ async function buildPlan(body) {
   const { days, people } = readSheet(body.csv);
   const today = localYmd(new Date());
   const from = periodStart(days, body.from, today), to = addDays(from, days.length - 1);
-  const plan = { from, to, employees: 0, apply: [], missing: [], kept: [], different: [], unknownCodes: [], unknownEmployees: [] };
+  const plan = { from, to, employees: 0, apply: [], done: [], missing: [], kept: [], different: [], unknownCodes: [], unknownEmployees: [] };
 
   const [emps] = await pool.query(
     `SELECT e.id, e.employee_id AS code, e.full_name AS name, s.shift_end FROM employees e LEFT JOIN erp_employee_shifts s ON s.employee_id = e.id`);
@@ -107,13 +107,13 @@ async function buildPlan(body) {
       const r = erp.get(emp.id + '|' + date);
       if (!code || code === 'A' || date > today || !r) return;
       const row = { employeeId: emp.id, code: emp.code, name: emp.name, date, sheet: code,
-        erp: r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay' ? (r.dayType === 'Leave' ? r.leaveType : 'Leave Without Pay') : r.dayType };
+        erp: r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay' ? (r.dayType === 'Leave' ? r.leaveType : 'Leave Without Pay') : r.workMode || r.dayType };
       if (PRESENT[code]) {
         if (r.dayType === 'Absent' || r.dayType === 'LeaveWithoutPay') plan.missing.push(row);
       } else if (!LEAVES[code] && code !== 'WFH') plan.unknownCodes.push(row);
       else if (r.dayType === 'Absent') plan.apply.push({ ...row, shiftStart: r.shiftStart, shiftEnd: emp.shift_end });
-      else if (r.dayType === 'Present' || r.dayType === 'Field') { if (code !== 'WFH') plan.kept.push(row); }
-      else if ((r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay') && row.erp !== LEAVES[code]) plan.different.push(row);
+      else if (r.dayType === 'Present' || r.dayType === 'Field') (code === 'WFH' && r.workMode ? plan.done : plan.kept).push(row);
+      else if (r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay') (row.erp === LEAVES[code] ? plan.done : plan.different).push(row);
     });
   }
   return plan;

@@ -2621,32 +2621,36 @@ function atsPreview(){
   ATS.plan=null;
   return atsCall(()=>api('/api/attendance-sheet/preview',{method:'POST',body:JSON.stringify({csv:ATS.csv,from:document.getElementById('attsheet-from').value||undefined})}));
 }
-const ATS_LISTS=[
-  ['missing','Sheet: Present — ERP: Absent','These days are only listed, nothing is changed on them.'],
-  ['apply','Will be applied','Absent in the ERP today; the sheet has a leave or Work From Home.'],
-  ['kept','Sheet: leave — ERP: present','The ERP has a punch or a field job on these days, so they stay present.'],
-  ['different','Already on another leave in the ERP','Left as they are.'],
-  ['unknownCodes','Codes the ERP does not know','Nothing is changed on these days.'],
-];
+// Everything except "sheet present / ERP absent" is one table; Result says what happens to the day.
+const ATS_RESULT={apply:'Will be applied',done:'Already in the ERP',kept:'Stays present',different:'Stays on its ERP leave',unknownCodes:'Unknown code — no change'};
+function atsRows(k){
+  if(k==='missing')return ATS.plan.missing;
+  return Object.keys(ATS_RESULT).flatMap(x=>ATS.plan[x].map(r=>({...r,result:ATS_RESULT[x]})))
+    .sort((a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true})||a.date.localeCompare(b.date));
+}
 function atsRender(){
   const p=ATS.plan,body=document.getElementById('attsheet-body');
   document.getElementById('attsheet-from').value=p.from;
-  const list=([k,title,hint])=>p[k].length?'<details'+(k==='missing'?' open':'')+' style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;font-weight:700">'+title+' ('+p[k].length+')</summary>'+
-    '<div class="hint" style="margin:5px 0">'+hint+' <button class="btn ghost small" onclick="atsExport(\''+k+'\')">⬇ Excel</button></div>'+
-    '<div class="tblwrap eshift-list"><table><thead><tr><th>ID</th><th>Name</th><th>Date</th><th>Day</th><th>Sheet</th><th>ERP</th></tr></thead><tbody>'+
-    p[k].map(r=>'<tr><td>'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td>'+rptFmtDate(r.date)+'</td><td>'+rptFmtDay(r.date)+'</td><td class="new">'+esc(r.sheet)+'</td><td>'+esc(r.erp)+'</td></tr>').join('')+
-    '</tbody></table></div></details>':'';
+  const table=(k,title,hint)=>{
+    const rows=atsRows(k),res=k==='rest';
+    return '<div style="margin-top:14px;font-size:12.5px;font-weight:700">'+title+' ('+rows.length+')'+(rows.length?' <button class="btn ghost small" style="margin-left:6px" onclick="atsExport(\''+k+'\')">⬇ Excel</button>':'')+'</div>'+
+    '<div class="hint" style="margin:4px 0 6px">'+hint+'</div>'+
+    (rows.length?'<div class="tblwrap eshift-list"><table><thead><tr><th>ID</th><th>Name</th><th>Date</th><th>Day</th><th>Sheet</th><th>ERP</th>'+(res?'<th>Result</th>':'')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td>'+rptFmtDate(r.date)+'</td><td>'+rptFmtDay(r.date)+'</td><td class="new">'+esc(r.sheet)+'</td><td>'+esc(r.erp)+'</td>'+(res?'<td>'+r.result+'</td>':'')+'</tr>').join('')+
+    '</tbody></table></div>':'');
+  };
   const imp=p.imported.leaves||p.imported.wfhDays;
   body.innerHTML='<div style="font-size:12.5px"><b>'+rptFmtDate(p.from)+' → '+rptFmtDate(p.to)+'</b> · '+p.employees+' employees matched</div>'+
     (p.lockedPayroll.length?'<div class="lerr" style="display:block;margin-top:8px">Payroll '+esc(p.lockedPayroll.join(', '))+' is already saved. It will not change until it is deleted and generated again.</div>':'')+
     (imp?'<div class="hint" style="margin-top:8px">Already applied for this period: '+p.imported.leaves+' leave request(s), '+p.imported.wfhDays+' Work From Home day(s). <button class="btn ghost small" onclick="atsUndo()">Undo</button></div>':'')+
     (p.unknownEmployees.length?'<div style="margin-top:10px;font-size:12.5px"><b>Employees not matched ('+p.unknownEmployees.length+')</b> — skipped:<br>'+p.unknownEmployees.map(u=>esc(u.code+' '+u.name+' — '+u.why)).join('<br>')+'</div>':'')+
-    (p.missing.length?'':'<div class="hint" style="margin-top:10px">No day is Present in the sheet and Absent in the ERP.</div>')+
-    ATS_LISTS.map(list).join('');
+    table('missing','Sheet: Present — ERP: Absent','Only listed, nothing is changed on these days.')+
+    table('rest','All leaves and Work From Home in the sheet','Only the days marked “Will be applied” change.');
 }
 function atsExport(k){
-  const p=ATS.plan;
-  dlXlsx(buildXlsxBlob([['ID','Name','Date','Day','Sheet','ERP']].concat(p[k].map(r=>[String(r.code),r.name,r.date,rptFmtDay(r.date),r.sheet,r.erp]))),'attendance-sheet-'+k+'-'+p.from+'_to_'+p.to+'.xlsx');
+  const p=ATS.plan,res=k==='rest';
+  dlXlsx(buildXlsxBlob([['ID','Name','Date','Day','Sheet','ERP'].concat(res?['Result']:[])].concat(atsRows(k).map(r=>[String(r.code),r.name,r.date,rptFmtDay(r.date),r.sheet,r.erp].concat(res?[r.result]:[])))),
+    (res?'attendance-sheet-leaves-':'sheet-present-erp-absent-')+p.from+'_to_'+p.to+'.xlsx');
 }
 async function atsApply(){
   const p=ATS.plan;
