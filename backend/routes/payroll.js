@@ -20,6 +20,9 @@
                                                      counts as a Late (arrival
                                                      time can't be verified)
      Absent                                       -> 0 paid day (deduction)
+     Absent on a Saturday                         -> 1 paid day (no deduction, for anyone):
+                                                     counted as a Weekly Off here, while the
+                                                     Attendance Report still says Absent
      WeeklyOff / Holiday                          -> 1 paid day (no deduction)
      Leave (Approved)      Half Day request -> 0.5 paid day, else 1 paid day
      LeaveWithoutPay        Half Day request -> 0.5 deducted day, else 1
@@ -310,7 +313,7 @@ async function buildPayrollReport({ from, to, mode, departments, employees }) {
         }
         if (d.late) lateArrivals++;
       } else if (d.dayType === 'Field') { presentDays++; fieldDays++; } // out on a job (JLR) instead of at an office machine — paid the same as Present
-      else if (d.dayType === 'Absent') absentDays++;
+      else if (d.dayType === 'Absent') { if (d.dayOfWeek === 6) saturdayOffDays++; else absentDays++; }
       else if (d.dayType === 'WeeklyOff') { if (d.dayOfWeek === 0) sundayDays++; else saturdayOffDays++; }
       else if (d.dayType === 'Holiday' || d.dayType === 'CompanyOff') holidayDays++;
       else if (d.dayType === 'Leave') paidLeaveDays += d.leaveRequestType === 'Half Day' ? 0.5 : 1;

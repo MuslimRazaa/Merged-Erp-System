@@ -6,10 +6,13 @@
    ERP's own day-by-day attendance (computeAttendanceRows), and ONLY days the
    ERP has as Absent are filled in:
      AL CL ML FB -> an Approved leave (paid)
+     L           -> half day: an Approved Half Day Casual Leave
      LWP         -> Leave Without Pay (deducted)
      WFH         -> Present (Work From Home): the shift's own start and end,
                     saved as source 'manual-wfh'
-   A day the ERP already has as present, on leave or off is never changed.
+   A day the ERP already has as present, on leave or off is never changed, and
+   neither is a Saturday: it keeps whatever status it has (payroll does not
+   deduct an absent Saturday, see routes/payroll.js).
    Days the sheet has as present (P / F) but the ERP has as Absent / unpaid are
    only listed, never filled.
 
@@ -33,8 +36,9 @@ router.use(requireAuth, (req, res, next) => {
   next();
 });
 
-const LEAVES = { AL: 'Annual Leave', CL: 'Casual Leave', ML: 'Medical Leave', FB: 'Field Break', LWP: 'Leave Without Pay' };
+const LEAVES = { AL: 'Annual Leave', CL: 'Casual Leave', ML: 'Medical Leave', FB: 'Field Break', LWP: 'Leave Without Pay', L: 'Casual Leave' };
 const PRESENT = { P: 'Present', F: 'Field' };
+const isSaturday = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).getDay() === 6; };
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const tagOf = (from, to) => `Attendance sheet ${from} to ${to}`;
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
@@ -82,7 +86,7 @@ async function buildPlan(body) {
   const { days, people } = readSheet(body.csv);
   const today = localYmd(new Date());
   const from = periodStart(days, body.from, today), to = addDays(from, days.length - 1);
-  const plan = { from, to, employees: 0, apply: [], done: [], missing: [], kept: [], different: [], unknownCodes: [], unknownEmployees: [] };
+  const plan = { from, to, employees: 0, apply: [], missing: [], unknownCodes: [], unknownEmployees: [] };
 
   const [emps] = await pool.query(
     `SELECT e.id, e.employee_id AS code, e.full_name AS name, s.shift_end FROM employees e LEFT JOIN erp_employee_shifts s ON s.employee_id = e.id`);
@@ -105,15 +109,13 @@ async function buildPlan(body) {
     person.days.forEach((code, i) => {
       const date = addDays(from, i);
       const r = erp.get(emp.id + '|' + date);
-      if (!code || code === 'A' || date > today || !r) return;
+      if (!code || code === 'A' || date > today || !r || isSaturday(date)) return;
       const row = { employeeId: emp.id, code: emp.code, name: emp.name, date, sheet: code,
-        erp: r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay' ? (r.dayType === 'Leave' ? r.leaveType : 'Leave Without Pay') : r.workMode || r.dayType };
+        erp: r.dayType === 'LeaveWithoutPay' ? 'Leave Without Pay' : r.dayType };
       if (PRESENT[code]) {
         if (r.dayType === 'Absent' || r.dayType === 'LeaveWithoutPay') plan.missing.push(row);
       } else if (!LEAVES[code] && code !== 'WFH') plan.unknownCodes.push(row);
       else if (r.dayType === 'Absent') plan.apply.push({ ...row, shiftStart: r.shiftStart, shiftEnd: emp.shift_end });
-      else if (r.dayType === 'Present' || r.dayType === 'Field') (code === 'WFH' && r.workMode ? plan.done : plan.kept).push(row);
-      else if (r.dayType === 'Leave' || r.dayType === 'LeaveWithoutPay') (row.erp === LEAVES[code] ? plan.done : plan.different).push(row);
     });
   }
   return plan;
@@ -147,15 +149,15 @@ router.post('/apply', route(async (req) => {
       const runs = [];
       for (const d of plan.apply.filter((x) => x.sheet !== 'WFH')) {
         const last = runs[runs.length - 1];
-        if (last && last.employeeId === d.employeeId && last.sheet === d.sheet && addDays(last.to, 1) === d.date) last.to = d.date;
+        if (last && last.employeeId === d.employeeId && last.sheet === d.sheet && d.sheet !== 'L' && addDays(last.to, 1) === d.date) last.to = d.date;
         else runs.push({ employeeId: d.employeeId, sheet: d.sheet, from: d.date, to: d.date });
       }
       for (const r of runs) {
         const [ins] = await conn.query(
           `INSERT INTO erp_leave_requests
              (employee_id, created_by, leave_request_type, leave_type, from_date, to_date, request_date, remarks, status, decided_by, decided_at)
-           VALUES (?,?,'Full Day',?,?,?,?,?,?,?,NOW())`,
-          [r.employeeId, req.erpUser.id, LEAVES[r.sheet], r.from, r.to, localYmd(new Date()), tag, r.sheet === 'LWP' ? 'Leave Without Pay' : 'Approved', req.erpUser.id]);
+           VALUES (?,?,?,?,?,?,?,?,?,?,NOW())`,
+          [r.employeeId, req.erpUser.id, r.sheet === 'L' ? 'Half Day' : 'Full Day', LEAVES[r.sheet], r.from, r.to, localYmd(new Date()), tag, r.sheet === 'LWP' ? 'Leave Without Pay' : 'Approved', req.erpUser.id]);
         await conn.query('UPDATE erp_leave_requests SET doc_no = ? WHERE id = ?', ['LV-' + String(ins.insertId).padStart(6, '0'), ins.insertId]);
       }
       const punches = [];
