@@ -4533,8 +4533,9 @@ function empSectionHtml(k){
    '<div class="card" style="margin-top:12px;padding:12px 14px;background:var(--card2,#f8f9fb)">'+
     '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ef-latewaived"> <b style="font-size:12.5px">Waive Late Deduction (Payroll)</b></label>'+
     '<div class="hint" style="margin-top:4px">Payroll keeps counting and showing this employee\'s lates and the late-penalty deduction amount exactly as normal — it just won\'t actually subtract that amount from their final payable salary.</div>'+
-    '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:12px"><input type="checkbox" id="ef-absentwfh"> <b style="font-size:12.5px">Absent days count as Work From Home</b></label>'+
-    '<div class="hint" style="margin-top:4px">Any day this employee would be Absent is shown as Present (Work From Home), and Payroll pays it as a normal present day.</div>'+
+    '<b style="display:block;font-size:12.5px;margin:14px 0 6px">Absent days count as Work From Home</b>'+
+    '<div class="fgrid">'+efField('ef-wfhfrom','From','date')+efField('ef-wfhto','To','date')+'</div>'+
+    '<div class="hint" style="margin-top:4px">Between these dates, any day this employee would be Absent is shown as Present (Work From Home), and Payroll pays it as a normal present day. Leave both empty for normal attendance.</div>'+
    '</div>'+
    (EMP_EDIT?'<div class="hint" style="margin-top:6px">Changing Employee ID here fixes it in the ERP (login, payroll, records) immediately. If this ID is also registered on the physical attendance machine, update it there too, or future punches won\'t match this employee.</div>':'');
   if(k==='personal')return '<div class="fgrid">'+
@@ -5249,7 +5250,6 @@ function empFillFormInner(){
     document.getElementById('ef-spousena').checked=false;document.getElementById('ef-motherna').checked=false;
     empToggleNA('spouse');empToggleNA('mother');
     document.getElementById('ef-latewaived').checked=false;
-    document.getElementById('ef-absentwfh').checked=false;
     const newAccessEl=document.getElementById('ef-erpaccess');
     if(newAccessEl){newAccessEl.checked=true;empToggleErpAccessOn();}
     empPayTypeShow('monthly');
@@ -5312,7 +5312,7 @@ function empFillFormInner(){
   document.getElementById('ef-motherna').checked=!!p.motherNa;
   empToggleNA('spouse');empToggleNA('mother');
   document.getElementById('ef-latewaived').checked=!!p.lateDeductionWaived;
-  document.getElementById('ef-absentwfh').checked=!!p.absentAsWfh;
+  set('ef-wfhfrom',p.absentWfhFrom||'');set('ef-wfhto',p.absentWfhTo||'');
   set('ef-dob',(p.dateOfBirth||'').slice(0,10));
   empRecalcGross();empRecalcAge();
 }
@@ -5332,6 +5332,8 @@ async function empSave(){
   const payType=v('ef-paytype')||'monthly';
   if(payType==='monthly'&&!v('ef-gross'))return showErr('Gross Salary is required (or switch Pay Type to Daily Rate).','comp');
   if(payType==='daily'&&!v('ef-perday'))return showErr('Per Day Rate is required (or switch Pay Type to Monthly Salary).','comp');
+  const wfhFrom=v('ef-wfhfrom'),wfhTo=v('ef-wfhto');
+  if(!wfhFrom!==!wfhTo||wfhFrom>wfhTo)return showErr('Work From Home needs both a From and a To date, with From first (or leave both empty).','basic');
   const pw=v('ef-pw'),pw2=v('ef-pw2');
   if(!EMP_EDIT&&(!pw||!pw2))return showErr('Password and Confirm Password are required for a new employee.','access');
   if((pw||pw2)&&pw!==pw2)return showErr('Password and Confirm Password do not match.','access');
@@ -5376,7 +5378,7 @@ async function empSave(){
       otherAllowances:EMP_ALLOW.filter(a=>a.title||a.amount).map(a=>({title:a.title||'',amount:+a.amount||0,cur:a.cur||'PKR',validTill:a.validTill||null})),
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
-      absentAsWfh:document.getElementById('ef-absentwfh').checked
+      absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null
     })});
 
     if(v('ef-shiftstart')){

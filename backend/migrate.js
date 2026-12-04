@@ -860,22 +860,25 @@ async function migrate() {
   try { await pool.query('ALTER TABLE erp_employee_profile ADD COLUMN late_deduction_waived TINYINT(1) NULL DEFAULT 0 AFTER employment_type'); }
   catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
 
-  // Employee form's Basic tab: "Absent days count as Work From Home" checkbox
-  // (see computeAttendanceRows in routes/attendance.js). Ticked once, when the
-  // column is created, for the Management staff HR listed; from then on it is
+  // Employee form's Basic tab: "Absent days count as Work From Home" From / To
+  // (see computeAttendanceRows in routes/attendance.js). Filled once, when the
+  // columns are created, for the Management staff HR listed; from then on it is
   // edited on the employee's form. Code AND name must match.
   try {
-    await pool.query('ALTER TABLE erp_employee_profile ADD COLUMN absent_as_wfh TINYINT(1) NULL DEFAULT 0 AFTER late_deduction_waived');
+    await pool.query('ALTER TABLE erp_employee_profile ADD COLUMN absent_wfh_from DATE NULL AFTER late_deduction_waived, ADD COLUMN absent_wfh_to DATE NULL AFTER absent_wfh_from');
     for (const [code, name] of [['135', 'nafees'], ['43', 'sameer'], ['3', 'zamir'], ['1694', 'eman'], ['1478', 'yasmin']]) {
       const [r] = await pool.query(
-        `INSERT INTO erp_employee_profile (employee_id, absent_as_wfh)
-         SELECT id, 1 FROM employees WHERE TRIM(LEADING '0' FROM TRIM(employee_id)) = ? AND LOWER(full_name) LIKE ?
-         ON DUPLICATE KEY UPDATE absent_as_wfh = 1`,
+        `INSERT INTO erp_employee_profile (employee_id, absent_wfh_from, absent_wfh_to)
+         SELECT id, '2026-10-26', '2026-11-25' FROM employees WHERE TRIM(LEADING '0' FROM TRIM(employee_id)) = ? AND LOWER(full_name) LIKE ?
+         ON DUPLICATE KEY UPDATE absent_wfh_from = '2026-10-26', absent_wfh_to = '2026-11-25'`,
         [code, `%${name}%`]
       );
-      console.log(`[absent-as-wfh] ${code} ${name}: ${r.affectedRows ? 'ticked' : 'no such employee here'}`);
+      console.log(`[absent-wfh] ${code} ${name}: ${r.affectedRows ? 'set' : 'no such employee here'}`);
     }
   } catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
+  // The same setting's first version was an open-ended checkbox; the dates replace it.
+  try { await pool.query('ALTER TABLE erp_employee_profile DROP COLUMN absent_as_wfh'); }
+  catch (e) { if (e.code !== 'ER_CANT_DROP_FIELD_OR_KEY') throw e; }
 
   // Accounting > Taxes — the provincial / federal sales-tax-on-services
   // rates. CRM Quotations pick their tax key + % from here (shown on the

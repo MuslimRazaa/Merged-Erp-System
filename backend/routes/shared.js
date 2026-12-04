@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
 const { canAccess } = require('../roles');
+const { toYmd } = require('../fieldJobs');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -49,7 +50,7 @@ const PROFILE_COLUMNS = [
   'ref_name', 'ref_contact', 'ref_email', 'ref_office',
   'kin_name', 'kin_relation', 'kin_contact', 'kin_nic', 'kin_email',
   'salary', 'gross_salary', 'per_day_rate', 'utility_allowance', 'hra', 'field_allowance', 'currency',
-  'other_allowances', 'other_deductions', 'late_deduction_waived', 'absent_as_wfh',
+  'other_allowances', 'other_deductions', 'late_deduction_waived', 'absent_wfh_from', 'absent_wfh_to',
 ];
 // These two PROFILE_COLUMNS hold a JSON array, not a plain scalar — written
 // as a JSON string (mysql2 would otherwise mis-serialize a JS array/object
@@ -93,12 +94,13 @@ router.get('/employees', requireGroup('Human Resources'), async (req, res) => {
     const profile = {};
     for (const col of PROFILE_COLUMNS) {
       const key = col.replace(/_([a-z])/g, (m, l) => l.toUpperCase());
-      profile[key] = PROFILE_JSON_COLUMNS.has(col) ? (r[col] || []) : (r[col] ?? null);
+      // Dates go out as plain YYYY-MM-DD: a Date sent as JSON lands on the previous day on a
+      // server ahead of UTC, and the form would then save that earlier day back.
+      profile[key] = PROFILE_JSON_COLUMNS.has(col) ? (r[col] || []) : r[col] instanceof Date ? toYmd(r[col]) : (r[col] ?? null);
     }
     profile.spouseNa = r.spouse_na === 1;
     profile.motherNa = r.mother_na === 1;
     profile.lateDeductionWaived = r.late_deduction_waived === 1;
-    profile.absentAsWfh = r.absent_as_wfh === 1;
     const isoAccess = {};
     for (const col of ISO_ACCESS_COLUMNS) isoAccess[col.replace(/_([a-z])/g, (m, l) => l.toUpperCase())] = r[col] === 1;
     return {

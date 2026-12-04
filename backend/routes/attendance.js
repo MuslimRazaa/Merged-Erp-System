@@ -233,8 +233,8 @@ router.post('/relink', requireHr, async (req, res) => {
 //      even on an otherwise-off day)
 //   6. Saturday, and within this employee's month's free-Saturday quota
 //      (Permanent = 2 mandatory/month, everyone else = 0 free) -> WeeklyOff
-//   7. otherwise -> Absent, or Present (Work From Home) for an employee whose
-//      "Absent days count as Work From Home" box is ticked
+//   7. otherwise -> Absent, or Present (Work From Home) inside the employee's
+//      "Absent days count as Work From Home" dates
 // check-in/check-out use the REAL status the K70 reports (in_out_mode)
 // whenever any punch that day has one; "late" is computed against the
 // employee's own shift start (see PUT /shift/:employeeId), and
@@ -252,7 +252,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
 
   let empSql = `
     SELECT e.id, e.employee_id AS emp_code, e.full_name, e.department, e.location,
-           p.employment_type, p.absent_as_wfh, p.join_date, p.job_end_date, p.rejoin_date,
+           p.employment_type, p.absent_wfh_from, p.absent_wfh_to, p.join_date, p.job_end_date, p.rejoin_date,
            COALESCE(sft.shift_start, '09:00:00') AS shift_start, sft.shift_end, COALESCE(sft.grace_minutes, 15) AS grace_minutes
     FROM employees e
     LEFT JOIN erp_employee_profile p ON p.employee_id = e.id
@@ -375,12 +375,13 @@ async function computeAttendanceRows(from, to, filter = {}) {
     }
   }
 
-  // "Absent days count as Work From Home" (employee form, Basic tab): only for
-  // days up to today on which the person was actually employed.
+  // "Absent days count as Work From Home" (employee form, Basic tab): only inside
+  // its From / To dates, up to today, on days the person was actually employed.
   const todayStr = ymd(new Date());
   const dateStr = (v) => (v ? ymd(parseYMD(v)) : null);
   const absentIsWfh = (emp, day) => {
-    if (emp.absent_as_wfh !== 1 || day > todayStr) return false;
+    const wfhFrom = dateStr(emp.absent_wfh_from), wfhTo = dateStr(emp.absent_wfh_to);
+    if (!wfhFrom || !wfhTo || day < wfhFrom || day > wfhTo || day > todayStr) return false;
     const joined = dateStr(emp.join_date), left = dateStr(emp.job_end_date), back = dateStr(emp.rejoin_date);
     if (joined && day < joined) return false;
     return !(left && day > left && !(back && day >= back));
