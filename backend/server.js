@@ -38,6 +38,7 @@ const { router: authRouter, requireAuth } = require('./routes/auth');
 const sharedRouter = require('./routes/shared');
 const syncRouter = require('./routes/sync');
 const attendanceRouter = require('./routes/attendance');
+const attendanceSheetRouter = require('./routes/attendanceSheet');
 const leaveRouter = require('./routes/leave');
 const holidaysRouter = require('./routes/holidays');
 const loansRouter = require('./routes/loans');
@@ -83,6 +84,7 @@ app.use('/api/shared', sharedRouter);
 app.use('/api/sync', syncRouter);
 app.use('/sync', syncRouter); // alias — matches the front end's existing cfg.url + '/sync/pull' calls verbatim
 app.use('/api/attendance', attendanceRouter);
+app.use('/api/attendance-sheet', attendanceSheetRouter);
 app.use('/api/leave', leaveRouter);
 app.use('/api/holidays', holidaysRouter);
 app.use('/api/loans', loansRouter);
