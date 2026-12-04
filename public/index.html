@@ -2587,17 +2587,11 @@ function rptSummaryRows(){
   for(const r of RPT_SUMMARY){
     if(r.unmapped||!r.employeeId)continue;
     let s=by.get(r.employeeId);
-    if(!s){s={empId:r.employeeId,code:r.employeeCode||'',name:r.name||'',dept:r.department||'',punch:0,field:0,absent:0,late:0,lateMin:0,leave:0,lwp:0,off:0,lateSittings:0,forgivableLate:0,forcedLate:0};by.set(r.employeeId,s);}
+    if(!s){s={empId:r.employeeId,code:r.employeeCode||'',name:r.name||'',dept:r.department||'',punch:0,field:0,absent:0,late:0,lateMin:0,leave:0,lwp:0,off:0,lateSittings:0};by.set(r.employeeId,s);}
     switch(r.dayType){
       case 'Present':
         s.punch++;
-        if(r.late){
-          s.late++;s.lateMin+=r.lateMinutes||0;
-          // Mirrors payroll's own forgiveness pool (see routes/payroll.js):
-          // only a late with a verified check-in time can be cancelled by a
-          // late sitting; a missing-check-in late can never be forgiven.
-          if(r.checkIn)s.forgivableLate++;else s.forcedLate++;
-        }
+        if(r.late){s.late++;s.lateMin+=r.lateMinutes||0;}
         break;
       case 'Field':s.field++;break;
       case 'Absent':s.absent++;break;
@@ -2613,13 +2607,9 @@ function rptSummaryRows(){
 // uses — kept here as its own small function so the Attendance Report's
 // "Lates after Late-Sitting Offset" card always matches what payroll would
 // actually deduct for the same days, without needing a payroll run to see it.
-// One late sitting cancels exactly one forgivable late arrival — a flat
-// count, not weighted by minutes — so which arrival gets cancelled doesn't
-// matter, only the totals do.
-function rptSettledLates(forgivableLate,forcedLate,lateSittings){
-  const forgiven=Math.min(forgivableLate||0,lateSittings||0);
-  return (forgivableLate||0)-forgiven+(forcedLate||0);
-}
+// One late sitting cancels exactly one late arrival — a flat count, not
+// weighted by minutes — so only the totals matter.
+function rptSettledLates(late,lateSittings){return Math.max(0,(late||0)-(lateSittings||0));}
 // The Late Sittings card's click target — every day in the current report
 // range where this employee sat 60+ min past shift end (reuses the same
 // Punches modal the Live Attendance screen's day rows open).
@@ -2653,7 +2643,7 @@ function rptSummaryHtml(){
   const tile=(l,v,cls,extra)=>'<div class="kpi"'+(extra||'')+'><span>'+l+'</span><b'+(cls?' class="'+cls+'"':'')+'>'+v+'</b></div>';
   let kpis='';
   if(one){
-    const settled=rptSettledLates(one.forgivableLate,one.forcedLate,one.lateSittings);
+    const settled=rptSettledLates(one.late,one.lateSittings);
     kpis='<div class="kpis" style="margin-bottom:12px">'+tile('Present (Punch)',one.punch)+tile('Field Days',one.field)+tile('Total Present',one.punch+one.field)+
       tile('Absent',one.absent,one.absent?'warn':'')+tile('Late',one.late,one.late?'warn':'')+
       tile('Late Sittings',one.lateSittings,'',one.lateSittings?' style="cursor:pointer" onclick="rptShowLateSittingDays(\''+esc(one.empId)+'\')" title="Click to see which days had a late sitting (60+ min past shift end)"':'')+
@@ -4543,6 +4533,8 @@ function empSectionHtml(k){
    '<div class="card" style="margin-top:12px;padding:12px 14px;background:var(--card2,#f8f9fb)">'+
     '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ef-latewaived"> <b style="font-size:12.5px">Waive Late Deduction (Payroll)</b></label>'+
     '<div class="hint" style="margin-top:4px">Payroll keeps counting and showing this employee\'s lates and the late-penalty deduction amount exactly as normal — it just won\'t actually subtract that amount from their final payable salary.</div>'+
+    '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:12px"><input type="checkbox" id="ef-absentwfh"> <b style="font-size:12.5px">Absent days count as Work From Home</b></label>'+
+    '<div class="hint" style="margin-top:4px">Any day this employee would be Absent is shown as Present (Work From Home), and Payroll pays it as a normal present day.</div>'+
    '</div>'+
    (EMP_EDIT?'<div class="hint" style="margin-top:6px">Changing Employee ID here fixes it in the ERP (login, payroll, records) immediately. If this ID is also registered on the physical attendance machine, update it there too, or future punches won\'t match this employee.</div>':'');
   if(k==='personal')return '<div class="fgrid">'+
@@ -5257,6 +5249,7 @@ function empFillFormInner(){
     document.getElementById('ef-spousena').checked=false;document.getElementById('ef-motherna').checked=false;
     empToggleNA('spouse');empToggleNA('mother');
     document.getElementById('ef-latewaived').checked=false;
+    document.getElementById('ef-absentwfh').checked=false;
     const newAccessEl=document.getElementById('ef-erpaccess');
     if(newAccessEl){newAccessEl.checked=true;empToggleErpAccessOn();}
     empPayTypeShow('monthly');
@@ -5319,6 +5312,7 @@ function empFillFormInner(){
   document.getElementById('ef-motherna').checked=!!p.motherNa;
   empToggleNA('spouse');empToggleNA('mother');
   document.getElementById('ef-latewaived').checked=!!p.lateDeductionWaived;
+  document.getElementById('ef-absentwfh').checked=!!p.absentAsWfh;
   set('ef-dob',(p.dateOfBirth||'').slice(0,10));
   empRecalcGross();empRecalcAge();
 }
@@ -5381,7 +5375,8 @@ async function empSave(){
       salary:payType==='monthly'?(v('ef-salary')||null):null,utilityAllowance:payType==='monthly'?(v('ef-utility')||null):null,hra:payType==='monthly'?(v('ef-hra')||null):null,fieldAllowance:v('ef-fieldallow')||null,currency:v('ef-currency')||'PKR',
       otherAllowances:EMP_ALLOW.filter(a=>a.title||a.amount).map(a=>({title:a.title||'',amount:+a.amount||0,cur:a.cur||'PKR',validTill:a.validTill||null})),
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
-      lateDeductionWaived:document.getElementById('ef-latewaived').checked
+      lateDeductionWaived:document.getElementById('ef-latewaived').checked,
+      absentAsWfh:document.getElementById('ef-absentwfh').checked
     })});
 
     if(v('ef-shiftstart')){

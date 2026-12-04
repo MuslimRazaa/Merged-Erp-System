@@ -233,7 +233,8 @@ router.post('/relink', requireHr, async (req, res) => {
 //      even on an otherwise-off day)
 //   6. Saturday, and within this employee's month's free-Saturday quota
 //      (Permanent = 2 mandatory/month, everyone else = 0 free) -> WeeklyOff
-//   7. otherwise -> Absent
+//   7. otherwise -> Absent, or Present (Work From Home) for an employee whose
+//      "Absent days count as Work From Home" box is ticked
 // check-in/check-out use the REAL status the K70 reports (in_out_mode)
 // whenever any punch that day has one; "late" is computed against the
 // employee's own shift start (see PUT /shift/:employeeId), and
@@ -251,7 +252,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
 
   let empSql = `
     SELECT e.id, e.employee_id AS emp_code, e.full_name, e.department, e.location,
-           p.employment_type,
+           p.employment_type, p.absent_as_wfh, p.join_date, p.job_end_date, p.rejoin_date,
            COALESCE(sft.shift_start, '09:00:00') AS shift_start, sft.shift_end, COALESCE(sft.grace_minutes, 15) AS grace_minutes
     FROM employees e
     LEFT JOIN erp_employee_profile p ON p.employee_id = e.id
@@ -374,6 +375,17 @@ async function computeAttendanceRows(from, to, filter = {}) {
     }
   }
 
+  // "Absent days count as Work From Home" (employee form, Basic tab): only for
+  // days up to today on which the person was actually employed.
+  const todayStr = ymd(new Date());
+  const dateStr = (v) => (v ? ymd(parseYMD(v)) : null);
+  const absentIsWfh = (emp, day) => {
+    if (emp.absent_as_wfh !== 1 || day > todayStr) return false;
+    const joined = dateStr(emp.join_date), left = dateStr(emp.job_end_date), back = dateStr(emp.rejoin_date);
+    if (joined && day < joined) return false;
+    return !(left && day > left && !(back && day >= back));
+  };
+
   const out = [];
   for (const emp of employees) {
     const weekdayShiftStart = String(emp.shift_start).slice(0, 5); // 'HH:MM:SS' -> 'HH:MM'
@@ -426,8 +438,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
         } else if (checkOut) {
           // Check-out recorded but no check-in at all that day — arrival
           // time can't be verified, so it always counts as late (payroll's
-          // "3 lates = 1 absent" rule), with no overtime offset possible
-          // (there's nothing to compare the missing check-in against).
+          // "3 lates = 1 absent" rule). A late sitting cancels it like any other.
           late = true;
         }
         // Saturday now uses the exact same lateness rule as any other day —
@@ -463,7 +474,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
       // Present day everywhere (payroll, quotas, etc.) — this only adds a
       // label so the Attendance Report can say so, same idea as Field's own
       // "Present (Field)" label just below.
-      const workMode = (punches.length && punches.every((p) => p.source === 'manual-wfh')) ? 'Work From Home' : null;
+      let workMode = (punches.length && punches.every((p) => p.source === 'manual-wfh')) ? 'Work From Home' : null;
 
       const fieldJob = fieldJobByEmpDate.get(key);
       // On a field job that day and no approved leave / leave-without-pay
@@ -485,6 +496,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
       else if (leave && leave.status === 'Leave Without Pay') dayType = 'LeaveWithoutPay';
       else if (punches.length) dayType = 'Present';
       else if (dow === 6 && satOffByEmpDate.has(key)) dayType = 'WeeklyOff';
+      else if (absentIsWfh(emp, day)) { dayType = 'Present'; workMode = 'Work From Home'; }
       else dayType = 'Absent';
 
       // Location is detected from the machine the day's punches actually came

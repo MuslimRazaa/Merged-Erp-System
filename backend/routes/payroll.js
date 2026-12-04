@@ -35,8 +35,7 @@
    in it (late arrival on the 3rd, late sitting on the 20th still cancels
    it) — which late arrival gets cancelled doesn't matter since it's a flat
    1-for-1 swap, so there's no "smallest first" ordering to worry about
-   anymore. A missing-check-in Late can never be cancelled this way — it
-   always counts.
+   anymore. A missing-check-in Late is cancelled like any other.
    Per-Day Rate = Gross Salary ÷ (days in the SELECTED RANGE itself, i.e.
    totalDaysInRange = To − From + 1). This follows whatever range is
    actually picked, NOT a fixed calendar month — From 26-Sep to 25-Oct
@@ -296,10 +295,8 @@ async function buildPayrollReport({ from, to, mode, departments, employees }) {
     // Late-sitting offset is a MONTHLY POOL, not just same-day: a late
     // sitting on any day in this payroll run can cancel a late arrival on
     // ANY other day in it (before or after) — e.g. late arrival on the 3rd,
-    // a late sitting on the 20th still cancels it. A missing-check-in Late
-    // can never be cancelled this way, so it always counts.
-    let forgivableLateCount = 0; // measurable (check-in present) lates
-    let forcedLateCount = 0; // missing-check-in lates — always counted
+    // a late sitting on the 20th still cancels it.
+    let lateArrivals = 0; // every late arrival, before late-sitting forgiveness
     for (const d of days) {
       if (d.lateSitting) lateSittingsTotal++;
       if (d.dayType === 'Present') {
@@ -307,12 +304,11 @@ async function buildPayrollReport({ from, to, mode, departments, employees }) {
         // missing — half-day pay only ever comes from an actual Half-Day
         // leave request (below), never from a missing punch.
         presentDays++;
-        if (!d.checkOut) reviewFlags.push(`${d.date}: Check-out missing — manual review`);
-        if (!d.checkIn) reviewFlags.push(`${d.date}: Check-in missing — manual review`);
-        if (d.late) {
-          if (!d.checkIn) forcedLateCount++;
-          else forgivableLateCount++;
+        if (d.punches) { // a Work From Home day with no punch at all has nothing missing
+          if (!d.checkOut) reviewFlags.push(`${d.date}: Check-out missing — manual review`);
+          if (!d.checkIn) reviewFlags.push(`${d.date}: Check-in missing — manual review`);
         }
+        if (d.late) lateArrivals++;
       } else if (d.dayType === 'Field') { presentDays++; fieldDays++; } // out on a job (JLR) instead of at an office machine — paid the same as Present
       else if (d.dayType === 'Absent') absentDays++;
       else if (d.dayType === 'WeeklyOff') { if (d.dayOfWeek === 0) sundayDays++; else saturdayOffDays++; }
@@ -323,10 +319,8 @@ async function buildPayrollReport({ from, to, mode, departments, employees }) {
     // Each late sitting cancels exactly one late arrival — a flat count
     // swap, so which specific arrival gets cancelled doesn't matter and
     // there's no "smallest first" ordering needed anymore.
-    const lateForgivenByLateSitting = Math.min(forgivableLateCount, lateSittingsTotal);
-    const unforgivenLateCount = forgivableLateCount - lateForgivenByLateSitting;
-    const lateCount = unforgivenLateCount + forcedLateCount;
-    const lateArrivals = forgivableLateCount + forcedLateCount; // every late arrival, before late-sitting forgiveness
+    const lateForgivenByLateSitting = Math.min(lateArrivals, lateSittingsTotal);
+    const lateCount = lateArrivals - lateForgivenByLateSitting;
     const weeklyOffDays = sundayDays + saturdayOffDays;
 
     const latePenaltyDays = Math.floor(lateCount / 3);
