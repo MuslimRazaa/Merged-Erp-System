@@ -345,12 +345,12 @@ async function computeAttendanceRows(from, to, filter = {}) {
   }
 
   // Field jobs — who was out on a JLR job on which day (start..end, open-ended
-  // jobs through today, Add / Replace / Remove changes applied). All the
+  // jobs through today, Add / Replace / Remove changes and Pauses applied). All the
   // rules live in ../fieldJobs.js. Names are matched against the FULL employee
   // roster (not just this call's filtered list) so a name shared by two
   // employees is recognised as ambiguous even when only one of them is asked for.
   const [allEmployeeNames] = await pool.query('SELECT id, full_name FROM employees');
-  const { byEmpDate: fieldJobByEmpDate } = await loadFieldPresence(pool, { from: ymd(monthStart), to: ymd(monthEnd), employees: allEmployeeNames });
+  const { byEmpDate: fieldJobByEmpDate, pausedByEmpDate: fieldPausedByEmpDate } = await loadFieldPresence(pool, { from: ymd(monthStart), to: ymd(monthEnd), employees: allEmployeeNames });
 
   // Saturday weekly-off quota, per employee per month: a Saturday the
   // employee actually attended, that a leave already covers, or that a
@@ -511,6 +511,11 @@ async function computeAttendanceRows(from, to, filter = {}) {
         fieldJobRef: dayType === 'Field' ? [fieldJob.client, fieldJob.workOrder ? ('WO ' + fieldJob.workOrder) : ''].filter(Boolean).join(' — ') : null,
         fieldJobId: dayType === 'Field' ? fieldJob.jobId : null,
         fieldJobOpen: dayType === 'Field' ? fieldJob.open : false,
+        // The JLR job this person was on had been paused that day (Pause /
+        // Resume in the JLR), so it is not Field; the report says so.
+        fieldPausedRef: dayType !== 'Field' && fieldPausedByEmpDate.has(key)
+          ? (() => { const j = fieldPausedByEmpDate.get(key); return [j.client, j.workOrder ? ('WO ' + j.workOrder) : ''].filter(Boolean).join(' — ') || ('JLR #' + j.jobId); })()
+          : null,
         // A day worked in the field that would otherwise have been a day off
         // (a Sunday, or any holiday) earns one Field Break — see computeFieldBreaks.
         fieldBreakEarned: dayType === 'Field' && (dow === 0 || !!holiday),

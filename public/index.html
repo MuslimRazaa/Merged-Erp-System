@@ -2567,7 +2567,7 @@ function rptDayTypeLabel(r){
   switch(r.dayType){
     case 'Holiday': return 'Holiday — '+(r.holidayName||'');
     case 'CompanyOff': return 'Company Off — '+(r.holidayName||'');
-    case 'WeeklyOff': return r.dayOfWeek===0?'Gazetted Holiday (Sunday)':'Weekly Off';
+    case 'WeeklyOff': return (r.dayOfWeek===0?'Gazetted Holiday (Sunday)':'Weekly Off')+(r.fieldPausedRef?' — field job paused':'');
     case 'Leave': return 'On Leave — '+(r.leaveType||'');
     case 'LeaveWithoutPay': return 'Leave Without Pay — '+(r.leaveType||'');
     case 'Field': {
@@ -2576,7 +2576,7 @@ function rptDayTypeLabel(r){
       const note=r.holidayName?r.holidayName:(r.dayOfWeek===0?'Sunday':(r.dayOfWeek===6?'Saturday':''));
       return 'Present (Field'+(note?' · '+note:'')+')'+(r.fieldJobRef?' — '+r.fieldJobRef:'')+(r.fieldJobOpen?' — job open (no end date)':'');
     }
-    case 'Absent': return 'Absent';
+    case 'Absent': return 'Absent'+(r.fieldPausedRef?' — field job paused ('+r.fieldPausedRef+')':'');
     default:
       if(r.workMode)return 'Present ('+r.workMode+')';
       return null; // 'Present' — show the real times

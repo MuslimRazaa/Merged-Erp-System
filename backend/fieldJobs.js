@@ -43,6 +43,11 @@
      Nobody is ever on a job outside the job's own start..end window.
      Later changes (higher id) always win over earlier ones for the same day,
      since they're applied in chronological order.
+   - Pauses (job_log_pauses, set with Pause / Resume in the JLR Edit entry):
+     the job is stopped from pause_date up to the day BEFORE resume_date (no
+     resume_date yet: stopped from pause_date on). Nobody on the job, original
+     crew or a change's people, is in the field on a paused day; that day
+     is counted the normal way (punches, Saturday / Sunday, holiday, absent).
    - People are matched to ERP employees by EXACT (case / punctuation /
      spacing-insensitive) full name. A name shared by two employees is
      ambiguous and is skipped rather than guessed; a name with no employee
@@ -131,11 +136,25 @@ function onJobOn(m, d, range, baseTokens, changes, today) {
   return on;
 }
 
+// Is day `d` inside one of the job's pauses? A pause covers pause_date up to
+// the day before resume_date; with no resume_date it has not ended.
+function isPausedOn(d, pauses) {
+  for (const p of pauses || []) {
+    const ps = toYmd(p.pause_date);
+    if (!ps || d < ps) continue;
+    const rs = toYmd(p.resume_date);
+    if (!rs || d < rs) return true;
+  }
+  return false;
+}
+
 /* Pure core. job: a job_log_entries row; changes: that job's
    job_log_inspector_changes rows in ascending id order; nameToEmp: Map of
-   normalized name -> employee id (unique names only). Returns
-   Map<empId, string[] of 'YYYY-MM-DD'> for days inside [from, to]. */
-function jobPresence(job, changes, today, from, to, nameToEmp) {
+   normalized name -> employee id (unique names only); pauses: that job's
+   job_log_pauses rows. Returns Map<empId, string[] of 'YYYY-MM-DD'> for days
+   inside [from, to]. With `pausedOut` (a Map), the days someone would have
+   been on the job but it was paused are put there the same way. */
+function jobPresence(job, changes, today, from, to, nameToEmp, pauses = [], pausedOut = null) {
   const result = new Map();
   const range = effectiveJobRange(job, today);
   if (!range) return result;
@@ -154,11 +173,14 @@ function jobPresence(job, changes, today, from, to, nameToEmp) {
     if (empId == null) continue;
     for (let d = ws; d <= we; d = addDays(d, 1)) {
       if (onJobOn(m, d, range, baseTokens, changes, today)) {
-        if (!result.has(empId)) result.set(empId, new Set());
-        result.get(empId).add(d);
+        const target = isPausedOn(d, pauses) ? pausedOut : result;
+        if (!target) continue;
+        if (!target.has(empId)) target.set(empId, new Set());
+        target.get(empId).add(d);
       }
     }
   }
+  if (pausedOut) for (const [id, set] of pausedOut) if (set instanceof Set) pausedOut.set(id, [...set].sort());
   return new Map([...result].map(([id, set]) => [id, [...set].sort()]));
 }
 
@@ -180,13 +202,16 @@ function buildNameMap(employees) {
 const isMissingTable = (e) => e && (e.code === 'ER_NO_SUCH_TABLE' || e.errno === 1146);
 
 /* Loads every relevant job for [from, to] and returns
-   { byEmpDate: Map<"empId|YYYY-MM-DD", ref>, ambiguous: [names] }.
-   ref = { jobId, client, workOrder, location, open }. */
+   { byEmpDate: Map<"empId|YYYY-MM-DD", ref>, pausedByEmpDate, ambiguous: [names] }.
+   ref = { jobId, client, workOrder, location, open }. pausedByEmpDate holds,
+   the same way, the days someone's job was paused (so the report can say why
+   that day is not Field). */
 async function loadFieldPresence(pool, { from, to, employees, today }) {
   const byEmpDate = new Map();
+  const pausedByEmpDate = new Map();
   const todayYmd = today || localYmd(new Date());
   const { nameToEmp, ambiguous } = buildNameMap(employees);
-  if (!nameToEmp.size) return { byEmpDate, ambiguous };
+  if (!nameToEmp.size) return { byEmpDate, pausedByEmpDate, ambiguous };
 
   let jobs, changesRows;
   try {
@@ -197,14 +222,30 @@ async function loadFieldPresence(pool, { from, to, employees, today }) {
        ORDER BY id ASC`,
       [to, from]
     );
-    if (!jobs.length) return { byEmpDate, ambiguous };
+    if (!jobs.length) return { byEmpDate, pausedByEmpDate, ambiguous };
     [changesRows] = await pool.query(
       `SELECT * FROM job_log_inspector_changes WHERE job_log_id IN (${jobs.map(() => '?').join(',')}) ORDER BY id ASC`,
       jobs.map((j) => j.id)
     );
   } catch (e) {
-    if (isMissingTable(e)) return { byEmpDate, ambiguous }; // JLR tables not created on this database — nothing to apply
+    if (isMissingTable(e)) return { byEmpDate, pausedByEmpDate, ambiguous }; // JLR tables not created on this database — nothing to apply
     throw e;
+  }
+  // Pauses live in their own table, which the ISO backend makes on its next
+  // start; until then there are simply none.
+  let pauseRows = [];
+  try {
+    [pauseRows] = await pool.query(
+      `SELECT job_log_id, pause_date, resume_date FROM job_log_pauses WHERE job_log_id IN (${jobs.map(() => '?').join(',')})`,
+      jobs.map((j) => j.id)
+    );
+  } catch (e) {
+    if (!isMissingTable(e)) throw e;
+  }
+  const pausesByJob = new Map();
+  for (const p of pauseRows) {
+    if (!pausesByJob.has(p.job_log_id)) pausesByJob.set(p.job_log_id, []);
+    pausesByJob.get(p.job_log_id).push(p);
   }
   const changesByJob = new Map();
   for (const c of changesRows) {
@@ -212,8 +253,9 @@ async function loadFieldPresence(pool, { from, to, employees, today }) {
     changesByJob.get(c.job_log_id).push(c);
   }
   for (const job of jobs) {
-    const presence = jobPresence(job, changesByJob.get(job.id) || [], todayYmd, from, to, nameToEmp);
-    if (!presence.size) continue;
+    const paused = new Map();
+    const presence = jobPresence(job, changesByJob.get(job.id) || [], todayYmd, from, to, nameToEmp, pausesByJob.get(job.id) || [], paused);
+    if (!presence.size && !paused.size) continue;
     const open = !!effectiveJobRange(job, todayYmd)?.open;
     const ref = { jobId: job.id, client: job.client || '', workOrder: job.work_order || '', location: job.location || '', open };
     for (const [empId, days] of presence) {
@@ -222,8 +264,16 @@ async function loadFieldPresence(pool, { from, to, employees, today }) {
         if (!byEmpDate.has(key)) byEmpDate.set(key, ref); // first job (lowest id) wins if someone is on two at once
       }
     }
+    for (const [empId, days] of paused) {
+      for (const d of days) {
+        const key = empId + '|' + d;
+        if (!pausedByEmpDate.has(key)) pausedByEmpDate.set(key, ref);
+      }
+    }
   }
-  return { byEmpDate, ambiguous };
+  // A day someone is in the field on another job is not "paused" for them.
+  for (const key of byEmpDate.keys()) pausedByEmpDate.delete(key);
+  return { byEmpDate, pausedByEmpDate, ambiguous };
 }
 
 // July–June financial year containing `ymd`, e.g. 2026-09-21 -> 2026-07-01..2027-06-30 "2026-27".
@@ -235,5 +285,5 @@ function financialYearRange(ymd) {
 
 module.exports = {
   OPEN_JOB_MAX_DAYS, toYmd, addDays, daysBetween, normName, splitNames,
-  effectiveJobRange, jobPresence, buildNameMap, loadFieldPresence, financialYearRange, localYmd,
+  effectiveJobRange, isPausedOn, jobPresence, buildNameMap, loadFieldPresence, financialYearRange, localYmd,
 };
