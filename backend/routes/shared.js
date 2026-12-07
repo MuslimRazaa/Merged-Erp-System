@@ -33,7 +33,7 @@ function requireGroup(group) {
 // this is allowed to touch.
 const ISO_ACCESS_COLUMNS = [
   'lms_access', 'portal_access', 'cvs_access', 'reports_access', 'testing_access', 'testing_admin_access',
-  'jlr_operations_access', 'jlr_qhse_access', 'jlr_inventory_access', 'jlr_accounts_access', 'jlr_it_access', 'jlr_full_access',
+  'jlr_operations_access', 'jlr_qhse_access', 'jlr_inventory_access', 'jlr_accounts_access', 'jlr_it_access', 'jlr_full_access', 'jlr_reference_access',
   'iso_forms_access', 'iso_forms_admin_access',
 ];
 // Columns on ERP's own erp_employee_profile table (see migrate.js) — the
@@ -51,6 +51,7 @@ const PROFILE_COLUMNS = [
   'kin_name', 'kin_relation', 'kin_contact', 'kin_nic', 'kin_email',
   'salary', 'gross_salary', 'per_day_rate', 'utility_allowance', 'hra', 'field_allowance', 'currency',
   'other_allowances', 'other_deductions', 'late_deduction_waived', 'absent_wfh_from', 'absent_wfh_to',
+  'driving_license', 'field_employee',
 ];
 // These two PROFILE_COLUMNS hold a JSON array, not a plain scalar — written
 // as a JSON string (mysql2 would otherwise mis-serialize a JS array/object
@@ -101,6 +102,7 @@ router.get('/employees', requireGroup('Human Resources'), async (req, res) => {
     profile.spouseNa = r.spouse_na === 1;
     profile.motherNa = r.mother_na === 1;
     profile.lateDeductionWaived = r.late_deduction_waived === 1;
+    profile.fieldEmployee = r.field_employee === 1;
     const isoAccess = {};
     for (const col of ISO_ACCESS_COLUMNS) isoAccess[col.replace(/_([a-z])/g, (m, l) => l.toUpperCase())] = r[col] === 1;
     return {

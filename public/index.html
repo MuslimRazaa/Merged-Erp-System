@@ -4484,7 +4484,7 @@ const EMP_MOD_GROUPS=GROUPS.filter(g=>g!=='Home');
 const EMP_ISO_GROUPS=[
  {k:'lmsAccess',l:'LMS'},{k:'portalAccess',l:'Portal'},{k:'cvsAccess',l:'CVS'},{k:'reportsAccess',l:'Reports'},{k:'testingAccess',l:'Testing'},{k:'testingAdminAccess',l:'Testing — Admin'},
  {k:'isoFormsAccess',l:'ISO Forms'},{k:'isoFormsAdminAccess',l:'ISO Forms — Admin'},
- {k:'jlrOperationsAccess',l:'JLR — Operations'},{k:'jlrQhseAccess',l:'JLR — QHSE'},{k:'jlrInventoryAccess',l:'JLR — Inventory'},{k:'jlrAccountsAccess',l:'JLR — Accounts'},{k:'jlrItAccess',l:'JLR — IT'},{k:'jlrFullAccess',l:'JLR — Full access'},
+ {k:'jlrOperationsAccess',l:'JLR — Operations'},{k:'jlrQhseAccess',l:'JLR — QHSE'},{k:'jlrInventoryAccess',l:'JLR — Inventory'},{k:'jlrAccountsAccess',l:'JLR — Accounts'},{k:'jlrItAccess',l:'JLR — IT'},{k:'jlrFullAccess',l:'JLR — Full access'},{k:'jlrReferenceAccess',l:'JLR — Reference only'},
 ];
 const EMP_PHONE_COUNTRIES=[
  {c:'PK',flag:'🇵🇰',code:'+92',l:'Pakistan'},{c:'SA',flag:'🇸🇦',code:'+966',l:'Saudi Arabia'},
@@ -4518,6 +4518,8 @@ let EMP_ALLOW=[],EMP_DEDUCT=[];
 const EMP_SALARY_SPLIT={basic:0.6,hra:0.3,utility:0.1};
 let EMP_FIELD_SHIFT_DAYS=0;
 
+// Driving License: letters, numbers, dash, slash and space only, in capitals.
+function empDlInput(el){const v=el.value.toUpperCase().replace(/[^A-Z0-9 /-]/g,"");if(v!==el.value)el.value=v;}
 function empPhoneRow(prefix,label){
   return '<div class="field full"><label>'+esc(label)+'</label><div style="display:flex;gap:8px">'+
    '<select id="ef-'+prefix+'country" style="width:230px;flex:none" onchange="empSyncPhoneCode(\''+prefix+'\')">'+
@@ -4627,6 +4629,8 @@ function empSectionHtml(k){
    efField('ef-join','Join Date','date')+
    efField('ef-jobend','Job End Date','date')+
    efField('ef-bloodgroup','Blood Group','select',{options:['','A+','A-','B+','B-','AB+','AB-','O+','O-']})+
+   '<div class="field"><label>Driving License</label><input id="ef-driving" type="text" maxlength="30" placeholder="e.g. KHI-123456" oninput="empDlInput(this)" title="Letters and numbers. Everyone with a Driving License is in the JLR Driver list."></div>'+
+   '<div class="field" style="align-self:end"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0 0 12px;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)"><input type="checkbox" id="ef-fieldemp" style="width:auto;height:auto;margin:0;flex:none"> <b>Field Employee</b></label></div>'+
    '</div>'+
    '<div class="card" style="margin-top:12px;padding:12px 14px;background:var(--card2,#f8f9fb)">'+
     '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ef-latewaived"> <b style="font-size:12.5px">Waive Late Deduction (Payroll)</b></label>'+
@@ -5348,6 +5352,7 @@ function empFillFormInner(){
     document.getElementById('ef-spousena').checked=false;document.getElementById('ef-motherna').checked=false;
     empToggleNA('spouse');empToggleNA('mother');
     document.getElementById('ef-latewaived').checked=false;
+    document.getElementById('ef-fieldemp').checked=false;
     const newAccessEl=document.getElementById('ef-erpaccess');
     if(newAccessEl){newAccessEl.checked=true;empToggleErpAccessOn();}
     empPayTypeShow('monthly');
@@ -5411,6 +5416,7 @@ function empFillFormInner(){
   empToggleNA('spouse');empToggleNA('mother');
   document.getElementById('ef-latewaived').checked=!!p.lateDeductionWaived;
   set('ef-wfhfrom',p.absentWfhFrom||'');set('ef-wfhto',p.absentWfhTo||'');
+  set('ef-driving',p.drivingLicense||'');document.getElementById('ef-fieldemp').checked=!!p.fieldEmployee;
   set('ef-dob',(p.dateOfBirth||'').slice(0,10));
   empRecalcGross();empRecalcAge();
 }
@@ -5476,7 +5482,8 @@ async function empSave(){
       otherAllowances:EMP_ALLOW.filter(a=>a.title||a.amount).map(a=>({title:a.title||'',amount:+a.amount||0,cur:a.cur||'PKR',validTill:a.validTill||null})),
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
-      absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null
+      absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null,
+      drivingLicense:v('ef-driving')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked
     })});
 
     if(v('ef-shiftstart')){

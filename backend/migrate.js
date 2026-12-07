@@ -876,6 +876,17 @@ async function migrate() {
       console.log(`[absent-wfh] ${code} ${name}: ${r.affectedRows ? 'set' : 'no such employee here'}`);
     }
   } catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
+  // Employee form's Basic tab: Driving License (JLR's Driver list is everyone who has one)
+  // and the Field Employee box.
+  for (const col of ['driving_license VARCHAR(30) NULL', 'field_employee TINYINT(1) NULL DEFAULT 0']) {
+    try { await pool.query(`ALTER TABLE erp_employee_profile ADD COLUMN ${col}`); }
+    catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
+  }
+  // "JLR — Reference only" (ISO access): may fill in Operations' Reference field and nothing else.
+  // The ISO server adds the same column (migrate-add-jlr-permissions.js); whichever starts first wins.
+  try { await pool.query('ALTER TABLE employees ADD COLUMN jlr_reference_access TINYINT(1) DEFAULT 0'); }
+  catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
+
   // The same setting's first version was an open-ended checkbox; the dates replace it.
   try { await pool.query('ALTER TABLE erp_employee_profile DROP COLUMN absent_as_wfh'); }
   catch (e) { if (e.code !== 'ER_CANT_DROP_FIELD_OR_KEY') throw e; }
