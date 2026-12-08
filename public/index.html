@@ -1177,6 +1177,11 @@ function nextFyAutoCode(mk,field,prefix){
   return prefix+'-'+fy+'/'+String(maxSeq+1).padStart(3,'0');
 }
 const FYAUTOCODE=(k,l,mk,prefix)=>({k,l,t:'computed',auto:1,fn:r=>r[k]||nextFyAutoCode(mk,k,prefix)});
+// A Purchase Request is numbered in its own series (PR-2026-27/001 …), every
+// other Stock Transaction ST-2026-27/001 … The server settles the number on
+// save (backend/docNumbers.js); this is the preview while the form is open.
+const PR_TYPE='PR (Purchase Request)';
+function smDocPrefix(type){return type===PR_TYPE?'PR':'ST';}
 // Asset Register / GRN's own code format — PREFIX<full year>/<4-digit
 // seq>, e.g. "FA2026/0001" or "GRN2026/0001" — different from AUTOCODE's
 // "PREFIX-YY/NNN" shape (2-digit year, 3-digit seq), and the year rolls
@@ -1349,9 +1354,9 @@ invoices:{g:'Sales & AR',ic:'▥',name:'Invoices',fields:[T('no','Invoice no.','
 receipts:{g:'Sales & AR',ic:'⬇',name:'Receipts',fields:[T('no','Receipt no.','RCT-001'),D('date','Date'),REF('customer','Customer','customers','name'),REF('invoice','Invoice','invoices','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank ref')],list:['no','date','customer','invoice','amount','method'],badge:r=>r.method},
 /* ---------------- INVENTORY ---------------- */
 items:{g:'Inventory',ic:'▦',name:'Item Master',actionsCol:1,fields:[AUTOCODE('code','Item code','items','ITM'),T('name','Description'),T('manuf','Manufacturer'),T('model','Model No.'),S('cat','Category',['Consumable','Spare part','Tool','Equipment','Chemical','PPE','Other']),S('unit','UoM',['EA','Grams','Kilo gram','Packet','Tin','Litre','Box','SquareYard','Micrometer','Inches','PCs','Feet','Year','Week','Day','Quarter','Hours','Length','Weight','End','All Sizes','Seal','Reading','R. Trip','Joint','Tool','Lump Sum','Bucket','AU','Unit','Set','Spot','Kelly','Month','Gauge','Can','Metre','Trip']),N('reorder','Reorder level',{nospin:1}),S('curr','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('cost','Item Price',{nospin:1}),T('loc','Default location'),FILEF('file','Attachment (image or PDF, optional)'),A('notes','Notes')],list:['code','name','manuf','model','cat','unit','reorder','cost','loc','attachment'],badge:r=>r.cat},
-stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[FYAUTOCODE('no','Doc No.','stockmoves','ST'),{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['no','date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
+stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[{k:'no',l:'Doc No.',t:'computed',auto:1,fn:r=>r.no||nextFyAutoCode('stockmoves','no',smDocPrefix(r.type))},{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['no','date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
 /* ---------------- PROCUREMENT ---------------- */
-purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,rowPdf:'poPdf',fields:[AUTOCODE('no','PO no.','purchaseorders','PO'),D('date','Date'),S('potype','PO type',['PO','PO_FA','Service PO'],{req:1}),REF('vendor','Vendor','vendors','name'),C('amount','Amount',r=>r.amount?fmt(+r.amount):''),S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('taxpct','Tax %',{nospin:1}),S('freight','Freight Terms',['CFR','FOB','EXW','FCA','FAS','CIF','CIP','CPT','DAF','DES','DEQ','DDU','DDP','DAT','DAP']),S('payterms','Payment Terms',['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT']),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>r.status||'Draft'},D('deldate','Required delivery'),T('shipto','Deliver to'),A('terms','Terms / notes')],list:['no','date','vendor','amount','status','deldate'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>['Issued','Acknowledged','Partially received'].includes(r.status)).length,l:'Open POs'}]},
+purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,rowPdf:'poPdf',onPick:{prno:poApplyPr},fields:[AUTOCODE('no','PO no.','purchaseorders','PO'),D('date','Date'),REF('prno','Requisition No.','stockmoves','no',r=>r.type===PR_TYPE&&!!r.no&&!prUsedByOtherPo(r.no)),S('potype','PO type',['PO','PO_FA','Service PO'],{req:1}),REF('vendor','Vendor','vendors','name'),C('amount','Amount',r=>r.amount?fmt(+r.amount):''),S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('taxpct','Tax %',{nospin:1}),S('freight','Freight Terms',['CFR','FOB','EXW','FCA','FAS','CIF','CIP','CPT','DAF','DES','DEQ','DDU','DDP','DAT','DAP']),S('payterms','Payment Terms',['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT']),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>r.status||'Draft'},D('deldate','Required delivery'),T('shipto','Deliver to'),A('terms','Terms / notes')],list:['no','date','prno','vendor','amount','status','deldate'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>['Issued','Acknowledged','Partially received'].includes(r.status)).length,l:'Open POs'}]},
 grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
 vendorbills:{g:'Procurement',ic:'▨',name:'Vendor Bills',vblines:true,fields:[{k:'no',l:'Bill no.',t:'computed',auto:1,fn:r=>r.no||(r.po?nextVendorBillNo((coll('purchaseorders').find(p=>p.no===r.po)||{}).potype):'')},D('date','Date'),REF('vendor','Vendor','vendors','name'),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Received'||r.status==='Partially received'),req:1},N('amount','Amount (excl. tax)'),N('tax','Tax'),T('cur','Currency','AED'),{k:'status',l:'Status',t:'computed',auto:1,fn:vbStatus},D('due','Due date')],list:['no','date','vendor','po','amount','status','due'],badge:vbStatus,kpi:d=>[{n:fmt(d.reduce((s,r)=>s+(+r.amount||0)+(+r.tax||0),0)),l:'Total Vendor Bills'}]},
 payments:{g:'Procurement',ic:'↑',name:'Payment Vouchers',fields:[T('no','Voucher no.','PV-2026-001'),D('date','Date'),REF('vendor','Payee / vendor','vendors','name'),REF('bill','Vendor bill ref','vendorbills','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank / cheque ref'),T('approvedby','Approved by'),A('narr','Narration')],list:['no','date','vendor','bill','amount','method','approvedby'],badge:r=>r.method},
@@ -8381,6 +8386,14 @@ function recRefreshRefs(collName){
   m.fields.filter(f=>f.t==='ref'&&f.coll===collName).forEach(f=>{
     const el=document.getElementById('f-'+f.k);if(!el)return;
     const cur=el.value;
+    // A searchable dropdown (selx): refill its list, keeping the field's own filter.
+    const box=document.getElementById('selx-f-'+f.k);
+    if(box){
+      const opts=[...new Set(coll(f.coll).filter(r=>!f.filter||f.filter(r)).map(r=>r[f.dk]).filter(Boolean))];
+      if(cur&&!opts.includes(cur))opts.unshift(cur);
+      const list=box.querySelector('.selx-list');if(list)list.innerHTML=selxOptsHtml('f-'+f.k,opts,cur);
+      return;
+    }
     el.innerHTML=refOptions(f.coll,f.dk,cur);
     if(cur&&el.value!==cur){const o=document.createElement('option');o.textContent=cur;el.appendChild(o);el.value=cur;} // keep a saved value that's no longer in the list
   });
@@ -9765,6 +9778,30 @@ function poSyncAmountField(){
   const el=document.getElementById('f-amount');
   if(el)el.value=fmt(poTotals().grand);
 }
+/* Requisition No. — a Purchase Request (a Stock Transaction of type PR).
+   Picking one fills the line items (item, quantity, note, with Category /
+   UOM / Price from Item Master), and Deliver to / Currency / Terms when they
+   are still empty; everything else (vendor, PO type, prices …) is filled in
+   by hand. A PR already used by another PO is not offered again. */
+function prUsedByOtherPo(no){return !!no&&coll('purchaseorders').some(p=>p.prno===no&&p.id!==editId);}
+function poApplyPr(idPrefix){
+  const h=document.getElementById(idPrefix+'prno');
+  const no=h?h.value:'';
+  const pr=coll('stockmoves').find(r=>r.no===no&&r.type===PR_TYPE);
+  if(!pr)return;
+  const lines=(pr.smlines||[]).filter(l=>l.item);
+  if(POL.some(l=>l.item)&&!confirm('Replace the line items already on this PO with the items of '+no+'?'))return;
+  POL=lines.map(l=>{const it=coll('items').find(x=>x.name===l.item)||{};return {item:l.item,cat:it.cat||'',uom:it.unit||'',qty:l.qty||'',price:it.cost||'',note:l.note||''};});
+  if(!POL.length)POL=[{}];
+  const ship=document.getElementById(idPrefix+'shipto');if(ship&&!ship.value)ship.value=pr.to||pr.from||'';
+  const curEl=document.getElementById(idPrefix+'cur');
+  const itemCur=(coll('items').find(x=>x.name===(lines[0]||{}).item)||{}).curr;
+  if(curEl&&!curEl.value&&itemCur)selxPick(idPrefix+'cur',itemCur);
+  const terms=document.getElementById(idPrefix+'terms');
+  if(terms&&!terms.value)terms.value='Against Purchase Request '+no+(pr.ref?' ('+pr.ref+')':'');
+  poRefresh();
+  toast(lines.length+' item'+(lines.length===1?'':'s')+' brought in from '+no+' — fill in the vendor and prices.');
+}
 function poPickItem(i){
   const name=document.getElementById('po-item-'+i).value;
   POL[i].item=name;
@@ -9904,7 +9941,12 @@ function smCheckLine(i){
 // Type is a plain selx() dropdown (see SELX_CB['f-type'] below) — switching
 // it can turn every already-typed quantity into an over-draw (or clear one),
 // so every line needs re-checking, not just the one being edited.
-function smTypeChanged(){SML.forEach((_,i)=>smCheckLine(i));}
+function smTypeChanged(){
+  SML.forEach((_,i)=>smCheckLine(i));
+  // A new transaction's Doc No. preview follows its type (PR … for a Purchase Request).
+  const noEl=document.getElementById('f-no'),typeEl=document.getElementById('f-type');
+  if(noEl&&!editId)noEl.value=nextFyAutoCode('stockmoves','no',smDocPrefix(typeEl?typeEl.value:''));
+}
 // Negative on-hand stock is worth a glance of red; N/A stays a plain
 // faint grey (it's a "don't know", not a problem). Shared by the grid
 // and the View modal so the two never disagree on what counts as low.
@@ -10973,7 +11015,7 @@ function poPdf(id,mode){
   const poGridRows=[
     [['DATE',woDmy(r.date)],['PO TYPE',r.potype||''],['P.O. #',r.no||'']],
     [['STATUS',r.status||''],['CURRENCY',r.cur||''],['PREPARED BY',(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'']],
-    [['YOUR REF. #',''],['QUOTED DATE',''],['REQ #','']]
+    [['YOUR REF. #',''],['QUOTED DATE',''],['REQ #',r.prno||'']]
   ];
   const pgColW=W/3,pgRowH=17,pgTop=156,pgH=pgRowH*poGridRows.length;
   doc.box(L,rty(pgTop,pgH),W,pgH);

@@ -12,6 +12,11 @@
      - otherwise it gets the next free number of the current financial year.
    Numbers of deleted records are never handed out again.
 
+   A series can have more than one prefix: a Stock Transaction of type
+   "PR (Purchase Request)" is numbered PR-2026-27/001, PR-…/002 …, every
+   other type ST-2026-27/001 … — each prefix runs its own count. A number
+   already given is kept even if the type is changed later.
+
    backfill() numbers records saved before this existed (or by an older,
    cached copy of the app), oldest first, each in the financial year of its
    own date; it also settles any duplicates (the earliest keeps the number).
@@ -20,9 +25,12 @@
 'use strict';
 const pool = require('./db');
 
+const PR_TYPE = 'PR (Purchase Request)';
 const SERIES = {
-  stockmoves: { field: 'no', prefix: 'ST' },
+  stockmoves: { field: 'no', prefixes: ['ST', 'PR'], prefixOf: (rec) => (rec && rec.type === PR_TYPE ? 'PR' : 'ST') },
 };
+const prefixesOf = (s) => s.prefixes || [s.prefix];
+const prefixFor = (s, rec) => (s.prefixOf ? s.prefixOf(rec || {}) : s.prefix);
 
 const hasSeries = (module) => Object.prototype.hasOwnProperty.call(SERIES, module);
 const fyLabel = (d) => { const y = d.getFullYear(), m = d.getMonth() + 1; const s = m >= 7 ? y : y - 1; return s + '-' + String(s + 1).slice(-2); };
@@ -30,6 +38,8 @@ const fyOfYmd = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const format = (prefix, fy, n) => `${prefix}-${fy}/${String(n).padStart(3, '0')}`;
 const shapeOf = (prefix) => new RegExp('^' + reEsc(prefix) + '-\\d{4}-\\d{2}/\\d+$');
+// A number in any of the series' prefixes.
+const shapeAny = (s) => new RegExp('^(' + prefixesOf(s).map(reEsc).join('|') + ')-\\d{4}-\\d{2}/\\d+$');
 function maxSeq(numbers, prefix, fy) {
   const re = new RegExp('^' + reEsc(prefix) + '-' + reEsc(fy) + '/(\\d+)$');
   return numbers.reduce((mx, n) => { const m = re.exec(n || ''); return m ? Math.max(mx, +m[1]) : mx; }, 0);
@@ -65,13 +75,13 @@ async function ensureDocNo(db, module, id, rec) {
   const all = await numbersOf(db, module, s.field);
   const others = all.filter((r) => r.id !== id && r.no);
   const taken = new Set(others.map((r) => r.no));
-  const shape = shapeOf(s.prefix);
+  const prefix = prefixFor(s, rec);
   const stored = (all.find((r) => r.id === id) || {}).no;
-  if (stored && shape.test(stored) && !taken.has(stored)) { rec[s.field] = stored; return; }
+  if (stored && shapeAny(s).test(stored) && !taken.has(stored)) { rec[s.field] = stored; return; }
   const asked = rec[s.field];
-  if (asked && shape.test(asked) && !taken.has(asked)) return;
+  if (asked && shapeOf(prefix).test(asked) && !taken.has(asked)) return;
   const fy = fyLabel(new Date());
-  rec[s.field] = format(s.prefix, fy, maxSeq(others.map((r) => r.no), s.prefix, fy) + 1);
+  rec[s.field] = format(prefix, fy, maxSeq(others.map((r) => r.no), prefix, fy) + 1);
 }
 
 /* Numbers the records that have none (or share one with an earlier record). */
@@ -80,7 +90,7 @@ async function backfill(module) {
   if (!s) return 0;
   return withLock(module, async (conn) => {
     const [rows] = await conn.query('SELECT id, data, created_at, deleted_at FROM erp_records WHERE module = ?', [module]);
-    const shape = shapeOf(s.prefix);
+    const shape = shapeAny(s);
     const recs = rows.map((r) => {
       let data = null;
       try { data = JSON.parse(r.data); } catch (e) { /* unreadable row: left alone */ }
@@ -103,7 +113,8 @@ async function backfill(module) {
     const numbers = [...seen];
     for (const r of need) {
       const fy = dateOf(r) ? fyOfYmd(dateOf(r)) : fyLabel(new Date());
-      const no = format(s.prefix, fy, maxSeq(numbers, s.prefix, fy) + 1);
+      const prefix = prefixFor(s, r.data);
+      const no = format(prefix, fy, maxSeq(numbers, prefix, fy) + 1);
       numbers.push(no);
       r.data[s.field] = no;
       await conn.query('UPDATE erp_records SET data = ? WHERE module = ? AND id = ?', [JSON.stringify(r.data), module, r.id]);

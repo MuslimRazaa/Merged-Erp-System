@@ -68,6 +68,9 @@ function handleUploadErrors(err, req, res, next) {
 const ALSO_READ_BY = {
   grns: ['Inventory'], purchaseorders: ['Inventory'],
   assets: ['Fixed Assets'],
+  // A Purchase Order is raised against a Purchase Request (a PR Stock
+  // Transaction) and its lines are Item Master items.
+  stockmoves: ['Procurement'], items: ['Procurement'],
 };
 router.param('module', (req, res, next, mod) => {
   const group = MODULE_GROUP[mod];
