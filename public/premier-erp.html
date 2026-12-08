@@ -1355,8 +1355,9 @@ purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,row
 grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
 vendorbills:{g:'Procurement',ic:'▨',name:'Vendor Bills',vblines:true,fields:[{k:'no',l:'Bill no.',t:'computed',auto:1,fn:r=>r.no||(r.po?nextVendorBillNo((coll('purchaseorders').find(p=>p.no===r.po)||{}).potype):'')},D('date','Date'),REF('vendor','Vendor','vendors','name'),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Received'||r.status==='Partially received'),req:1},N('amount','Amount (excl. tax)'),N('tax','Tax'),T('cur','Currency','AED'),{k:'status',l:'Status',t:'computed',auto:1,fn:vbStatus},D('due','Due date')],list:['no','date','vendor','po','amount','status','due'],badge:vbStatus,kpi:d=>[{n:fmt(d.reduce((s,r)=>s+(+r.amount||0)+(+r.tax||0),0)),l:'Total Vendor Bills'}]},
 payments:{g:'Procurement',ic:'↑',name:'Payment Vouchers',fields:[T('no','Voucher no.','PV-2026-001'),D('date','Date'),REF('vendor','Payee / vendor','vendors','name'),REF('bill','Vendor bill ref','vendorbills','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank / cheque ref'),T('approvedby','Approved by'),A('narr','Narration')],list:['no','date','vendor','bill','amount','method','approvedby'],badge:r=>r.method},
-/* ---------------- FIXED ASSETS ---------------- */
-assets:{g:'Fixed Assets',ic:'⬢',name:'Asset Register',newScreen:1,customView:'assetViewOpen',customEdit:'assetEditOpen',customList:'assetListHtml',customReport:'assetReportPdf',fields:[{k:'code',l:'Asset code',t:'computed',auto:1,fn:r=>r.code||nextYearCode('assets','code','FA')},REF('item','Item (from Item Master)','items','name',r=>ASSET_ITEM_CATS.includes(r.cat)),{k:'totalqty',l:'Total Quantity',t:'computed',auto:1,watchOn:'item',fn:r=>assetTotalQty(r.item)},{k:'taggedqty',l:'Tagged Quantity',t:'computed',auto:1,watchOn:'item',fn:r=>assetTaggedQty(r.item)},{...T('assettag','Asset Tag Number'),req:1},{...T('name','Asset description'),req:1},{...S('cat','Category',['Plant & machinery','Inspection equipment','Vehicles','IT & office','Furniture','Buildings','Other']),req:1},{...D('acq','Acquisition date'),req:1},N('cost','Cost',{nospin:1}),{...S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),req:1,auto:1,fn:()=>'PKR'},{...N('life','Useful life (years)',{nospin:1}),req:1},N('salvage','Salvage value',{nospin:1}),{...T('loc','Location / custodian'),req:1},{...S('status','Status',['In service','Under maintenance','Idle','Disposed','Written off']),req:1},{k:'disp',l:'Disposal date',t:'computed',auto:1,fn:r=>assetDisposalDate(r.acq,r.life)}],list:['code','assettag','name','cat','acq','life','disp','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='In service').length,l:'Assets in service'},{n:fmt(d.filter(r=>r.status!=='Disposed').reduce((s,r)=>s+(+r.cost||0),0)),l:'Gross book value'}]},
+/* ---------------- MAINTENANCE (group key 'Fixed Assets', shown as "Maintenance" — see GROUP_LABEL) ----------------
+   The Asset Register itself is under Inventory. */
+assets:{g:'Inventory',ic:'⬢',name:'Asset Register',newScreen:1,customView:'assetViewOpen',customEdit:'assetEditOpen',customList:'assetListHtml',customReport:'assetReportPdf',fields:[{k:'code',l:'Asset code',t:'computed',auto:1,fn:r=>r.code||nextYearCode('assets','code','FA')},REF('item','Item (from Item Master)','items','name',r=>ASSET_ITEM_CATS.includes(r.cat)),{k:'totalqty',l:'Total Quantity',t:'computed',auto:1,watchOn:'item',fn:r=>assetTotalQty(r.item)},{k:'taggedqty',l:'Tagged Quantity',t:'computed',auto:1,watchOn:'item',fn:r=>assetTaggedQty(r.item)},{...T('assettag','Asset Tag Number'),req:1},{...T('name','Asset description'),req:1},{...S('cat','Category',['Plant & machinery','Inspection equipment','Vehicles','IT & office','Furniture','Buildings','Other']),req:1},{...D('acq','Acquisition date'),req:1},N('cost','Cost',{nospin:1}),{...S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),req:1,auto:1,fn:()=>'PKR'},{...N('life','Useful life (years)',{nospin:1}),req:1},N('salvage','Salvage value',{nospin:1}),{...T('loc','Location / custodian'),req:1},{...S('status','Status',['In service','Under maintenance','Idle','Disposed','Written off']),req:1},{k:'disp',l:'Disposal date',t:'computed',auto:1,fn:r=>assetDisposalDate(r.acq,r.life)}],list:['code','assettag','name','cat','acq','life','disp','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='In service').length,l:'Assets in service'},{n:fmt(d.filter(r=>r.status!=='Disposed').reduce((s,r)=>s+(+r.cost||0),0)),l:'Gross book value'}]},
 maintenance:{g:'Fixed Assets',ic:'⚙',name:'Maintenance Log',fields:[D('date','Date'),REF('asset','Asset','assets','name'),S('type','Type',['Preventive','Corrective','Calibration','Statutory']),A('work','Work performed'),N('cost','Cost'),T('by','By / vendor'),D('next','Next due')],list:['date','asset','type','cost','by','next'],badge:r=>r.type},
 /* ---------------- HR ---------------- */
 /* Where a job actually happened, named once instead of typed again on
@@ -1467,6 +1468,13 @@ function calibMigrate(){
 }
 
 /* ============ navigation / routing ============ */
+// What a group is CALLED on screen. The key stays as it is: it is what is
+// saved in every employee's module access (erp_employee_roles.role, e.g.
+// "CRM,Fixed Assets") and what the server checks, so renaming the key would
+// take the module away from everyone who has it.
+const GROUP_LABEL={'Fixed Assets':'Maintenance'};
+function grpLabel(g){return GROUP_LABEL[g]||g;}
+function roleText(role){return String(role||'').split(',').map(s=>grpLabel(s.trim())).join(', ');}
 const GROUPS=['Home','CRM','Sales & AR','Inventory','Procurement','Fixed Assets','Human Resources','Compliance','Accounting','Inspection'];
 const EXTRA_NAV={
   'Home':[{id:'dashboard',ic:'⌂',name:'Dashboard'},{id:'leave_requests',ic:'☐',name:'Leave Requests'},{id:'overtime',ic:'⏱',name:'Remote Work Attendance'}],
@@ -1520,7 +1528,7 @@ function bootGoTake(){
 const GROUP_NAV_ORDER={
   'CRM':['crm_customers','crm_services','leads','activities','crm_quotations'],
   'Inspection':['insp_report','insp_list','woalloc','insplocs','contracts','workorders','insp_wo_view','insp_map'],
-  'Inventory':['items','stockmoves','inv_stock_report','inv_stock_txn_report'],
+  'Inventory':['items','stockmoves','assets','inv_stock_report','inv_stock_txn_report'],
 };
 let NAV_EXPANDED=new Set();
 function navExtraItemHtml(x){
@@ -1572,11 +1580,11 @@ function nav(){
       (EXTRA_NAV[g]||[]).forEach(x=>{items+=navExtraItemHtml(x);});
       Object.entries(MODULES).filter(([k,m])=>m.g===g).forEach(([k,m])=>{items+=navModuleItemHtml(k,m);});
     }
-    return items?'<div class="ngrp"><h5>'+g+'</h5>'+items+'</div>':'';
+    return items?'<div class="ngrp"><h5>'+esc(grpLabel(g))+'</h5>'+items+'</div>':'';
   }).join('')+
   (isAdmin()?'<div class="ngrp"><h5>Administration</h5><button class="nitem'+(route==='users'?' on':'')+'" onclick="go(\'users\')">'+navIc('users','\u26bf')+'<span>Users &amp; Roles</span></button></div>':'');
 }
-function go(r){if(r!=='users'&&!canSee(routeGroup(r))){alert('Your role ('+(SESSION?SESSION.role:'none')+') does not have access to this section.');return;}
+function go(r){if(r!=='users'&&!canSee(routeGroup(r))){alert('Your role ('+(SESSION?roleText(SESSION.role):'none')+') does not have access to this section.');return;}
 if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access required.');return;}if(r==='users'&&!isAdmin()){alert('Administrator access required.');return;}
 /* Leaving the report form resets it, however it is left - the Cancel
    button, the sidebar, a jump to another module. After the checks above,
@@ -2074,7 +2082,7 @@ const NAV_ICON={
   insp_report:'clipcheck',insp_list:'folder',woalloc:'grid',insplocs:'pin',contracts:'filesign',workorders:'edit',insp_wo_view:'eye',insp_map:'map',
   users:'usercog',
 };
-const GROUP_ICON={'Home':'home','CRM':'users','Sales & AR':'receipt','Inventory':'package','Procurement':'cart','Fixed Assets':'tag','Human Resources':'users','Compliance':'shield','Accounting':'book','Inspection':'clipcheck','Administration':'usercog'};
+const GROUP_ICON={'Home':'home','CRM':'users','Sales & AR':'receipt','Inventory':'package','Procurement':'cart','Fixed Assets':'wrench','Human Resources':'users','Compliance':'shield','Accounting':'book','Inspection':'clipcheck','Administration':'usercog'};
 function navIc(id,glyph){
   const svg=navSvg(NAV_ICON[id]);
   return '<span class="ic">'+(svg||esc(glyph||''))+'</span>';
@@ -2089,7 +2097,7 @@ function pageHeroSet(group,title){
   if(ic)ic.innerHTML=navSvg(NAV_ICON[key]||GROUP_ICON[group]||'filetext');
   const bc=document.getElementById('ph-bc');
   if(bc)bc.innerHTML='<a onclick="go(\'dashboard\')">Home</a>'+
-    (group&&group!=='Home'?'<span class="sep">›</span><span>'+esc(group)+'</span>':'')+
+    (group&&group!=='Home'?'<span class="sep">›</span><span>'+esc(grpLabel(group))+'</span>':'')+
     '<span class="sep">›</span><span>'+esc(title)+'</span>';
 }
 /* ---- global page search (top bar, Ctrl+K) ----
@@ -2128,7 +2136,7 @@ function gsFilter(){
   const list=document.getElementById('gs-list');if(!list||!SESSION)return;
   const items=gsMatches();
   if(GS_SEL>=items.length)GS_SEL=Math.max(0,items.length-1);
-  list.innerHTML=items.length?items.map((i,ix)=>'<div class="gs-item'+(ix===GS_SEL?' on':'')+'" onmousedown="event.preventDefault();gsGo(\''+i.r+'\')">'+navSvg(NAV_ICON[i.k]||GROUP_ICON[i.g]||'filetext')+'<span>'+esc(i.n)+'</span><small>'+esc(i.g)+'</small></div>').join('')
+  list.innerHTML=items.length?items.map((i,ix)=>'<div class="gs-item'+(ix===GS_SEL?' on':'')+'" onmousedown="event.preventDefault();gsGo(\''+i.r+'\')">'+navSvg(NAV_ICON[i.k]||GROUP_ICON[i.g]||'filetext')+'<span>'+esc(i.n)+'</span><small>'+esc(grpLabel(i.g))+'</small></div>').join('')
     :'<div class="gs-empty">No page matches.</div>';
   list.classList.add('open');
 }
@@ -2170,10 +2178,10 @@ function userChip(){
   return '<span class="userchip" id="userchip">'+
    '<button class="uc-btn" onclick="ucToggle(event)" title="Account">'+
     '<span class="uav">'+esc(ini)+'</span>'+
-    '<span class="uc-txt"><b>'+esc(SESSION.name)+'</b><small>'+esc(SESSION.role)+'</small></span>'+navSvg('chevdown')+
+    '<span class="uc-txt"><b>'+esc(SESSION.name)+'</b><small>'+esc(roleText(SESSION.role))+'</small></span>'+navSvg('chevdown')+
    '</button>'+
    '<div class="uc-menu" onclick="event.stopPropagation()">'+
-    '<div class="uc-head"><b>'+esc(SESSION.name)+'</b><small>'+esc(SESSION.desig?SESSION.desig+' · ':'')+esc(SESSION.role)+(SESSION.user?' · Emp '+esc(SESSION.user):'')+'</small></div>'+
+    '<div class="uc-head"><b>'+esc(SESSION.name)+'</b><small>'+esc(SESSION.desig?SESSION.desig+' · ':'')+esc(roleText(SESSION.role))+(SESSION.user?' · Emp '+esc(SESSION.user):'')+'</small></div>'+
     item('refresh','Sync now','syncNow()')+
     item('server','Server settings',"offlineWhoRender();openModal('syncmodal')")+
     item('download','Backup','backup()')+
@@ -4673,7 +4681,7 @@ function empSectionHtml(k){
    (isAdmin()?'<label style="display:inline-flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="ef-erpadmin" onchange="empToggleAdmin(\'admin\')"> <b>Administrator (full access)</b></label>'+
    '<div class="hint" style="margin-bottom:2px"></div><label style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px"><input type="checkbox" id="ef-erpsubadmin" onchange="empToggleAdmin(\'subadmin\')"> <b>Sub Admin (full access; cannot manage admins)</b></label>'
    :'<div class="hint" style="margin-bottom:8px">Only an Administrator can grant Administrator or Sub Admin access.</div>')+
-   '<div class="fgrid" id="ef-erpmods">'+EMP_MOD_GROUPS.map(g=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" class="ef-mod" value="'+esc(g)+'"> '+esc(g)+'</label>').join('')+'</div></div>'+
+   '<div class="fgrid" id="ef-erpmods">'+EMP_MOD_GROUPS.map(g=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" class="ef-mod" value="'+esc(g)+'"> '+esc(grpLabel(g))+'</label>').join('')+'</div></div>'+
    '<div style="margin-top:16px"><b style="font-size:12.5px">Access to ISO modules</b><div class="hint" style="margin-bottom:6px">Same permission flags used on the ISO/LMS side.</div>'+
    '<div class="fgrid">'+EMP_ISO_GROUPS.map(g=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" id="ef-iso-'+g.k+'"> '+esc(g.l)+'</label>').join('')+'</div></div>'+
    '</div>'+
@@ -9798,16 +9806,58 @@ let SML=[{}];
 // Transaction -- "N/A" rather than a misleading 0.
 function stockAvailable(itemName){
   if(!itemName)return null;
-  // Item Master doesn't deal with stock at all -- this is purely the
-  // running total of every saved Stock Transaction line that names this
-  // item. null (shown as "N/A") means it's never appeared on one yet.
+  // Item Master doesn't deal with stock at all -- this is the running total
+  // of every saved Stock Transaction line that names this item, plus what
+  // Goods Receipts accepted of it (see grnStockLines()). null (shown as
+  // "N/A") means it's never appeared on either yet.
   let total=0,found=false;
   coll('stockmoves').forEach(r=>{
     const sign=(r.type==='Receipt'||r.type==='Adjustment +')?1:((r.type==='Issue'||r.type==='Adjustment -')?-1:0);
     if(!sign)return;
     (r.smlines||[]).forEach(l=>{if(l.item===itemName){found=true;total+=sign*(+l.qty||0);}});
   });
+  grnStockLines().forEach(l=>{if(l.item===itemName){found=true;total+=l.qty;}});
   return found?total:null;
+}
+/* Goods Receipts put stock in: every GRN line's ACCEPTED quantity (Receive
+   Qty − Rejected Qty) of an item, priced at that PO line's price in the PO's
+   currency. A Service PO's lines are services, not stock, so they are left
+   out. One list for the Stock Report, the Stock Transaction Report and
+   stockAvailable(); worked out again only when GRNs / POs change. */
+let GRN_STOCK_CACHE={key:null,rows:[]};
+function grnStockLines(){
+  const grns=coll('grns'),pos=coll('purchaseorders');
+  const key=JSON.stringify([grns.map(g=>g.id+'|'+g.no+'|'+g.date+'|'+g.po+'|'+(g.grnlines||[]).map(l=>(l&&l.item)+'='+(l&&l.recvQty||0)+'/'+(l&&l.rejQty||0)).join(',')).join(';'),pos.map(p=>p.no+'|'+p.potype+'|'+p.cur+'|'+(p.polines||[]).map(l=>l.item+'@'+l.price).join(',')).join(';')]);
+  if(GRN_STOCK_CACHE.key===key)return GRN_STOCK_CACHE.rows;
+  const poByNo=new Map(pos.map(p=>[p.no,p]));
+  const rows=[];
+  grns.forEach(g=>{
+    const po=poByNo.get(g.po)||{};
+    if(po.potype==='Service PO')return;
+    (g.grnlines||[]).forEach((gl,i)=>{
+      if(!gl)return;
+      const pl=(po.polines||[])[i]||{};
+      const item=gl.item||pl.item;
+      const qty=(+gl.recvQty||0)-(+gl.rejQty||0);
+      if(!item||qty<=0)return;
+      rows.push({id:g.id,no:g.no||'',date:g.date||'',item,qty,recv:+gl.recvQty||0,rej:+gl.rejQty||0,price:+pl.price||0,cur:po.cur||'',po:g.po||'',vendor:g.vendor||'',who:g.who||''});
+    });
+  });
+  GRN_STOCK_CACHE={key,rows};
+  return rows;
+}
+// The price an item's stock is valued at: what it cost on its latest Goods
+// Receipt, otherwise the Item Master's Item Price.
+function stockUnitPrice(it){
+  const last=grnStockLines().filter(l=>l.item===it.name&&l.price>0).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no,undefined,{numeric:true}))[0];
+  if(last)return {price:last.price,cur:last.cur||it.curr||'',src:'GRN '+last.no};
+  if(it.cost!=null&&it.cost!==''&&+it.cost>0)return {price:+it.cost,cur:it.curr||'',src:'Item Master'};
+  return null;
+}
+// A report page reads other registers from the cache; pull them fresh and,
+// when anything changed, draw the page again (if it is still open).
+function reportPull(keys,routeId,redraw){
+  Promise.all(keys.filter(isSrv).map(k=>recPull(k).catch(()=>false))).then(ch=>{if(ch.some(Boolean)&&route===routeId)redraw();});
 }
 function smAvailText(itemName){const v=stockAvailable(itemName);return v==null?'N/A':fmt(v);}
 // A line risks over-drawing stock on Issue/Adjustment - (the two types that
@@ -9871,41 +9921,58 @@ function smAvailStyle(itemName){
    Not a saved/editable record of its own, so it isn't one of MODULES —
    just a plain computed view + a PDF export, wired into EXTRA_NAV. */
 function stockReportRows(){
+  const grn=grnStockLines();
   return coll('items').filter(it=>!ASSET_ITEM_CATS.includes(it.cat)).slice().sort((a,b)=>(a.code||'').localeCompare(b.code||'')).map(it=>{
     const current=stockAvailable(it.name);
     const reorder=(it.reorder!=null&&it.reorder!=='')?+it.reorder:null;
+    const up=stockUnitPrice(it);
+    const received=grn.filter(l=>l.item===it.name).reduce((s,l)=>s+l.qty,0);
     return {
-      code:it.code||'',desc:it.name||'',cat:it.cat||'',
-      current,reorder,
+      code:it.code||'',desc:it.name||'',cat:it.cat||'',unit:it.unit||'',
+      current,reorder,received,
+      price:up?up.price:null,cur:up?up.cur:'',priceSrc:up?up.src:'',
+      value:up&&current!=null?current*up.price:null,
       low:current!=null&&reorder!=null&&current<=reorder,
     };
   });
 }
+// Stock value added up per currency, e.g. "PKR 120,000.00 · USD 450.00".
+function stockValueTotals(rows){
+  const by={};
+  rows.forEach(r=>{if(r.value!=null&&r.value>0){const k=r.cur||'—';by[k]=(by[k]||0)+r.value;}});
+  const parts=Object.keys(by).sort().map(k=>(k==='—'?'':k+' ')+fmt(by[k]));
+  return parts.length?parts.join(' · '):'—';
+}
 function renderStockReport(){
-  recEnsure('items');recEnsure('stockmoves'); // keep Current Stock Level live with the latest Stock Transactions
+  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_report',renderStockReport); // live with the latest Stock Transactions and Goods Receipts
   const c=document.getElementById('content');
   const rows=stockReportRows();
   const lowCount=rows.filter(r=>r.low).length;
+  const numCell=(v,style)=>'<td class="num" style="'+(style||'')+'">'+v+'</td>';
   c.innerHTML='<div class="kpis">'+
    '<div class="kpi"><span>Total Items</span><b>'+rows.length+'</b></div>'+
    '<div class="kpi"><span>At / Below Reorder Level</span><b'+(lowCount?' class="warn"':'')+'>'+lowCount+'</b></div>'+
+   '<div class="kpi"><span>Total Stock Value</span><b style="font-size:18px">'+esc(stockValueTotals(rows))+'</b></div>'+
    '</div>'+
-   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock level per item, worked out from Stock Transactions</span>'+
+   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock per item, from Stock Transactions and Goods Receipts (accepted qty)</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockReportPdf()">↓ Download PDF</button></span></div>'+
-   '<div class="card-b"><div class="tblwrap"><table><thead><tr><th>Item No.</th><th>Item Description</th><th>Category</th><th class="num">Current Stock Level</th><th class="num">Reorder Level</th></tr></thead><tbody>'+
-    (rows.length?rows.map(r=>'<tr'+(r.low?' style="background:#FEF2F2"':'')+'><td>'+esc(r.code)+'</td><td>'+esc(r.desc)+'</td><td>'+esc(r.cat)+'</td>'+
-      '<td class="num" style="'+(r.current==null?'color:var(--faint,#98A2B3)':r.current<0?'color:#DC2626;font-weight:700':'font-weight:600')+'">'+(r.current==null?'N/A':fmt(r.current))+'</td>'+
-      '<td class="num">'+(r.reorder==null?'—':fmt(r.reorder))+'</td></tr>').join('')
-     :'<tr><td colspan="5" class="empty">No items in Item Master yet.</td></tr>')+
+   '<div class="card-b"><div class="tblwrap"><table><thead><tr><th>Item No.</th><th>Item Description</th><th>Category</th><th>UoM</th><th class="num">Received (GRN)</th><th class="num">Current Stock Level</th><th class="num">Unit Price</th><th class="num">Stock Value</th><th class="num">Reorder Level</th></tr></thead><tbody>'+
+    (rows.length?rows.map(r=>'<tr'+(r.low?' style="background:#FEF2F2"':'')+'><td>'+esc(r.code)+'</td><td>'+esc(r.desc)+'</td><td>'+esc(r.cat)+'</td><td>'+esc(r.unit)+'</td>'+
+      numCell(r.received?fmt(r.received):'—',r.received?'':'color:var(--faint,#98A2B3)')+
+      numCell(r.current==null?'N/A':fmt(r.current),r.current==null?'color:var(--faint,#98A2B3)':r.current<0?'color:#DC2626;font-weight:700':'font-weight:600')+
+      '<td class="num"'+(r.priceSrc?' title="Price from '+esc(r.priceSrc)+'"':'')+'>'+(r.price==null?'<span style="color:var(--faint,#98A2B3)">—</span>':esc(r.cur?r.cur+' ':'')+fmt(r.price))+'</td>'+
+      numCell(r.value==null?'—':esc(r.cur?r.cur+' ':'')+fmt(r.value),r.value==null?'color:var(--faint,#98A2B3)':'font-weight:700')+
+      numCell(r.reorder==null?'—':fmt(r.reorder))+'</tr>').join('')
+     :'<tr><td colspan="9" class="empty">No items in Item Master yet.</td></tr>')+
    '</tbody></table></div></div></div>';
 }
 function stockReportPdf(){
   const rows=stockReportRows();
   if(!rows.length)return toast('No items to report.','err');
   const doc=new PdfDoc({landscape:true});
-  doc.header('STOCK REPORT','As of '+today());
-  doc.table(['Item No.','Item Description','Category','Current Stock Level','Reorder Level'],
-   rows.map(r=>[r.code,r.desc,r.cat,r.current==null?'N/A':fmt(r.current),r.reorder==null?'—':fmt(r.reorder)]));
+  doc.header('STOCK REPORT','As of '+today()+' — total stock value: '+stockValueTotals(rows));
+  doc.table(['Item No.','Item Description','Category','UoM','Received (GRN)','Current Stock Level','Unit Price','Stock Value','Reorder Level'],
+   rows.map(r=>[r.code,r.desc,r.cat,r.unit,r.received?fmt(r.received):'—',r.current==null?'N/A':fmt(r.current),r.price==null?'—':(r.cur?r.cur+' ':'')+fmt(r.price),r.value==null?'—':(r.cur?r.cur+' ':'')+fmt(r.value),r.reorder==null?'—':fmt(r.reorder)]));
   doc.out('Stock-Report-'+today());
 }
 /* ============ Stock Transaction Report (Inventory -> Stock Transaction Report) ============
@@ -9914,6 +9981,13 @@ function stockReportPdf(){
    Transfer and PR move nothing in the total). Filters: dates, type, location (From or To), item,
    and a search on Doc No. / reference. Click a row to open the transaction. PDF like the Stock Report. */
 let STXR={from:'',to:'',type:'',loc:'',item:'',q:''};
+const GRN_TXN_TYPE='Goods Receipt';
+// A GRN row opens its Goods Receipt (for whoever can see Procurement); a Stock Transaction row opens the transaction.
+function stxrOpen(id,isGrn){
+  if(!isGrn)return smViewOpen(id);
+  if(!canSee('Procurement'))return toast('Goods Receipts are under Procurement, which your role cannot open.','err');
+  go('m_grns');grnEditOpen(id);
+}
 const stxrQty=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}); // stock moves in whole units
 function stxrSign(type){return (type==='Receipt'||type==='Adjustment +')?1:((type==='Issue'||type==='Adjustment -')?-1:0);}
 function stxrRows(){
@@ -9934,18 +10008,27 @@ function stxrRows(){
         effect:sign*qty,sign,from:r.from||'',to:r.to||'',ref:r.ref||'',who:r.who||'',note:l.note||''});
     });
   });
+  // Goods Receipts: each accepted line is stock coming in (no location on a GRN).
+  if(!STXR.loc&&(!STXR.type||STXR.type===GRN_TXN_TYPE))grnStockLines().forEach(l=>{
+    if(STXR.from&&l.date<STXR.from)return;
+    if(STXR.to&&l.date>STXR.to)return;
+    if(STXR.item&&l.item!==STXR.item)return;
+    if(q&&!(l.no.toLowerCase().includes(q)||l.po.toLowerCase().includes(q)))return;
+    out.push({id:l.id,grn:true,no:l.no,date:l.date,type:GRN_TXN_TYPE,code:codeOf.get(l.item)||'',item:l.item,qty:l.qty,
+      effect:l.qty,sign:1,from:l.vendor,to:'',ref:l.po?'PO '+l.po:'',who:l.who,note:l.rej?('Received '+l.recv+', rejected '+l.rej):''});
+  });
   return out.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no,undefined,{numeric:true}));
 }
 function stxrEffectText(r){return r.sign>0?'+'+stxrQty(r.qty):r.sign<0?'−'+stxrQty(r.qty):'0 ('+(r.type==='Transfer'?'transfer':'no movement')+')';}
 function renderStockTxnReport(){
-  recEnsure('items');recEnsure('stockmoves'); // live with the latest Stock Transactions
+  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_txn_report',renderStockTxnReport); // live with the latest Stock Transactions and Goods Receipts
   const c=document.getElementById('content');
   const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';
-  const types=['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)'];
-  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+  const types=[GRN_TXN_TYPE,'Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)'];
+  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)).concat(grnStockLines().map(l=>l.item)))].sort((a,b)=>a.localeCompare(b));
   const ctl='padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
   c.innerHTML='<div class="kpis" id="stxr-kpis"></div>'+
-   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction line, with its document number and effect on stock</span>'+
+   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction and Goods Receipt line, with its document number and effect on stock</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockTxnReportPdf()">↓ Download PDF</button></span></div>'+
    '<div class="card-b">'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'+
@@ -9972,7 +10055,7 @@ function stxrRefresh(){
    '<div class="kpi"><span>Total Out (qty)</span><b'+(tout?' class="warn"':'')+'>'+stxrQty(tout)+'</b></div>';
   const t=document.getElementById('stxr-table');if(!t)return;
   t.innerHTML='<table><thead><tr><th>Doc No.</th><th>Date</th><th>Type</th><th>Item No.</th><th>Item Description</th><th class="num">Qty</th><th class="num">Stock Effect</th><th>From</th><th>To</th><th>Reference</th><th>By</th></tr></thead><tbody>'+
-   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="smViewOpen(\''+esc(r.id)+'\')"><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
+   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="stxrOpen(\''+esc(r.id)+'\','+(r.grn?1:0)+')"'+(r.note?' title="'+esc(r.note)+'"':'')+'><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
      '<td><span class="pill '+pillCls(r.type)+'">'+esc(r.type||'—')+'</span></td><td>'+esc(r.code)+'</td><td>'+esc(r.item)+'</td>'+
      '<td class="num">'+stxrQty(r.qty)+'</td>'+
      '<td class="num" style="font-weight:700;color:'+(r.sign>0?'var(--teal)':r.sign<0?'var(--rose)':'var(--faint)')+'">'+stxrEffectText(r)+'</td>'+
@@ -19066,7 +19149,7 @@ function offlineWhoHtml(){
   return ids.map(k=>{
       const u=v[k].user||{};
       return '<div>\u2022 <b>'+esc(u.employeeId||k)+'</b> \u2014 '+esc(u.name||'')+
-             ' <span class="pill">'+esc(u.role||'')+'</span>'+
+             ' <span class="pill">'+esc(roleText(u.role||''))+'</span>'+
              (v[k].at?' <span class="hint">since '+esc(today(new Date(v[k].at)))+'</span>':'')+'</div>';
     }).join('')+
     '<button class="btn ghost small" style="margin-top:8px" onclick="offlineForget()">Forget offline sign-in on this machine</button>';

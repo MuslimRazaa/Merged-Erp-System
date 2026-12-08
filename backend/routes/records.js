@@ -3,7 +3,7 @@
    home for the front end's MODULES-driven screens: Compliance (Controlled
    Documents, Audits, NCR/CAPA, Risk, HSE, Management Reviews, M&TE /
    Calibration, API Q2), and — same engine, just a whitelist entry away —
-   Inventory, Procurement and Fixed Assets.
+   Inventory, Procurement and Fixed Assets (shown as "Maintenance").
 
    One row per record (data as JSON), so two people editing different
    records never overwrite each other, and a record saved on one PC is
@@ -29,7 +29,10 @@ const MODULE_GROUP = {
   trainings: 'Human Resources',
   items: 'Inventory', stockmoves: 'Inventory',
   purchaseorders: 'Procurement', grns: 'Procurement', vendorbills: 'Procurement', payments: 'Procurement',
-  assets: 'Fixed Assets', maintenance: 'Fixed Assets',
+  // The Asset Register is under Inventory; 'Fixed Assets' is the group the
+  // ERP shows as "Maintenance" (the key is kept: it is saved in every
+  // employee's module access).
+  assets: 'Inventory', maintenance: 'Fixed Assets',
   // Inspection: work orders, client contracts and the saved inspection-report
   // library. These used to live only in the browser that wrote them, so a
   // report (or contract, or lead) filed at one site was invisible elsewhere.
@@ -59,10 +62,18 @@ function handleUploadErrors(err, req, res, next) {
   next(err);
 }
 
+// Registers another group also READS (never writes): Inventory's Stock
+// Report counts what Goods Receipts accepted, priced from their POs; the
+// Maintenance Log picks its asset from the Asset Register.
+const ALSO_READ_BY = {
+  grns: ['Inventory'], purchaseorders: ['Inventory'],
+  assets: ['Fixed Assets'],
+};
 router.param('module', (req, res, next, mod) => {
   const group = MODULE_GROUP[mod];
   if (!group) return res.status(404).json({ error: `Unknown module "${mod}".` });
-  if (!canAccess(req.erpUser.role, group)) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to ${group}.` });
+  const readOnlyOk = req.method === 'GET' && (ALSO_READ_BY[mod] || []).some((g) => canAccess(req.erpUser.role, g));
+  if (!canAccess(req.erpUser.role, group) && !readOnlyOk) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to ${group}.` });
   req.recGroup = group;
   next();
 });
