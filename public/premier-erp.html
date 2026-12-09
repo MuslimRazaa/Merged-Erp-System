@@ -378,10 +378,25 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 .rk-num small{font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.85;margin-top:3px}
 .rk-lvl{font-weight:800;font-size:15px}
 .rk-sub{font-size:11.5px;color:var(--soft,#667085);margin-top:2px}
-.rk-matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:14px}
-.rk-matrix span{aspect-ratio:1;border-radius:5px;opacity:.35;transition:transform .2s}
-.rk-matrix span.on{opacity:1;transform:scale(1.18);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
-.rk-axis{display:flex;justify-content:space-between;font-size:9.5px;color:var(--faint,#98A2B3);margin-top:6px;letter-spacing:.04em}
+.rk-mx-card{margin-top:16px}
+.rk-mx-hint{margin-left:auto;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink);font-weight:700}
+.rk-mx-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1F2937}
+.rk-mx{width:100%;border-collapse:collapse;table-layout:fixed;min-width:600px;font-family:Arial,Helvetica,sans-serif}
+.rk-mx th,.rk-mx td{border:1px solid #1F2937;text-align:center;vertical-align:middle;color:#111;text-transform:none;letter-spacing:0;white-space:normal}
+.rk-mx-corner{width:118px;background:#FFF2CC;font-size:15px;font-weight:800}
+.rk-mx-lh{background:#FFF2CC;padding:7px 4px 6px;font-size:12.5px;font-weight:800;line-height:1.25}
+.rk-mx-lh b{display:block;font-size:15px}
+.rk-mx-ld{background:#FFF2CC;padding:6px 6px;font-size:10px;font-weight:500;line-height:1.3}
+.rk-mx-sevh{background:#E2EFDA;padding:6px;font-size:12.5px;font-weight:800;line-height:1.3}
+.rk-mx-sv{padding:0 8px;font-size:12.5px;font-weight:800;text-align:left!important;height:42px}
+.rk-mx-sv b{display:inline-block;width:20px}
+.rk-mx td{font-size:15px;font-weight:800;height:42px;transition:opacity .2s,box-shadow .2s}
+.rk-mx td.dim{opacity:.6}
+.rk-mx td.on{box-shadow:inset 0 0 0 3px #111;opacity:1;font-size:18px}
+.rk-mx th.sel{box-shadow:inset 0 -3px 0 #111}
+.rk-mx th.rk-mx-sv.sel{box-shadow:inset 3px 0 0 #111}
+.rk-mx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--soft,#667085);font-weight:600}
+.rk-mx-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(16,24,40,.25);margin-right:5px;vertical-align:-2px}
 .rk-kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
 .rk-kv:last-child{border-bottom:0}
 .rk-kv>span:first-child{color:var(--faint,#98A2B3)}
@@ -1787,7 +1802,7 @@ audits:{g:'Compliance',ic:'☑',name:'Audits',fields:[T('no','Audit no.','AUD-20
 ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',fields:[T('no','NCR no.','NCR-2026-01'),D('date','Raised'),S('source','Source',['Internal audit','External audit','Customer complaint','Inspection','Process','Supplier','HSE incident']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','N/A']),A('desc','Nonconformity description'),A('rootcause','Root cause'),A('correction','Correction'),A('ca','Corrective action'),REFM('owner','Owner','employees','name'),D('due','CA due date'),S('status','Status',['Open','CA in progress','Verification','Closed']),D('closed','Closed date')],list:['no','date','source','std','owner','due','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status!=='Closed').length,l:'Open NCRs',warn:1}]},
 risks:{g:'Compliance',ic:'◮',name:'Risk & Opportunity',customView:'riskViewOpen',customEdit:'riskEditOpen',
   cellHtml:{type:r=>riskTypePill(r.type),desc:r=>r.desc?'<div class="rk-desc" title="'+esc(r.desc)+'">'+esc(r.desc)+'</div>':'<span class="hint">—</span>'},
-  fields:[T('no','Risk no.','RSK-01'),{...S('type','Type',['Risk','Opportunity','Risk & Opportunity']),req:1},S('cat','Category',['Quality','Environment','OH&S','Business','Impartiality (17020/17025)','Legal']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),A('desc','Description'),S('like','Likelihood',['1 - Rare','2 - Unlikely','3 - Possible','4 - Likely','5 - Almost certain']),S('sev','Severity',['1 - Negligible','2 - Minor','3 - Moderate','4 - Major','5 - Severe']),A('controls','Existing controls'),A('actions','Planned actions'),T('owner','Owner'),D('review','Review date'),S('status','Status',['Open','Mitigating','Accepted','Closed'])],list:['no','type','cat','desc','std','like','sev','owner','review','status'],badge:r=>r.status},
+  fields:[T('no','Risk no.','RSK-01'),{...S('type','Type',['Risk','Opportunity','Risk & Opportunity']),req:1},S('cat','Category',['Quality','Environment','OH&S','Business','Impartiality (17020/17025)','Legal']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),A('desc','Description'),S('like','Likelihood',['1 - Rare','2 - Unlikely','3 - Possible','4 - Likely','5 - Almost certain']),S('sev','Severity',['1 - Minor','2 - Moderate','3 - Serious','4 - Major','5 - Critical']),A('controls','Existing controls'),A('actions','Planned actions'),T('owner','Owner'),D('review','Review date'),S('status','Status',['Open','Mitigating','Accepted','Closed'])],list:['no','type','cat','desc','std','like','sev','owner','review','status'],badge:r=>r.status},
 hse:{g:'Compliance',ic:'✚',name:'HSE Incidents',fields:[T('no','Incident no.','HSE-2026-01'),D('date','Date'),S('itype','Type',['Near miss','First aid','Medical treatment','LTI','Property damage','Environmental','Observation']),T('loc','Location'),A('desc','Description'),A('cause','Immediate cause'),A('action','Action taken'),S('status','Status',['Reported','Under investigation','Closed'])],list:['no','date','itype','loc','status'],badge:r=>r.itype,kpi:d=>[{n:d.filter(r=>r.itype==='LTI').length,l:'LTIs',warn:1}]},
 mgtreviews:{g:'Compliance',ic:'◫',name:'Management Reviews',fields:[D('date','Date'),T('ref','Reference','MR-2026-01'),S('std','Scope',['Integrated IMS','ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),T('chair','Chaired by'),A('inputs','Key inputs discussed'),A('outputs','Decisions / actions'),D('next','Next review')],list:['date','ref','std','chair','next'],badge:r=>r.std},
 calibrations:{g:'Compliance',ic:'◎',name:'M&TE / Calibration',fields:[T('eqid','Equipment ID','MTE-001'),T('name','Equipment / instrument'),T('make','Make / model'),T('sn','Serial no.'),T('certno','Cal. cert no.'),T('provider','Calibrated by'),D('caldate','Cal. date'),D('due','Cal. due'),T('trace','Traceability (NMI/SI route)'),S('status','Status',['In service','Due soon','Overdue','Out of service'])],list:['eqid','name','sn','certno','caldate','due','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Overdue').length,l:'Calibration overdue',warn:1}]},
@@ -9350,27 +9365,46 @@ function riskTypeName(t){return t==='Both'?'Risk & Opportunity':t;}
 function riskTypeCls(t){t=riskTypeName(t);return t==='Risk'?'risk':t==='Opportunity'?'opp':t==='Risk & Opportunity'?'both':'none';}
 function riskTypePill(t){return '<span class="rk-type '+riskTypeCls(t)+'"><i></i>'+esc(riskTypeName(t)||'Not set')+'</span>';}
 function riskNum(v){const n=parseInt(String(v||''),10);return n>=1&&n<=5?n:0;}
-// Likelihood x Severity: 1-25. A risk reads Low / Medium / High / Critical (green to red);
-// an opportunity reads its benefit, all in greens.
+/* The company's 5+5 risk matrix: score = Likelihood + Severity (2-10), banded
+   and coloured exactly as on the QHSE sheet - white 2, grey 3-4, blue 5-6,
+   yellow 7-8, red 9-10. Opportunities are rated on the same matrix. */
+const RISK_LIKE=[['Rare','Never heard of in Industry'],['Unlikely','Has occurred in Industry but not in UEG'],['Possible','Similar event has occurred or is likely to occur in UEG'],['Likely','Similar event has occurred or is likely to occur several times in ten years, in the organization'],['Almost Certain','Similar event occurred or is likely to occur several times in a year in the organization']];
+const RISK_SEV=['Minor','Moderate','Serious','Major','Critical'];
+const RISK_SEV_BG=['#FFFFFF','#A6A6A6','#00B0F0','#FFFF66','#FF0000'];
+const RISK_BANDS=[
+  {max:2,bg:'#FFFFFF',fg:'#1F2937',ink:'#667085',name:'Very low'},
+  {max:4,bg:'#BFBFBF',fg:'#1F2937',ink:'#4B5563',name:'Low'},
+  {max:6,bg:'#00B0F0',fg:'#0B2540',ink:'#0284C7',name:'Medium'},
+  {max:8,bg:'#FFFF66',fg:'#3F3A00',ink:'#A16207',name:'High'},
+  {max:10,bg:'#FF3300',fg:'#111111',ink:'#D92D20',name:'Very high'}];
+function riskBand(n){return RISK_BANDS.find(b=>n<=b.max)||RISK_BANDS[4];}
+// A stored Severity read by its number, in the company's names ("2 - Minor" saved
+// before the 5+5 names reads "2 - Moderate").
+function riskSevLabel(v){const n=riskNum(v);return n?n+' - '+RISK_SEV[n-1]:(v||'');}
 function riskRating(r){
   const l=riskNum(r.like),s=riskNum(r.sev);if(!l||!s)return null;
-  const n=l*s,opp=r.type==='Opportunity';
-  const band=n>=20?3:n>=10?2:n>=5?1:0;
-  const lvl=opp?['Low benefit','Medium benefit','High benefit','Very high benefit'][band]:['Low','Medium','High','Critical'][band];
-  const col=opp?['#86C9A0','#3DAA6A','#1D814C','#0F5C35'][band]:['#16A34A','#D97706','#EA580C','#B42318'][band];
-  return {n,l,s,lvl,col};
+  const n=l+s,b=riskBand(n);
+  return {n,l,s,lvl:b.name,col:b.bg,fg:b.fg,ink:b.ink};
 }
-function riskCellColor(l,s,opp){const n=l*s,b=n>=20?3:n>=10?2:n>=5?1:0;return opp?['#86C9A0','#3DAA6A','#1D814C','#0F5C35'][b]:['#16A34A','#D97706','#EA580C','#B42318'][b];}
-function riskMatrix(rt,opp){
-  let h='<div class="rk-matrix">';
-  for(let sv=5;sv>=1;sv--)for(let lk=1;lk<=5;lk++)h+='<span style="background:'+riskCellColor(lk,sv,opp)+'"'+(rt&&rt.l===lk&&rt.s===sv?' class="on" title="Likelihood '+lk+' × Severity '+sv+'"':'')+'></span>';
-  return h+'</div><div class="rk-axis"><span>Likelihood →</span><span>↑ Severity</span></div>';
+function riskMatrix(rt){
+  let h='<div class="rk-mx-wrap"><table class="rk-mx"><thead><tr><th class="rk-mx-corner">Likelihood</th>'+
+    RISK_LIKE.map((x,i)=>'<th class="rk-mx-lh'+(rt&&rt.l===i+1?' sel':'')+'"><b>'+(i+1)+'</b><span>'+esc(x[0])+'</span></th>').join('')+'</tr><tr><th class="rk-mx-sevh">Severity / Impact Level</th>'+
+    RISK_LIKE.map((x,i)=>'<th class="rk-mx-ld'+(rt&&rt.l===i+1?' sel':'')+'">'+esc(x[1])+'</th>').join('')+'</tr></thead><tbody>';
+  for(let sv=5;sv>=1;sv--){
+    h+='<tr><th class="rk-mx-sv'+(rt&&rt.s===sv?' sel':'')+'" style="background:'+RISK_SEV_BG[sv-1]+'"><b>'+sv+'</b>'+RISK_SEV[sv-1]+'</th>';
+    for(let lk=1;lk<=5;lk++){
+      const n=lk+sv,b=riskBand(n),on=rt&&rt.l===lk&&rt.s===sv;
+      h+='<td class="'+(on?'on':rt?'dim':'')+'" style="background:'+b.bg+';color:'+b.fg+'" title="Likelihood '+lk+' ('+RISK_LIKE[lk-1][0]+') + Severity '+sv+' ('+RISK_SEV[sv-1]+') = '+n+' · '+b.name+'">'+n+'</td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</tbody></table></div><div class="rk-mx-legend">'+RISK_BANDS.map((b,i)=>'<span><i style="background:'+b.bg+'"></i>'+(i?RISK_BANDS[i-1].max+1+'–':'')+b.max+' '+b.name+'</span>').join('')+'</div>';
 }
 function riskScoreHtml(r){
   const rt=riskRating(r);
   if(!rt)return '<div class="rk-score"><div class="rk-num" style="background:#CBD0DC;color:#fff">—<small>SCORE</small></div><div><div class="rk-lvl" style="color:var(--faint,#98A2B3)">Not rated</div><div class="rk-sub">Pick a Likelihood and a Severity</div></div></div>';
-  return '<div class="rk-score"><div class="rk-num" style="background:'+rt.col+';color:'+rt.col+'"><span style="color:#fff">'+rt.n+'</span><small style="color:#fff">/ 25</small></div>'+
-    '<div><div class="rk-lvl" style="color:'+rt.col+'">'+esc(rt.lvl)+'</div><div class="rk-sub">Likelihood '+rt.l+' × Severity '+rt.s+'</div></div></div>';
+  return '<div class="rk-score"><div class="rk-num" style="background:'+rt.col+';color:'+rt.ink+';border:1px solid rgba(16,24,40,.12)"><span style="color:'+rt.fg+'">'+rt.n+'</span><small style="color:'+rt.fg+'">/ 10</small></div>'+
+    '<div><div class="rk-lvl" style="color:'+rt.ink+'">'+esc(rt.lvl)+'</div><div class="rk-sub">Likelihood '+rt.l+' ('+esc(RISK_LIKE[rt.l-1][0])+') + Severity '+rt.s+' ('+esc(RISK_SEV[rt.s-1])+')</div></div></div>';
 }
 function riskDue(ymd){
   if(!ymd)return '';const t=today();if(ymd<t)return '<span class="rk-due over">Overdue</span>';
@@ -9406,7 +9440,7 @@ function riskDraw(){
   if(!r){box.innerHTML='<div class="rk-body"><div class="empty">This record is no longer there.</div></div><div class="rk-foot"><span class="sp"></span><button class="btn ghost" onclick="riskClose()">Close</button></div>';return;}
   if(RK_MODE==='edit'){
     const fld=f=>'<div class="field'+(f.t==='area'?' full':'')+'" id="fw-rk-'+f.k+'"><label>'+esc(f.l)+(f.req?' <span style="color:#DC2626">*</span>':'')+'</label>'+
-      fieldInput(f,f.k==='type'?riskTypeName(r.type):r[f.k],'rk-',(f.k==='like'||f.k==='sev'||f.k==='type')?riskLive:null)+'</div>';
+      fieldInput(f,f.k==='type'?riskTypeName(r.type):f.k==='sev'?riskSevLabel(r.sev):r[f.k],'rk-',(f.k==='like'||f.k==='sev'||f.k==='type')?riskLive:null)+'</div>';
     box.innerHTML=riskHead(r,true)+
       '<div class="rk-body rk-form"><div class="rk-live" id="rk-live"></div><div class="fgrid">'+m.fields.map(fld).join('')+'</div><div class="rk-err" id="rk-err"></div></div>'+
       '<div class="rk-foot"><button class="btn ghost" onclick="RK_MODE=\'view\';riskDraw()">← Back to view</button><span class="sp"></span>'+
@@ -9424,18 +9458,20 @@ function riskDraw(){
       '<div class="rk-card"><h4>Existing controls</h4>'+txt(r.controls,'None recorded.')+'</div>'+
       '<div class="rk-card"><h4>Planned actions</h4>'+txt(r.actions,'None recorded.')+'</div>'+
     '</div><div>'+
-      '<div class="rk-card"><h4>'+(r.type==='Opportunity'?'Opportunity priority':'Risk rating')+'</h4>'+riskScoreHtml(r)+riskMatrix(rt,r.type==='Opportunity')+'</div>'+
+      '<div class="rk-card"><h4>'+(r.type==='Opportunity'?'Opportunity priority':'Risk rating')+'</h4>'+riskScoreHtml(r)+'</div>'+
       '<div class="rk-card"><h4>Details</h4>'+
         '<div class="rk-kv"><span>Type</span><span>'+riskTypePill(r.type)+'</span></div>'+
         '<div class="rk-kv"><span>Category</span><span>'+esc(r.cat||'—')+'</span></div>'+
         '<div class="rk-kv"><span>Standard(s)</span><span>'+(std.length?std.map(s=>'<span class="rk-std">'+esc(s)+'</span>').join(''):'—')+'</span></div>'+
         '<div class="rk-kv"><span>Likelihood</span><span>'+esc(r.like||'—')+'</span></div>'+
-        '<div class="rk-kv"><span>Severity</span><span>'+esc(r.sev||'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Severity</span><span>'+esc(riskSevLabel(r.sev)||'—')+'</span></div>'+
         '<div class="rk-kv"><span>Owner</span><span>'+(r.owner?'<span class="rk-av">'+esc(initials)+'</span>'+esc(r.owner):'—')+'</span></div>'+
         '<div class="rk-kv"><span>Review date</span><span>'+esc(r.review||'—')+(r.status!=='Closed'?riskDue(r.review):'')+'</span></div>'+
         '<div class="rk-kv"><span>Status</span><span>'+(r.status?'<span class="pill '+pillCls(r.status)+'">'+esc(r.status)+'</span>':'—')+'</span></div>'+
       '</div>'+
-    '</div></div></div>'+
+    '</div></div>'+
+    '<div class="rk-card rk-mx-card"><h4>Risk Matrix (5+5)'+(rt?'<span class="rk-mx-hint">Likelihood '+rt.l+' + Severity '+rt.s+' = '+rt.n+'</span>':'<span class="rk-mx-hint">Not rated yet</span>')+'</h4>'+riskMatrix(rt)+'</div>'+
+    '</div>'+
     '<div class="rk-foot"><button class="rk-del" onclick="riskDelete()">🗑 Delete</button><span class="sp"></span>'+
       '<button class="btn ghost" onclick="riskClose()">Close</button><button class="btn" onclick="RK_MODE=\'edit\';riskDraw()">✎ Edit</button></div>';
 }
