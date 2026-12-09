@@ -51,7 +51,7 @@ const PROFILE_COLUMNS = [
   'kin_name', 'kin_relation', 'kin_contact', 'kin_nic', 'kin_email',
   'salary', 'gross_salary', 'per_day_rate', 'utility_allowance', 'hra', 'field_allowance', 'currency',
   'other_allowances', 'other_deductions', 'late_deduction_waived', 'absent_wfh_from', 'absent_wfh_to',
-  'driving_license', 'field_employee',
+  'driving_license', 'driving_license_expiry', 'field_employee',
 ];
 // These two PROFILE_COLUMNS hold a JSON array, not a plain scalar — written
 // as a JSON string (mysql2 would otherwise mis-serialize a JS array/object

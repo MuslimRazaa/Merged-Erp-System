@@ -876,9 +876,10 @@ async function migrate() {
       console.log(`[absent-wfh] ${code} ${name}: ${r.affectedRows ? 'set' : 'no such employee here'}`);
     }
   } catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
-  // Employee form's Basic tab: Driving License (JLR's Driver list is everyone who has one)
-  // and the Field Employee box.
-  for (const col of ['driving_license VARCHAR(30) NULL', 'field_employee TINYINT(1) NULL DEFAULT 0']) {
+  // Employee form's Basic tab: Driving License (JLR's Driver list is everyone who has one),
+  // its expiry date (shown red on the form, the Employees list and the JLR Driver
+  // dropdown once passed) and the Field Employee box.
+  for (const col of ['driving_license VARCHAR(30) NULL', 'driving_license_expiry DATE NULL', 'field_employee TINYINT(1) NULL DEFAULT 0']) {
     try { await pool.query(`ALTER TABLE erp_employee_profile ADD COLUMN ${col}`); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }

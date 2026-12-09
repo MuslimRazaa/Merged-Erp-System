@@ -4682,6 +4682,33 @@ const EMP_SALARY_SPLIT={basic:0.6,hra:0.3,utility:0.1};
 let EMP_FIELD_SHIFT_DAYS=0;
 
 // Driving License: letters, numbers, dash, slash and space only, in capitals.
+/* Driving licence expiry: 'expired' once the date has passed, 'soon' within
+   30 days of it, otherwise ''. Shown red / amber on the employee form and
+   the Employees list (the JLR Driver dropdown shows the same). */
+function dlExpiryState(ymd){
+  ymd=String(ymd||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return '';
+  const t=today();if(ymd<t)return 'expired';
+  const days=Math.round((new Date(ymd+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
+  return days<=30?'soon':'';
+}
+function dlExpiryText(ymd){
+  const st=dlExpiryState(ymd);if(!st)return '';
+  if(st==='expired')return 'Driving licence expired on '+ymd;
+  const days=Math.round((new Date(ymd+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);
+  return 'Driving licence expires '+(days===0?'today':'in '+days+' day'+(days===1?'':'s'))+' ('+ymd+')';
+}
+// Small pill for the Employees list, next to the name.
+function dlExpiryPill(p){
+  const ymd=p&&p.drivingLicenseExpiry,st=dlExpiryState(ymd);if(!st)return '';
+  return ' <span class="pill '+(st==='expired'?'r':'a')+'" title="'+esc(dlExpiryText(ymd))+'" style="font-size:10.5px;'+(st==='soon'?'background:#FEF3C7;color:#B45309':'')+'">'+(st==='expired'?'● DL expired':'DL expiring')+'</span>';
+}
+function empDlExpiryMark(){
+  const ex=document.getElementById('ef-dlexpiry'),dl=document.getElementById('ef-driving'),note=document.getElementById('ef-dlexpiry-note');
+  if(!ex)return;
+  const st=dlExpiryState(ex.value),col=st==='expired'?'#DC2626':st==='soon'?'#D97706':'';
+  [ex,dl].forEach(el=>{if(!el)return;el.style.borderColor=col;el.style.boxShadow=col?'0 0 0 3px '+(st==='expired'?'rgba(220,38,38,.15)':'rgba(217,119,6,.15)'):'';el.style.background=st==='expired'?'#FEF2F2':'';});
+  if(note){note.style.display=st?'':'none';note.style.color=col;note.style.fontWeight='600';note.textContent=st?(st==='expired'?'● ':'')+dlExpiryText(ex.value):'';}
+}
 function empDlInput(el){const v=el.value.toUpperCase().replace(/[^A-Z0-9 /-]/g,"");if(v!==el.value)el.value=v;}
 function empPhoneRow(prefix,label){
   return '<div class="field full"><label>'+esc(label)+'</label><div style="display:flex;gap:8px">'+
@@ -4793,6 +4820,7 @@ function empSectionHtml(k){
    efField('ef-jobend','Job End Date','date')+
    efField('ef-bloodgroup','Blood Group','select',{options:['','A+','A-','B+','B-','AB+','AB-','O+','O-']})+
    '<div class="field"><label>Driving License</label><input id="ef-driving" type="text" maxlength="30" placeholder="e.g. KHI-123456" oninput="empDlInput(this)" title="Letters and numbers. Everyone with a Driving License is in the JLR Driver list."></div>'+
+   '<div class="field"><label>Driving License Expiry</label><input id="ef-dlexpiry" type="date" onchange="empDlExpiryMark()" oninput="empDlExpiryMark()" title="Shown red here, on the Employees list and in the JLR Driver dropdown once it has passed."><div id="ef-dlexpiry-note" style="display:none;margin-top:4px;font-size:11.5px"></div></div>'+
    '<div class="field" style="align-self:end"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0 0 12px;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)"><input type="checkbox" id="ef-fieldemp" style="width:auto;height:auto;margin:0;flex:none"> <b>Field Employee</b></label></div>'+
    '</div>'+
    '<div class="card" style="margin-top:12px;padding:12px 14px;background:var(--card2,#f8f9fb)">'+
@@ -5580,6 +5608,7 @@ function empFillFormInner(){
   document.getElementById('ef-latewaived').checked=!!p.lateDeductionWaived;
   set('ef-wfhfrom',p.absentWfhFrom||'');set('ef-wfhto',p.absentWfhTo||'');
   set('ef-driving',p.drivingLicense||'');document.getElementById('ef-fieldemp').checked=!!p.fieldEmployee;
+  set('ef-dlexpiry',(p.drivingLicenseExpiry||'').slice(0,10));empDlExpiryMark();
   set('ef-dob',(p.dateOfBirth||'').slice(0,10));
   empRecalcGross();empRecalcAge();
 }
@@ -5646,7 +5675,7 @@ async function empSave(){
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
       absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null,
-      drivingLicense:v('ef-driving')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked
+      drivingLicense:v('ef-driving')||null,drivingLicenseExpiry:v('ef-dlexpiry')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked
     })});
 
     if(v('ef-shiftstart')){
@@ -5762,7 +5791,7 @@ function empFilterList(){
   const rows=empVisibleRows();
   const allChecked=rows.length>0&&rows.every(e=>EMP_SELECTED.has(e.id));
   const body='<table><thead><tr><th style="width:28px"><input type="checkbox" '+(allChecked?'checked':'')+' onclick="empToggleSelectAllVisible(this.checked)"></th><th>ID</th><th>Name</th><th>Department</th><th>Location</th><th>Status</th><th>ERP Access</th><th class="no-print"></th></tr></thead><tbody>'+
-   rows.map(e=>'<tr style="cursor:pointer" onclick="empOpenForm(\''+e.id+'\')"><td onclick="event.stopPropagation()"><input type="checkbox" '+(EMP_SELECTED.has(e.id)?'checked':'')+' onchange="empToggleSelect('+e.id+',this.checked)"></td><td><b>'+esc(e.employeeId)+'</b></td><td>'+esc(e.name)+'</td><td>'+esc(e.department||'')+'</td><td>'+esc(e.location||'')+'</td>'+
+   rows.map(e=>'<tr style="cursor:pointer" onclick="empOpenForm(\''+e.id+'\')"><td onclick="event.stopPropagation()"><input type="checkbox" '+(EMP_SELECTED.has(e.id)?'checked':'')+' onchange="empToggleSelect('+e.id+',this.checked)"></td><td><b>'+esc(e.employeeId)+'</b></td><td>'+esc(e.name)+dlExpiryPill(e.profile)+'</td><td>'+esc(e.department||'')+'</td><td>'+esc(e.location||'')+'</td>'+
     '<td><span class="pill '+(e.status==='Active'?'g':'r')+'">'+esc(e.status||'')+'</span></td>'+
     '<td>'+(e.erpRole?'<span class="pill b">'+esc(e.erpRole)+'</span>':'<span class="hint">—</span>')+'</td>'+
     '<td class="no-print"><button class="btn ghost small" onclick="event.stopPropagation();empOpenView(\''+e.id+'\')">View</button> <button class="btn ghost small" onclick="event.stopPropagation();empOpenForm(\''+e.id+'\')">Edit</button></td></tr>').join('')+
