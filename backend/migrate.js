@@ -1010,6 +1010,15 @@ async function migrate() {
     }
   } catch (e) { console.error('[erp-migrate] Locations list seed skipped:', e.message); }
 
+  // Risk & Opportunity: the third Type was first called 'Both'; it reads
+  // 'Risk & Opportunity' now. Renames any saved that way (idempotent).
+  try {
+    const [r] = await pool.query(
+      `UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Risk & Opportunity')
+        WHERE module = 'risks' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Both'`);
+    if (r.affectedRows) console.log(`[erp-migrate] Risk & Opportunity: ${r.affectedRows} record(s) of type 'Both' renamed.`);
+  } catch (e) { console.error('[erp-migrate] Risk type rename skipped:', e.message); }
+
   await require('./docNumbers').backfillAll();
 
   console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');
