@@ -965,6 +965,50 @@ async function migrate() {
 
   // Document numbers for records saved before numbering existed (Stock Transactions: ST-2026-27/001).
   // Only records without a number (or sharing one) are touched; non-fatal.
+  // Locations (job_log_locations) are now one list managed from the ERP
+  // (Inspection -> Add Location) and read by the JLR page, Stock Transactions
+  // and Work Orders. Once, the first time this runs, every name any of them
+  // could offer before goes into it: the names the JLR page carried in its
+  // own code, the locations already on JLR jobs, the old fixed Stock
+  // Transaction locations and the ones already used on them. Only once
+  // (erp_migrations), so a name an administrator deletes stays deleted.
+  try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS erp_migrations (
+      name   VARCHAR(100) PRIMARY KEY,
+      ran_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    const [done] = await pool.query(`SELECT 1 FROM erp_migrations WHERE name = 'job-locations-seed-v1'`);
+    if (!done.length) {
+      // Same table the ISO backend makes (models/JobLogLookup.js), in case the ERP starts first.
+      await pool.query(`CREATE TABLE IF NOT EXISTS job_log_locations (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        name       VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_jl_location (name)
+      )`);
+      const names = new Set();
+      const add = (n) => { n = String(n == null ? '' : n).trim(); if (n && n.length <= 255) names.add(n); };
+      require('./jobLocationsSeed').forEach(add);
+      ['Karachi', 'Islamabad', 'Dubai', 'Abu Dhabi', 'Kuwait', 'Oman'].forEach(add);
+      const [hasEntries] = await pool.query(`SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'job_log_entries'`);
+      if (hasEntries[0].c) {
+        const [rows] = await pool.query(`SELECT DISTINCT TRIM(location) AS n FROM job_log_entries WHERE location IS NOT NULL AND TRIM(location) <> ''`);
+        rows.forEach((r) => add(r.n));
+      }
+      const [moves] = await pool.query(`SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.from')) AS f, JSON_UNQUOTE(JSON_EXTRACT(data, '$.to')) AS t FROM erp_records WHERE module = 'stockmoves' AND deleted_at IS NULL`);
+      moves.forEach((r) => { if (r.f !== 'null') add(r.f); if (r.t !== 'null') add(r.t); });
+      const list = [...names];
+      let added = 0;
+      for (let i = 0; i < list.length; i += 500) {
+        const part = list.slice(i, i + 500);
+        const [r] = await pool.query(`INSERT IGNORE INTO job_log_locations (name) VALUES ${part.map(() => '(?)').join(',')}`, part);
+        added += r.affectedRows;
+      }
+      await pool.query(`INSERT IGNORE INTO erp_migrations (name) VALUES ('job-locations-seed-v1')`);
+      console.log(`[erp-migrate] Locations list: ${added} name(s) added from the JLR page, JLR jobs and Stock Transactions.`);
+    }
+  } catch (e) { console.error('[erp-migrate] Locations list seed skipped:', e.message); }
+
   await require('./docNumbers').backfillAll();
 
   console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');

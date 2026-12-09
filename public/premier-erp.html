@@ -328,6 +328,12 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 .del:hover{background:var(--rose-t)}
 .searchrow{margin-bottom:11px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .searchrow input[type=search]{padding:8px 12px;border:1px solid var(--line);border-radius:9px;min-width:220px;background:#fff}
+/* Inspection > Add Location: the locations list (jobLocMount) */
+#jl-master input{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13.5px;height:40px}
+#jl-master input:focus{border-color:#F2A7B2;box-shadow:0 0 0 4px rgba(215,38,61,.10);outline:none}
+#jl-master #jl-body input{height:34px;padding:6px 10px}
+#jl-master .btn{height:40px}
+#jl-master #jl-body .btn{height:auto}
 .hint{font-size:11.5px;color:var(--faint);margin-top:8px}
 .empty{color:var(--faint);padding:14px 0;font-size:13px}
 /* ---------- gl journal lines ---------- */
@@ -1352,7 +1358,134 @@ function apprFromLabel(v){
 }
 // Fixed company location list for Stock Transactions' From/To dropdowns —
 // branch offices + rig/site countries stock actually moves between.
+// Filled from the shared locations list (see jobLocApply below); these are only the fallback before it has loaded.
 const STOCK_LOCATIONS=['Karachi','Islamabad','Dubai','Abu Dhabi','Kuwait','Oman'];
+/* ---------------- Locations: one list ----------------
+   job_log_locations, managed on Inspection → Add Location (administrators)
+   and read by the JLR page's Location, Stock Transactions' From / To and
+   Work Orders' Location. Cached here as coll('job_locations'), which is
+   never synced (the server holds it). STOCK_LOCATIONS above is filled
+   from it in place, so the From / To dropdowns follow the list. */
+function jobLocNames(){return coll('job_locations').map(r=>String((r&&r.name)||'')).filter(Boolean);}
+function jobLocApply(){const n=jobLocNames();if(n.length)STOCK_LOCATIONS.splice(0,STOCK_LOCATIONS.length,...n);}
+let JOBLOC_AT=0,JOBLOC_BUSY=null;
+function jobLocPull(force){
+  if(JOBLOC_BUSY)return JOBLOC_BUSY;
+  if(!force&&JOBLOC_AT&&Date.now()-JOBLOC_AT<60000)return Promise.resolve(false);
+  JOBLOC_BUSY=api('/api/job-locations').then(rows=>{
+    if(Array.isArray(rows)){collSet('job_locations',rows.map(r=>({id:r.id,name:r.name})));jobLocApply();JOBLOC_AT=Date.now();}
+    return true;
+  }).finally(()=>{JOBLOC_BUSY=null;});
+  return JOBLOC_BUSY;
+}
+/* The Add Location screen: the list itself on top (add / rename / delete,
+   with how many JLR jobs use each name), the Sub Locations register below. */
+let JL={rows:null,q:'',page:0,edit:null,busy:false,err:''};
+const JL_PER=50;
+function jobLocMount(){
+  const c=document.getElementById('content');if(!c)return;
+  const box=document.createElement('div');box.id='jl-master';
+  box.innerHTML='<div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?JL.rows.length:'…')+'</span>'+
+    '<span class="hint" style="font-weight:400"> — one list for JLR job entries, Stock Transactions (From / To) and Work Orders</span></div>'+
+    '<div class="card-b">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
+        '<input id="jl-new" placeholder="New location, e.g. Mazari-19" maxlength="255" style="flex:1;min-width:240px" onkeydown="if(event.key===\'Enter\')jobLocAdd()">'+
+        '<button class="btn" id="jl-add-btn" onclick="jobLocAdd()">+ Add location</button>'+
+        '<input id="jl-q" placeholder="Search locations…" style="width:260px" value="'+esc(JL.q)+'" oninput="JL.q=this.value;JL.page=0;JL.edit=null;jobLocDrawBody()">'+
+      '</div>'+
+      '<div id="jl-body"></div>'+
+    '</div></div>'+
+    '<div style="margin:18px 0 8px;font-weight:700;font-size:14px">Sub Locations <span class="hint" style="font-weight:400">— a site under a location, picked on Work Orders</span></div>';
+  c.insertBefore(box,c.firstChild);
+  JL.edit=null;
+  jobLocDrawBody();
+  jobLocLoad(); // shown from memory at once, then refreshed (another administrator may have changed it)
+}
+async function jobLocLoad(){
+  try{
+    JL.rows=await api('/api/job-locations?counts=1');JL.err='';
+    collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();JOBLOC_AT=Date.now();
+  }catch(e){JL.err=e.message||'Could not load the locations.';}
+  jobLocDrawBody();
+}
+function jobLocSort(){JL.rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));}
+function jobLocCache(){collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();}
+function jobLocDrawBody(){
+  const el=document.getElementById('jl-body');if(!el)return;
+  const cnt=document.getElementById('jl-count');if(cnt)cnt.textContent=JL.rows?fmtInt(JL.rows.length):'…';
+  if(JL.err&&!JL.rows){el.innerHTML='<div class="empty">'+esc(JL.err)+' <button class="btn ghost small" onclick="jobLocLoad()">Try again</button></div>';return;}
+  if(!JL.rows){el.innerHTML='<div class="hint">Loading locations…</div>';return;}
+  const q=JL.q.trim().toLowerCase();
+  const hits=q?JL.rows.filter(r=>String(r.name).toLowerCase().includes(q)):JL.rows;
+  const pages=Math.max(1,Math.ceil(hits.length/JL_PER));
+  if(JL.page>=pages)JL.page=pages-1;if(JL.page<0)JL.page=0;
+  const from=JL.page*JL_PER,show=hits.slice(from,from+JL_PER);
+  const row=(r,i)=>{
+    const editing=JL.edit===r.id;
+    return '<tr><td class="num" style="width:56px;color:var(--faint,#98A2B3)">'+(from+i+1)+'</td>'+
+      '<td>'+(editing
+        ?'<input id="jl-edit-in" value="'+esc(r.name)+'" maxlength="255" style="width:100%" onkeydown="if(event.key===\'Enter\')jobLocSave('+r.id+');if(event.key===\'Escape\')jobLocEdit(null)">'
+        :esc(r.name))+'</td>'+
+      '<td class="num" style="width:110px">'+(r.jobs?fmtInt(r.jobs):'<span style="color:var(--faint,#98A2B3)">0</span>')+'</td>'+
+      '<td style="width:170px;white-space:nowrap;text-align:right">'+(editing
+        ?'<button class="btn small" onclick="jobLocSave('+r.id+')"'+(JL.busy?' disabled':'')+'>Save</button> <button class="btn ghost small" onclick="jobLocEdit(null)">Cancel</button>'
+        :'<button class="btn ghost small" title="Rename" onclick="jobLocEdit('+r.id+')">✎ Rename</button> <button class="btn ghost small" title="Delete" style="color:#DC2626" onclick="jobLocDel('+r.id+')">🗑</button>')+'</td></tr>';
+  };
+  el.innerHTML='<div class="tblwrap"><table><thead><tr><th class="num">#</th><th>Location</th><th class="num">JLR jobs</th><th></th></tr></thead><tbody>'+
+    (show.length?show.map(row).join(''):'<tr><td colspan="4"><div class="empty">'+(q?'No location matches “'+esc(JL.q)+'”.':'No locations yet — add the first one above.')+'</div></td></tr>')+
+    '</tbody></table></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px" class="hint">'+
+      '<span>'+(hits.length?('Showing '+fmtInt(from+1)+'–'+fmtInt(from+show.length)+' of '+fmtInt(hits.length)+(q?' matching':'')):'')+'</span><span style="flex:1"></span>'+
+      '<button class="btn ghost small" onclick="JL.page--;JL.edit=null;jobLocDrawBody()"'+(JL.page<=0?' disabled':'')+'>‹ Prev</button>'+
+      '<span>Page '+(JL.page+1)+' / '+pages+'</span>'+
+      '<button class="btn ghost small" onclick="JL.page++;JL.edit=null;jobLocDrawBody()"'+(JL.page>=pages-1?' disabled':'')+'>Next ›</button>'+
+    '</div>';
+  if(JL.edit!=null){const inp=document.getElementById('jl-edit-in');if(inp){inp.focus();inp.select();}}
+}
+function fmtInt(n){return Number(n||0).toLocaleString('en-US');}
+function jobLocEdit(id){JL.edit=id;jobLocDrawBody();}
+async function jobLocAdd(){
+  const inp=document.getElementById('jl-new');const name=(inp?inp.value:'').replace(/\s+/g,' ').trim();
+  if(!name)return toast('Type the location name first.','err');
+  if(JL.busy)return;JL.busy=true;
+  try{
+    const r=await api('/api/job-locations',{method:'POST',body:JSON.stringify({name})});
+    if(!JL.rows)JL.rows=[];JL.rows.push(r);jobLocSort();jobLocCache();
+    if(inp)inp.value='';
+    JL.q=r.name;JL.page=0;JL.edit=null;const qi=document.getElementById('jl-q');if(qi)qi.value=r.name;
+    toast('“'+r.name+'” added — it is now in the JLR, Stock Transaction and Work Order dropdowns.');
+  }catch(e){toast(e.message||'Could not add the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+async function jobLocSave(id){
+  const inp=document.getElementById('jl-edit-in');const name=(inp?inp.value:'').replace(/\s+/g,' ').trim();
+  const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
+  if(!name)return toast('The name cannot be empty.','err');
+  if(name===cur.name){JL.edit=null;return jobLocDrawBody();}
+  if(cur.jobs&&!confirm('Rename “'+cur.name+'” to “'+name+'”?\n\nThe '+fmtInt(cur.jobs)+' JLR job(s) that use it, and any Stock Transactions / Work Orders / Sub Locations with this name, will show the new name.'))return;
+  if(JL.busy)return;JL.busy=true;
+  try{
+    const r=await api('/api/job-locations/'+id,{method:'PUT',body:JSON.stringify({name})});
+    cur.name=r.name;cur.jobs=r.jobs;jobLocSort();jobLocCache();JL.edit=null;
+    const n=r.renamed||{};const parts=[];
+    if(n.jobs)parts.push(fmtInt(n.jobs)+' JLR job(s)');if(n.stock)parts.push(n.stock+' stock transaction field(s)');
+    if(n.workorders)parts.push(n.workorders+' work order(s)');if(n.sublocations)parts.push(n.sublocations+' sub location(s)');
+    toast('Renamed to “'+r.name+'”'+(parts.length?' — also updated on '+parts.join(', '):'')+'.');
+    if(n.stock)recPull('stockmoves',true);if(n.workorders)recPull('workorders',true);if(n.sublocations)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();});
+  }catch(e){toast(e.message||'Could not rename the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+async function jobLocDel(id){
+  const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
+  if(!confirm('Delete “'+cur.name+'” from the locations list?'+(cur.jobs?'\n\n'+fmtInt(cur.jobs)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  if(JL.busy)return;JL.busy=true;
+  try{
+    await api('/api/job-locations/'+id,{method:'DELETE'});
+    JL.rows=JL.rows.filter(r=>r.id!==id);jobLocCache();
+    toast('“'+cur.name+'” deleted.');
+  }catch(e){toast(e.message||'Could not delete the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
 /* The places a job can be at, as this company's own register lists them.
    Pasted from that register and tidied the two ways it needed: the row
    numbers it carried are dropped (they number the register, not the
@@ -1421,14 +1554,13 @@ woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,cols:2,
   },
   list:['insp','from','to']},
 insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
-  /* Typed, not picked. This screen is where a place gets its name; the
-     register of names belongs on the work order, which is where one is
-     chosen. Putting nine hundred names in front of somebody who came
-     here to add one is no help to them.
+  /* The locations list itself is drawn above this register (jobLocMount):
+     names are added, renamed and deleted there. Here a Sub Location is put
+     under one of them - picked from that list - for Work Orders.
 
      Both are required: a location with no sub location under it is a
      location a work order cannot finish naming. */
-  fields:[{...T('loc','Location','Karachi'),req:1},
+  fields:[{...T('loc','Location'),t:'locref',req:1},
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
@@ -1942,6 +2074,7 @@ async function pullSharedMaster(){
     ]);
     collSet('shared_departments',deps);
     collSet('shared_locations',locs);
+    jobLocPull(true).catch(()=>{});
     const local=coll('employees');
     const byEmpno=Object.fromEntries(local.map(r=>[r.empno,r]));
     emps.forEach(e=>{
@@ -8722,7 +8855,7 @@ function fieldInput(f,v,idPrefix,onSelectChange){
     /* The register, plus anything the shared master knows, plus any
        location already put down here - a name typed in once has to be
        pickable the next time without being typed again. */
-    const extra=coll('shared_locations').map(r=>String(r.name||'').trim())
+    const extra=jobLocNames().concat(coll('shared_locations').map(r=>String(r.name||'').trim()))
       .concat(coll('insplocs').map(r=>String(r.loc||'').trim())).filter(Boolean);
     const seen=new Set(),opts=[];
     INSP_LOCATIONS.concat(extra).forEach(n=>{
@@ -8952,6 +9085,8 @@ function renderModule(){
   if(watchedFields.size)applyConditionalFields(m,'f-');
   if(m.polines)poSyncAmountField();
   if(m.fields.some(f=>f.t==='file'))fileSummaryLoad(k);
+  if(k==='insplocs')jobLocMount();
+  else if(k==='stockmoves'||k==='workorders')jobLocPull().catch(()=>{}); // fresh for the next form
 }
 function listTable(m,rows,k){
   if(!rows.length)return '<div class="empty">No records yet — add the first one above.</div>';
@@ -19264,6 +19399,8 @@ function syncSkip(k){
   /* The verifier that lets this machine sign somebody in with no
      connection. Per-machine on purpose; it does not leave. */
   if(k===P+'offline_auth')return true;
+  // The locations list lives on the server (job_log_locations); each machine only caches it.
+  if(k===P+'job_locations')return true;
   return SERVER_MODS.has(k.slice(P.length))||k===P+'quotes'; // 'quotes' is a read-only mirror of the CRM quotations
 }
 function syncKeys(){return allKeys().filter(k=>!syncSkip(k));}
@@ -19526,6 +19663,7 @@ document.addEventListener('drop',e=>{const dz=document.getElementById('ir-drop')
   /* The store first: until IndexedDB has been read into memory, every
      collection is only as complete as localStorage's copy of it. */
   await idbBoot();
+  jobLocApply(); // the cached locations list, until a fresh one arrives
   calibMigrate();
   route=lsGet('ui_route','dashboard');
   /* A reload starts a fresh report rather than reopening what was in the

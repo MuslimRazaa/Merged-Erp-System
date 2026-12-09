@@ -50,6 +50,7 @@ const employeeFilesRouter = require('./routes/employeeFiles');
 const poApprovalsRouter = require('./routes/poApprovals');
 const lateSittingRouter = require('./routes/lateSitting');
 const accountingRouter = require('./routes/accounting');
+const jobLocationsRouter = require('./routes/jobLocations');
 
 const PORT = +(process.env.PORT || 5050);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -96,6 +97,7 @@ app.use('/api/employee-files', employeeFilesRouter);
 app.use('/api/po-approvals', poApprovalsRouter);
 app.use('/api/late-sittings', lateSittingRouter);
 app.use('/api/accounting', accountingRouter);
+app.use('/api/job-locations', jobLocationsRouter);
 
 // public/index.html, premier-erp.html (2MB+ hand-rolled SPA files, no build
 // step) and public/ir-drawings.js (~4MB) are all large enough that serving
