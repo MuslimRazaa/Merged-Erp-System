@@ -925,6 +925,44 @@ async function migrate() {
   // backend creates and reads the very same table (see sso.js).
   await require('./sso').ensureTable();
 
+  // Goods Receipts moved into Stock Transactions (type "Goods Receipt (GRN)"),
+  // and the Receipt / Issue types were renamed Goods Receipt (GRN) / Issue
+  // (GIN). Both done once, safely again on every start:
+  //  - a Stock Transaction still typed Receipt / Issue gets the new name;
+  //  - every Goods Receipt made on the old Goods Receipts page is copied in
+  //    as a Stock Transaction with id "grn-<its id>", keeping its GRN number,
+  //    PO, vendor, date and lines (Receive / Rejected Qty, the stock it put
+  //    in = received − rejected). The old rows are left exactly as they
+  //    were, as a backup; nothing reads them any more.
+  try {
+    await pool.query(`UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Goods Receipt (GRN)')
+      WHERE module = 'stockmoves' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Receipt'`);
+    await pool.query(`UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Issue (GIN)')
+      WHERE module = 'stockmoves' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Issue'`);
+    const [grns] = await pool.query(`SELECT id, data, created_by, updated_by, created_at, deleted_at FROM erp_records WHERE module = 'grns'`);
+    let moved = 0;
+    for (const g of grns) {
+      let d; try { d = JSON.parse(g.data); } catch (e) { continue; }
+      if (!d || typeof d !== 'object') continue;
+      const newId = ('grn-' + g.id).slice(0, 64);
+      const smlines = (Array.isArray(d.grnlines) ? d.grnlines : []).map((l, i) => {
+        const recv = +(l && l.recvQty) || 0, rej = +(l && l.rejQty) || 0;
+        return { item: (l && l.item) || '', qty: String(Math.max(0, recv - rej)), poQty: +(l && l.poQty) || 0, recvQty: recv, rejQty: rej, poIdx: i };
+      }).filter((l) => l.item);
+      const rec = {
+        id: newId, no: d.no || '', date: d.date || '', type: 'Goods Receipt (GRN)', po: d.po || '', vendor: d.vendor || '',
+        from: '', to: '', ref: d.po ? 'PO ' + d.po : '', who: d.who || '', notes: d.items || '',
+        smlines, itemsSummary: smlines.map((l) => l.item + (+l.qty ? ' x' + l.qty : '')).join(', '),
+        createdon: d.createdon || '', createdAt: d.createdAt || undefined, movedFrom: 'grns/' + g.id,
+      };
+      const [r] = await pool.query(
+        `INSERT IGNORE INTO erp_records (module, id, data, created_by, updated_by, created_at, deleted_at) VALUES ('stockmoves', ?, ?, ?, ?, ?, ?)`,
+        [newId, JSON.stringify(rec), g.created_by, g.updated_by, g.created_at, g.deleted_at]);
+      moved += r.affectedRows;
+    }
+    if (moved) console.log(`[erp-migrate] ${moved} Goods Receipt(s) moved into Stock Transactions.`);
+  } catch (e) { console.error('[erp-migrate] Goods Receipts -> Stock Transactions skipped:', e.message); }
+
   // Document numbers for records saved before numbering existed (Stock Transactions: ST-2026-27/001).
   // Only records without a number (or sharing one) are touched; non-fatal.
   await require('./docNumbers').backfillAll();

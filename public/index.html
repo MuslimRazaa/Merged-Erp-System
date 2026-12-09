@@ -1181,7 +1181,24 @@ const FYAUTOCODE=(k,l,mk,prefix)=>({k,l,t:'computed',auto:1,fn:r=>r[k]||nextFyAu
 // other Stock Transaction ST-2026-27/001 … The server settles the number on
 // save (backend/docNumbers.js); this is the preview while the form is open.
 const PR_TYPE='PR (Purchase Request)';
-function smDocPrefix(type){return type===PR_TYPE?'PR':'ST';}
+// Goods Receipts are Stock Transactions of this type (the old Goods Receipts
+// page moved in here; "Receipt" was renamed to it), and an Issue is a GIN.
+const GRN_TYPE='Goods Receipt (GRN)',GIN_TYPE='Issue (GIN)';
+const SM_TYPES=[GRN_TYPE,GIN_TYPE,'Adjustment +','Adjustment -','Transfer',PR_TYPE];
+// A record saved under an old type name reads as its new one.
+function smType(t){return t==='Receipt'?GRN_TYPE:t==='Issue'?GIN_TYPE:(t||'');}
+// +1 stock in, -1 stock out, 0 no change in the total (a transfer just moves it; a PR moves nothing).
+function smSign(t){t=smType(t);return (t===GRN_TYPE||t==='Adjustment +')?1:((t===GIN_TYPE||t==='Adjustment -')?-1:0);}
+function smDocPrefix(type){type=smType(type);return type===PR_TYPE?'PR':type===GRN_TYPE?'GRN':type===GIN_TYPE?'GIN':'ST';}
+// A Goods Receipt against a PO: its lines are the PO's, with Receive / Rejected Qty.
+function smIsGrnPo(type,po){return smType(type)===GRN_TYPE&&!!po;}
+function smLineAccepted(l){if(!l)return 0;return (l.recvQty!==undefined&&l.recvQty!==null&&l.recvQty!=='')?(+l.recvQty||0)-(+l.rejQty||0):(+l.qty||0);}
+function smEffectText(r){
+  const sign=smSign(r.type);
+  const n=(r.smlines||[]).reduce((s,l)=>s+(+l.qty||0),0);
+  if(!sign)return smType(r.type)==='Transfer'?'0 (transfer)':'—';
+  return (sign>0?'+':'−')+fmt(n).replace(/\.00$/,'');
+}
 // Asset Register / GRN's own code format — PREFIX<full year>/<4-digit
 // seq>, e.g. "FA2026/0001" or "GRN2026/0001" — different from AUTOCODE's
 // "PREFIX-YY/NNN" shape (2-digit year, 3-digit seq), and the year rolls
@@ -1354,10 +1371,10 @@ invoices:{g:'Sales & AR',ic:'▥',name:'Invoices',fields:[T('no','Invoice no.','
 receipts:{g:'Sales & AR',ic:'⬇',name:'Receipts',fields:[T('no','Receipt no.','RCT-001'),D('date','Date'),REF('customer','Customer','customers','name'),REF('invoice','Invoice','invoices','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank ref')],list:['no','date','customer','invoice','amount','method'],badge:r=>r.method},
 /* ---------------- INVENTORY ---------------- */
 items:{g:'Inventory',ic:'▦',name:'Item Master',actionsCol:1,fields:[AUTOCODE('code','Item code','items','ITM'),T('name','Description'),T('manuf','Manufacturer'),T('model','Model No.'),S('cat','Category',['Consumable','Spare part','Tool','Equipment','Chemical','PPE','Other']),S('unit','UoM',['EA','Grams','Kilo gram','Packet','Tin','Litre','Box','SquareYard','Micrometer','Inches','PCs','Feet','Year','Week','Day','Quarter','Hours','Length','Weight','End','All Sizes','Seal','Reading','R. Trip','Joint','Tool','Lump Sum','Bucket','AU','Unit','Set','Spot','Kelly','Month','Gauge','Can','Metre','Trip']),N('reorder','Reorder level',{nospin:1}),S('curr','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('cost','Item Price',{nospin:1}),T('loc','Default location'),FILEF('file','Attachment (image or PDF, optional)'),A('notes','Notes')],list:['code','name','manuf','model','cat','unit','reorder','cost','loc','attachment'],badge:r=>r.cat},
-stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[{k:'no',l:'Doc No.',t:'computed',auto:1,fn:r=>r.no||nextFyAutoCode('stockmoves','no',smDocPrefix(r.type))},{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['no','date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
+stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',onPick:{type:p=>{applyConditionalFields(MODULES.stockmoves,p);smTypeChanged();}},fields:[{k:'no',l:'Doc No.',t:'computed',auto:1,fn:r=>r.no||nextFyAutoCode('stockmoves','no',smDocPrefix(r.type))},{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',SM_TYPES),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),showIf:{field:'type',values:[GRN_TYPE]}},{...REF('vendor','Vendor','vendors','name'),showIf:{field:'type',values:[GRN_TYPE]}},{...S('from','From location',STOCK_LOCATIONS),showIf:{field:'type',values:SM_TYPES.filter(t=>t!==GRN_TYPE)}},S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||''),C('effect','Stock Effect',smEffectText)],list:['no','date','type','itemsSummary','effect','po','from','to','ref','who'],badge:r=>smType(r.type)},
 /* ---------------- PROCUREMENT ---------------- */
 purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,rowPdf:'poPdf',onPick:{prno:poApplyPr},fields:[AUTOCODE('no','PO no.','purchaseorders','PO'),D('date','Date'),REF('prno','Requisition No.','stockmoves','no',r=>r.type===PR_TYPE&&!!r.no&&!prUsedByOtherPo(r.no)),S('potype','PO type',['PO','PO_FA','Service PO'],{req:1}),REF('vendor','Vendor','vendors','name'),C('amount','Amount',r=>r.amount?fmt(+r.amount):''),S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('taxpct','Tax %',{nospin:1}),S('freight','Freight Terms',['CFR','FOB','EXW','FCA','FAS','CIF','CIP','CPT','DAF','DES','DEQ','DDU','DDP','DAT','DAP']),S('payterms','Payment Terms',['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT']),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>r.status||'Draft'},D('deldate','Required delivery'),T('shipto','Deliver to'),A('terms','Terms / notes')],list:['no','date','prno','vendor','amount','status','deldate'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>['Issued','Acknowledged','Partially received'].includes(r.status)).length,l:'Open POs'}]},
-grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
+grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',hidden:1,grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
 vendorbills:{g:'Procurement',ic:'▨',name:'Vendor Bills',vblines:true,fields:[{k:'no',l:'Bill no.',t:'computed',auto:1,fn:r=>r.no||(r.po?nextVendorBillNo((coll('purchaseorders').find(p=>p.no===r.po)||{}).potype):'')},D('date','Date'),REF('vendor','Vendor','vendors','name'),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Received'||r.status==='Partially received'),req:1},N('amount','Amount (excl. tax)'),N('tax','Tax'),T('cur','Currency','AED'),{k:'status',l:'Status',t:'computed',auto:1,fn:vbStatus},D('due','Due date')],list:['no','date','vendor','po','amount','status','due'],badge:vbStatus,kpi:d=>[{n:fmt(d.reduce((s,r)=>s+(+r.amount||0)+(+r.tax||0),0)),l:'Total Vendor Bills'}]},
 payments:{g:'Procurement',ic:'↑',name:'Payment Vouchers',fields:[T('no','Voucher no.','PV-2026-001'),D('date','Date'),REF('vendor','Payee / vendor','vendors','name'),REF('bill','Vendor bill ref','vendorbills','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank / cheque ref'),T('approvedby','Approved by'),A('narr','Narration')],list:['no','date','vendor','bill','amount','method','approvedby'],badge:r=>r.method},
 /* ---------------- MAINTENANCE (group key 'Fixed Assets', shown as "Maintenance" — see GROUP_LABEL) ----------------
@@ -1566,7 +1583,7 @@ function modAdminOnly(k){
   return !!(m&&m.admin)&&!isAdmin();
 }
 function navModuleItemHtml(k,m){
-  if(modAdminOnly(k))return '';
+  if(modAdminOnly(k)||m.hidden)return '';
   return '<button class="nitem'+(route==='m_'+k?' on':'')+'" onclick="go(\'m_'+k+'\')">'+navIc(k,m.ic)+'<span>'+m.name+'</span></button>';
 }
 function nav(){
@@ -2113,7 +2130,7 @@ let GS_SEL=0;
 function gsItems(){
   const out=[];
   const addX=(x,g)=>{out.push({r:x.id,n:x.name,g,k:x.id});(x.children||[]).forEach(c=>out.push({r:c.id,n:c.name,g,k:c.id}));};
-  const addM=(k,m,g)=>{if(!modAdminOnly(k))out.push({r:'m_'+k,n:m.name,g,k});};
+  const addM=(k,m,g)=>{if(!modAdminOnly(k)&&!m.hidden)out.push({r:'m_'+k,n:m.name,g,k});};
   GROUPS.filter(g=>canSee(g)).forEach(g=>{
     const order=GROUP_NAV_ORDER[g];
     if(order){
@@ -8266,10 +8283,12 @@ function recRemoveLocal(k,id){
 // that very GRN is open for editing, so its own prior numbers aren't
 // double-counted against the fresh ones still sitting in GRL.
 function grnReceivedQty(po,excludeId){
-  const grnsForPo=coll('grns').filter(g=>g.po===po.no&&g.id!==excludeId);
+  // Goods Receipts are Stock Transactions of type GRN (the old Goods Receipts
+  // page's records were moved in there); each line knows its PO line (poIdx).
+  const grnsForPo=coll('stockmoves').filter(g=>smType(g.type)===GRN_TYPE&&g.po===po.no&&g.id!==excludeId);
   return (po.polines||[]).map((l,i)=>grnsForPo.reduce((s,g)=>{
-    const gl=g.grnlines&&g.grnlines[i];
-    return s+(gl?(+gl.recvQty||0)-(+gl.rejQty||0):0);
+    const gl=(g.smlines||[]).find(x=>x&&x.poIdx!=null&&+x.poIdx===i)||(g.smlines||[])[i];
+    return s+Math.max(0,smLineAccepted(gl));
   },0));
 }
 // Saving a GRN re-totals, per PO line, everything received so far across
@@ -8857,6 +8876,8 @@ function renderModule(){
   if(m.polines&&!renderModule._lk){POL=(rec.polines&&rec.polines.length)?JSON.parse(JSON.stringify(rec.polines)):[{}];}
   if(m.smlines&&!renderModule._lk){SML=(rec.smlines&&rec.smlines.length)?JSON.parse(JSON.stringify(rec.smlines)):[{}];}
   if(m.grnlines&&!renderModule._lk){GRL=(rec.grnlines&&rec.grnlines.length)?JSON.parse(JSON.stringify(rec.grnlines)):[];}
+  // A Goods Receipt against a PO keeps its PO lines (Receive / Rejected Qty) in smlines.
+  if(k==='stockmoves'&&!renderModule._lk){GRL=smIsGrnPo(rec.type,rec.po)?(rec.smlines||[]).map((l,i)=>({item:l.item,poQty:+l.poQty||0,recvQty:l.recvQty,rejQty:l.rejQty,poIdx:l.poIdx!=null?l.poIdx:i})):[];}
   if(m.vblines&&!renderModule._lk){VBL=(rec.vblines&&rec.vblines.length)?JSON.parse(JSON.stringify(rec.vblines)):[];}
   renderModule._lk=false;
   // Any field some OTHER field's showIf watches needs to re-run
@@ -9090,7 +9111,12 @@ async function saveRec(){
   // being submitted otherwise. Blank, specifically: a typed 0 (nothing
   // received, or nothing rejected) is a real, valid answer and must stay
   // allowed — this only catches the field never having been touched.
-  if(k==='grns'){
+  if(k==='stockmoves'){
+    const tEl=document.getElementById('f-type'),pEl=document.getElementById('f-po');
+    if(!(tEl&&tEl.value))return toast('Choose the Type.','err');
+    if(smType(tEl.value)===GRN_TYPE&&pEl&&pEl.value&&!GRL.length)return toast('The PO has no items to receive.','err');
+  }
+  if(k==='grns'||(k==='stockmoves'&&GRL.length)){
     if(!GRL.length)return toast('Select a PO to load its items before saving.','err');
     const blankRow=GRL.findIndex(l=>l.recvQty===''||l.recvQty==null||l.rejQty===''||l.rejQty==null);
     if(blankRow>=0)return toast('Receive Qty and Rejected Qty are required for every item (row '+(blankRow+1)+').','err');
@@ -9158,6 +9184,9 @@ async function saveRec(){
   }
   if(m.wlist){rec.wlines=WL.filter(l=>l.cat||l.svc||l.equip||l.eqdesc||l.qty);}
   if(m.polines){rec.polines=POL.filter(l=>l.item||l.qty||l.price);rec.amount=poTotals().grand.toFixed(2);rec.capex=rec.potype==='PO_FA';}
+  // A Goods Receipt against a PO: one line per PO line; qty = what goes into stock (received − rejected).
+  if(k==='stockmoves'&&smIsGrnPo(rec.type,rec.po)&&GRL.length){SML=GRL.map((l,i)=>({item:l.item,qty:String(Math.max(0,(+l.recvQty||0)-(+l.rejQty||0))),poQty:+l.poQty||0,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0,poIdx:l.poIdx!=null?l.poIdx:i}));}
+  else if(k==='stockmoves'){rec.po='';rec.vendor=smType(rec.type)===GRN_TYPE?(rec.vendor||''):'';}
   if(m.smlines){rec.smlines=SML.filter(l=>l.item||l.qty);rec.itemsSummary=rec.smlines.map(l=>(l.item||'')+(l.qty?' x'+l.qty:'')).filter(Boolean).join(', ');}
   if(m.grnlines){rec.grnlines=GRL.map(l=>({item:l.item,poQty:l.poQty,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0}));}
   if(m.vblines){rec.vblines=VBL.map(l=>({item:l.item,qty:+l.qty||0,price:+l.price||0}));}
@@ -9180,6 +9209,8 @@ async function saveRec(){
       // leaving this screen and coming back). Re-render the list now that
       // the sync has actually landed, so it reflects immediately instead.
       if(k==='grns'&&saved.po){await grnSyncPoStatus(saved.po);if(modKey()===k)renderListOnly();}
+      // The server moves the PO's receiving status when a Goods Receipt is saved; fetch it.
+      if(k==='stockmoves'&&isSrv('purchaseorders')){REC_AT.purchaseorders=0;recPull('purchaseorders').catch(()=>{});}
     }catch(e){
       /* The server refused it - a Viewer account, a validation fault - and
          that is worth stopping for, with the form still open and nothing
@@ -9844,40 +9875,36 @@ let SML=[{}];
 function stockAvailable(itemName){
   if(!itemName)return null;
   // Item Master doesn't deal with stock at all -- this is the running total
-  // of every saved Stock Transaction line that names this item, plus what
-  // Goods Receipts accepted of it (see grnStockLines()). null (shown as
-  // "N/A") means it's never appeared on either yet.
+  // of every saved Stock Transaction line that names this item (a Goods
+  // Receipt's line holds what it accepted: received − rejected). null
+  // (shown as "N/A") means it's never appeared on one yet.
   let total=0,found=false;
   coll('stockmoves').forEach(r=>{
-    const sign=(r.type==='Receipt'||r.type==='Adjustment +')?1:((r.type==='Issue'||r.type==='Adjustment -')?-1:0);
+    const sign=smSign(r.type);
     if(!sign)return;
     (r.smlines||[]).forEach(l=>{if(l.item===itemName){found=true;total+=sign*(+l.qty||0);}});
   });
-  grnStockLines().forEach(l=>{if(l.item===itemName){found=true;total+=l.qty;}});
   return found?total:null;
 }
-/* Goods Receipts put stock in: every GRN line's ACCEPTED quantity (Receive
-   Qty − Rejected Qty) of an item, priced at that PO line's price in the PO's
-   currency. A Service PO's lines are services, not stock, so they are left
-   out. One list for the Stock Report, the Stock Transaction Report and
-   stockAvailable(); worked out again only when GRNs / POs change. */
+/* What Goods Receipts (Stock Transactions of type GRN) brought in: each
+   line's accepted quantity, priced at its PO line's price in the PO's
+   currency (a GRN with no PO has no price). For the Stock Report's
+   Received (GRN) and Unit Price; worked out again only when they change. */
 let GRN_STOCK_CACHE={key:null,rows:[]};
 function grnStockLines(){
-  const grns=coll('grns'),pos=coll('purchaseorders');
-  const key=JSON.stringify([grns.map(g=>g.id+'|'+g.no+'|'+g.date+'|'+g.po+'|'+(g.grnlines||[]).map(l=>(l&&l.item)+'='+(l&&l.recvQty||0)+'/'+(l&&l.rejQty||0)).join(',')).join(';'),pos.map(p=>p.no+'|'+p.potype+'|'+p.cur+'|'+(p.polines||[]).map(l=>l.item+'@'+l.price).join(',')).join(';')]);
+  const grns=coll('stockmoves').filter(g=>smType(g.type)===GRN_TYPE),pos=coll('purchaseorders');
+  const key=JSON.stringify([grns.map(g=>g.id+'|'+g.no+'|'+g.date+'|'+g.po+'|'+(g.smlines||[]).map(l=>(l&&l.item)+'='+(l&&l.qty)+'@'+(l&&l.poIdx)).join(',')).join(';'),pos.map(p=>p.no+'|'+p.cur+'|'+(p.polines||[]).map(l=>l.item+'@'+l.price).join(',')).join(';')]);
   if(GRN_STOCK_CACHE.key===key)return GRN_STOCK_CACHE.rows;
   const poByNo=new Map(pos.map(p=>[p.no,p]));
   const rows=[];
   grns.forEach(g=>{
-    const po=poByNo.get(g.po)||{};
-    if(po.potype==='Service PO')return;
-    (g.grnlines||[]).forEach((gl,i)=>{
-      if(!gl)return;
-      const pl=(po.polines||[])[i]||{};
-      const item=gl.item||pl.item;
-      const qty=(+gl.recvQty||0)-(+gl.rejQty||0);
-      if(!item||qty<=0)return;
-      rows.push({id:g.id,no:g.no||'',date:g.date||'',item,qty,recv:+gl.recvQty||0,rej:+gl.rejQty||0,price:+pl.price||0,cur:po.cur||'',po:g.po||'',vendor:g.vendor||'',who:g.who||''});
+    const po=g.po?(poByNo.get(g.po)||{}):{};
+    (g.smlines||[]).forEach((gl,i)=>{
+      if(!gl||!gl.item)return;
+      const qty=+gl.qty||0;
+      if(qty<=0)return;
+      const pl=(po.polines||[])[gl.poIdx!=null?+gl.poIdx:i]||{};
+      rows.push({id:g.id,no:g.no||'',date:g.date||'',item:gl.item,qty,price:pl.item===gl.item?(+pl.price||0):0,cur:po.cur||'',po:g.po||''});
     });
   });
   GRN_STOCK_CACHE={key,rows};
@@ -9907,9 +9934,9 @@ function smAvailText(itemName){const v=stockAvailable(itemName);return v==null?'
 // need this warning. N/A (never seen on a Stock Transaction before) is left
 // alone too: there's no real number to compare against, so flagging it
 // would just be noise.
-const STOCK_DECREASE_TYPES=['Issue','Adjustment -','Transfer'];
+const STOCK_DECREASE_TYPES=[GIN_TYPE,'Adjustment -','Transfer'];
 function smLineOver(l,type){
-  if(!l||!l.item||!STOCK_DECREASE_TYPES.includes(type))return false;
+  if(!l||!l.item||!STOCK_DECREASE_TYPES.includes(smType(type)))return false;
   const avail=stockAvailable(l.item);
   if(avail==null)return false;
   return (+l.qty||0)>avail;
@@ -9942,6 +9969,12 @@ function smCheckLine(i){
 // it can turn every already-typed quantity into an over-draw (or clear one),
 // so every line needs re-checking, not just the one being edited.
 function smTypeChanged(){
+  // Switching to / from a Goods Receipt against a PO changes which grid is shown.
+  const poEl=document.getElementById('f-po');
+  const tEl=document.getElementById('f-type');
+  if(smType(tEl?tEl.value:'')!==GRN_TYPE)GRL=[];
+  else if(poEl&&poEl.value&&!GRL.length)grnPickPo();
+  smRefresh();
   SML.forEach((_,i)=>smCheckLine(i));
   // A new transaction's Doc No. preview follows its type (PR … for a Purchase Request).
   const noEl=document.getElementById('f-no'),typeEl=document.getElementById('f-type');
@@ -9986,7 +10019,7 @@ function stockValueTotals(rows){
   return parts.length?parts.join(' · '):'—';
 }
 function renderStockReport(){
-  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_report',renderStockReport); // live with the latest Stock Transactions and Goods Receipts
+  reportPull(['items','stockmoves','purchaseorders'],'inv_stock_report',renderStockReport); // live with the latest Stock Transactions (Goods Receipts included)
   const c=document.getElementById('content');
   const rows=stockReportRows();
   const lowCount=rows.filter(r=>r.low).length;
@@ -9996,7 +10029,7 @@ function renderStockReport(){
    '<div class="kpi"><span>At / Below Reorder Level</span><b'+(lowCount?' class="warn"':'')+'>'+lowCount+'</b></div>'+
    '<div class="kpi"><span>Total Stock Value</span><b style="font-size:18px">'+esc(stockValueTotals(rows))+'</b></div>'+
    '</div>'+
-   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock per item, from Stock Transactions and Goods Receipts (accepted qty)</span>'+
+   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock per item, from Stock Transactions (a Goods Receipt counts its accepted qty)</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockReportPdf()">↓ Download PDF</button></span></div>'+
    '<div class="card-b"><div class="tblwrap"><table><thead><tr><th>Item No.</th><th>Item Description</th><th>Category</th><th>UoM</th><th class="num">Received (GRN)</th><th class="num">Current Stock Level</th><th class="num">Unit Price</th><th class="num">Stock Value</th><th class="num">Reorder Level</th></tr></thead><tbody>'+
     (rows.length?rows.map(r=>'<tr'+(r.low?' style="background:#FEF2F2"':'')+'><td>'+esc(r.code)+'</td><td>'+esc(r.desc)+'</td><td>'+esc(r.cat)+'</td><td>'+esc(r.unit)+'</td>'+
@@ -10023,15 +10056,9 @@ function stockReportPdf(){
    Transfer and PR move nothing in the total). Filters: dates, type, location (From or To), item,
    and a search on Doc No. / reference. Click a row to open the transaction. PDF like the Stock Report. */
 let STXR={from:'',to:'',type:'',loc:'',item:'',q:''};
-const GRN_TXN_TYPE='Goods Receipt';
-// A GRN row opens its Goods Receipt (for whoever can see Procurement); a Stock Transaction row opens the transaction.
-function stxrOpen(id,isGrn){
-  if(!isGrn)return smViewOpen(id);
-  if(!canSee('Procurement'))return toast('Goods Receipts are under Procurement, which your role cannot open.','err');
-  go('m_grns');grnEditOpen(id);
-}
+function stxrOpen(id){return smViewOpen(id);}
 const stxrQty=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}); // stock moves in whole units
-function stxrSign(type){return (type==='Receipt'||type==='Adjustment +')?1:((type==='Issue'||type==='Adjustment -')?-1:0);}
+function stxrSign(type){return smSign(type);}
 function stxrRows(){
   const codeOf=new Map(coll('items').map(it=>[it.name,it.code||'']));
   const q=STXR.q.trim().toLowerCase();
@@ -10039,38 +10066,30 @@ function stxrRows(){
   coll('stockmoves').forEach(r=>{
     if(STXR.from&&(r.date||'')<STXR.from)return;
     if(STXR.to&&(r.date||'')>STXR.to)return;
-    if(STXR.type&&r.type!==STXR.type)return;
+    if(STXR.type&&smType(r.type)!==STXR.type)return;
     if(STXR.loc&&r.from!==STXR.loc&&r.to!==STXR.loc)return;
-    if(q&&!((r.no||'').toLowerCase().includes(q)||(r.ref||'').toLowerCase().includes(q)))return;
+    if(q&&!((r.no||'').toLowerCase().includes(q)||(r.ref||'').toLowerCase().includes(q)||(r.po||'').toLowerCase().includes(q)))return;
     const sign=stxrSign(r.type);
     (r.smlines||[]).filter(l=>l.item||l.qty).forEach(l=>{
       if(STXR.item&&l.item!==STXR.item)return;
       const qty=+l.qty||0;
-      out.push({id:r.id,no:r.no||'',date:r.date||'',type:r.type||'',code:codeOf.get(l.item)||'',item:l.item||'',qty,
-        effect:sign*qty,sign,from:r.from||'',to:r.to||'',ref:r.ref||'',who:r.who||'',note:l.note||''});
+      const grnNote=l.recvQty!==undefined&&+l.rejQty?('Received '+fmt(+l.recvQty||0)+', rejected '+fmt(+l.rejQty||0)):'';
+      out.push({id:r.id,no:r.no||'',date:r.date||'',type:smType(r.type),code:codeOf.get(l.item)||'',item:l.item||'',qty,
+        effect:sign*qty,sign,from:smType(r.type)===GRN_TYPE?(r.vendor||r.from||''):(r.from||''),to:r.to||'',ref:r.ref||(r.po?'PO '+r.po:''),who:r.who||'',note:[l.note,grnNote].filter(Boolean).join(' · ')});
     });
-  });
-  // Goods Receipts: each accepted line is stock coming in (no location on a GRN).
-  if(!STXR.loc&&(!STXR.type||STXR.type===GRN_TXN_TYPE))grnStockLines().forEach(l=>{
-    if(STXR.from&&l.date<STXR.from)return;
-    if(STXR.to&&l.date>STXR.to)return;
-    if(STXR.item&&l.item!==STXR.item)return;
-    if(q&&!(l.no.toLowerCase().includes(q)||l.po.toLowerCase().includes(q)))return;
-    out.push({id:l.id,grn:true,no:l.no,date:l.date,type:GRN_TXN_TYPE,code:codeOf.get(l.item)||'',item:l.item,qty:l.qty,
-      effect:l.qty,sign:1,from:l.vendor,to:'',ref:l.po?'PO '+l.po:'',who:l.who,note:l.rej?('Received '+l.recv+', rejected '+l.rej):''});
   });
   return out.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no,undefined,{numeric:true}));
 }
 function stxrEffectText(r){return r.sign>0?'+'+stxrQty(r.qty):r.sign<0?'−'+stxrQty(r.qty):'0 ('+(r.type==='Transfer'?'transfer':'no movement')+')';}
 function renderStockTxnReport(){
-  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_txn_report',renderStockTxnReport); // live with the latest Stock Transactions and Goods Receipts
+  reportPull(['items','stockmoves','purchaseorders'],'inv_stock_txn_report',renderStockTxnReport); // live with the latest Stock Transactions
   const c=document.getElementById('content');
   const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';
-  const types=[GRN_TXN_TYPE,'Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)'];
-  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)).concat(grnStockLines().map(l=>l.item)))].sort((a,b)=>a.localeCompare(b));
+  const types=SM_TYPES;
+  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
   const ctl='padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
   c.innerHTML='<div class="kpis" id="stxr-kpis"></div>'+
-   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction and Goods Receipt line, with its document number and effect on stock</span>'+
+   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction line (Goods Receipts and Issues included), with its document number and effect on stock</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockTxnReportPdf()">↓ Download PDF</button></span></div>'+
    '<div class="card-b">'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'+
@@ -10097,7 +10116,7 @@ function stxrRefresh(){
    '<div class="kpi"><span>Total Out (qty)</span><b'+(tout?' class="warn"':'')+'>'+stxrQty(tout)+'</b></div>';
   const t=document.getElementById('stxr-table');if(!t)return;
   t.innerHTML='<table><thead><tr><th>Doc No.</th><th>Date</th><th>Type</th><th>Item No.</th><th>Item Description</th><th class="num">Qty</th><th class="num">Stock Effect</th><th>From</th><th>To</th><th>Reference</th><th>By</th></tr></thead><tbody>'+
-   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="stxrOpen(\''+esc(r.id)+'\','+(r.grn?1:0)+')"'+(r.note?' title="'+esc(r.note)+'"':'')+'><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
+   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="stxrOpen(\''+esc(r.id)+'\')"'+(r.note?' title="'+esc(r.note)+'"':'')+'><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
      '<td><span class="pill '+pillCls(r.type)+'">'+esc(r.type||'—')+'</span></td><td>'+esc(r.code)+'</td><td>'+esc(r.item)+'</td>'+
      '<td class="num">'+stxrQty(r.qty)+'</td>'+
      '<td class="num" style="font-weight:700;color:'+(r.sign>0?'var(--teal)':r.sign<0?'var(--rose)':'var(--faint)')+'">'+stxrEffectText(r)+'</td>'+
@@ -10133,7 +10152,12 @@ function smGrid(rec){
   // one case; every re-render after that (smRefresh/smTypeChanged) has it.
   const typeEl=document.getElementById('f-type');
   const type=typeEl?typeEl.value:((rec&&rec.type)||'');
-  return '<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Items<span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick items from Item Master, one line per item — Available Stock updates as you pick</span></div>'+
+  // A Goods Receipt against a PO shows the PO's lines with Receive / Rejected
+  // Qty (the grid the old Goods Receipts page had); without a PO it is an
+  // ordinary list of items received.
+  if(smType(type)===GRN_TYPE&&GRL.length)return grnGrid(rec);
+  const grnHint=smType(type)===GRN_TYPE?'<div class="hint" style="margin:10px 0 0">Pick a <b>PO ref</b> above to receive against a Purchase Order, or list the items received below.</div>':'';
+  return grnHint+'<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Items<span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick items from Item Master, one line per item — Available Stock updates as you pick</span></div>'+
   '<div class="tblwrap sm-lines-wrap pogrid"><table><thead><tr>'+
     '<th style="width:26px">#</th><th style="width:280px">Item</th><th style="width:130px" class="num">Available Stock</th><th style="width:110px">Quantity</th><th>Note</th><th style="width:36px"></th>'+
   '</tr></thead><tbody>'+
@@ -10174,16 +10198,20 @@ function smViewOpen(id){
 function smViewHtml(rec){
   const detail=(label,html)=>'<div><div class="hint" style="margin-bottom:3px">'+esc(label)+'</div><div style="font-size:14.5px;font-weight:600">'+(html||'<span style="opacity:.4">—</span>')+'</div></div>';
   const lines=rec.smlines||[];
+  const grnPo=smIsGrnPo(rec.type,rec.po);
   return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;padding:2px 2px 20px;border-bottom:1px solid var(--line);margin-bottom:16px">'+
     detail('Doc No.',esc(rec.no||''))+
     detail('Date',esc(rec.date||''))+
-    detail('Type','<span class="pill '+pillCls(rec.type)+'" style="font-size:13px">'+esc(rec.type||'—')+'</span>')+
-    detail('From Location',esc(rec.from||''))+
+    detail('Type','<span class="pill '+pillCls(smType(rec.type))+'" style="font-size:13px">'+esc(smType(rec.type)||'—')+'</span>')+
+    (smType(rec.type)===GRN_TYPE?detail('PO ref',esc(rec.po||''))+detail('Vendor',esc(rec.vendor||'')):detail('From Location',esc(rec.from||'')))+
     detail('To Location',esc(rec.to||''))+
     detail('Reference (PO/WO)',esc(rec.ref||''))+
     detail('By',esc(rec.who||''))+
   '</div>'+
   '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px">Items</div>'+
+  (grnPo?'<div class="tblwrap pogrid"><table><thead><tr><th>Item</th><th class="num">PO Qty</th><th class="num">Received</th><th class="num">Rejected</th><th class="num">Into Stock</th><th class="num">Available Stock</th></tr></thead><tbody>'+
+    lines.map(l=>'<tr><td>'+esc(l.item||'—')+'</td><td class="num">'+fmt(+l.poQty||0)+'</td><td class="num">'+fmt(+l.recvQty||0)+'</td><td class="num">'+fmt(+l.rejQty||0)+'</td><td class="num" style="font-weight:700;color:var(--teal)">+'+fmt(+l.qty||0)+'</td><td class="num" style="'+smAvailStyle(l.item)+'">'+smAvailText(l.item)+'</td></tr>').join('')+
+    '</tbody></table></div>':
   '<div class="tblwrap pogrid"><table><thead><tr><th>Item</th><th class="num">Available Stock</th><th class="num">Quantity</th><th>Note</th></tr></thead><tbody>'+
    (lines.length?lines.map(l=>{
      const over=smLineOver(l,rec.type);
@@ -10193,8 +10221,9 @@ function smViewHtml(rec){
      '<td>'+esc(l.note||'')+'</td></tr>';
    }).join(''):
     '<tr><td colspan="4" class="hint">No items on this transaction.</td></tr>')+
-  '</tbody></table></div>'+
+  '</tbody></table></div>')+
   '<div class="actions" style="justify-content:flex-end;margin-top:18px">'+
+   (grnPo?'<button class="btn ghost" onclick="grnPdf(\''+rec.id+'\')">↓ GRN PDF</button>':'')+
    '<button class="btn ghost" onclick="closeModal(\'smviewmodal\')">Close</button>'+
    '<button class="btn" onclick="closeModal(\'smviewmodal\');smEditOpen(\''+rec.id+'\')">✎ Edit</button>'+
   '</div>';
@@ -10411,7 +10440,8 @@ function grnPickPo(){
   const po=coll('purchaseorders').find(p=>p.no===(el?el.value:''));
   if(!po)return;
   if(po.vendor&&document.getElementById('f-vendor'))selxPick('f-vendor',po.vendor);
-  GRL=(po.polines||[]).map(l=>({item:l.item,poQty:+l.qty||0,recvQty:'',rejQty:''}));
+  GRL=(po.polines||[]).map((l,i)=>({item:l.item,poQty:+l.qty||0,recvQty:'',rejQty:'',poIdx:i}));
+  if(modKey()==='stockmoves'){const ref=document.getElementById('f-ref');if(ref&&!ref.value)ref.value='PO '+po.no;}
   grnRefresh();
 }
 /* Vendor Bills' "PO ref" picks from the same list of Received / Partially
@@ -10445,7 +10475,7 @@ function vbPickPo(){
 // the DOM id "f-po" — one dispatcher routes the pick to whichever module is
 // actually open instead of the two modules fighting over SELX_CB['f-po'].
 SELX_CB['f-po']=function(){
-  if(modKey()==='grns')grnPickPo();
+  if(modKey()==='grns'||modKey()==='stockmoves')grnPickPo();
   else if(modKey()==='vendorbills')vbPickPo();
 };
 // Resolves which PO this grid's lines are priced against — record-first,
@@ -10490,7 +10520,7 @@ function grnQtyInput(i,field,el){
   GRL[i][field]=el.value;
   grnRefreshRow(i);
 }
-function grnRefresh(){renderModule._lk=true;const z=document.getElementById('grn-zone');if(z)z.innerHTML=grnGrid(null);}
+function grnRefresh(){if(modKey()==='stockmoves')return smRefresh();renderModule._lk=true;const z=document.getElementById('grn-zone');if(z)z.innerHTML=grnGrid(null);}
 function grnRefreshRow(i){
   const el=document.getElementById('grn-tot-'+i);if(el)el.textContent=fmt(grnLineTotal(GRL[i]));
   const po=grnPoFor();
@@ -10517,7 +10547,9 @@ function grnRefreshRow(i){
    EVERY GRN against the PO (grnReceivedQty(), no excludeId — a finished,
    saved document, not a live edit), same math as the on-screen panel. */
 function grnPdf(id){
-  const r=coll('grns').find(x=>x.id===id);
+  // A Goods Receipt is a Stock Transaction now; shaped the way this sheet reads one.
+  const sm=coll('stockmoves').find(x=>x.id===id);
+  const r=sm?{...sm,grnlines:(sm.smlines||[]).map(l=>({item:l.item,poQty:+l.poQty||0,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0}))}:coll('grns').find(x=>x.id===id);
   if(!r){alert('Save the record first.');return;}
   const po=coll('purchaseorders').find(p=>p.no===r.po)||{};
   const vend=coll('vendors').find(v=>v.name===r.vendor)||{};

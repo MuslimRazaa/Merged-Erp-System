@@ -12,10 +12,12 @@
      - otherwise it gets the next free number of the current financial year.
    Numbers of deleted records are never handed out again.
 
-   A series can have more than one prefix: a Stock Transaction of type
-   "PR (Purchase Request)" is numbered PR-2026-27/001, PR-…/002 …, every
-   other type ST-2026-27/001 … — each prefix runs its own count. A number
-   already given is kept even if the type is changed later.
+   A series can have more than one prefix, each with its own count. Stock
+   Transactions: a Purchase Request is PR-2026-27/001 …, a Goods Receipt
+   GRN-2026-27/001 …, an Issue GIN-2026-27/001 …, every other type
+   ST-2026-27/001 … A number already given is kept even if the type is
+   changed later, and so are the GRN2026/0001-style numbers of the Goods
+   Receipts made on the old Goods Receipts page (they moved in here).
 
    backfill() numbers records saved before this existed (or by an older,
    cached copy of the app), oldest first, each in the financial year of its
@@ -25,9 +27,18 @@
 'use strict';
 const pool = require('./db');
 
-const PR_TYPE = 'PR (Purchase Request)';
+// Stock Transaction types (and the names they had before: Receipt / Issue).
+const SM_TYPE_PREFIX = {
+  'PR (Purchase Request)': 'PR',
+  'Goods Receipt (GRN)': 'GRN', Receipt: 'GRN',
+  'Issue (GIN)': 'GIN', Issue: 'GIN',
+};
 const SERIES = {
-  stockmoves: { field: 'no', prefixes: ['ST', 'PR'], prefixOf: (rec) => (rec && rec.type === PR_TYPE ? 'PR' : 'ST') },
+  stockmoves: {
+    field: 'no', prefixes: ['ST', 'PR', 'GRN', 'GIN'],
+    prefixOf: (rec) => SM_TYPE_PREFIX[rec && rec.type] || 'ST',
+    legacy: /^GRN\d{4}\/\d+$/,
+  },
 };
 const prefixesOf = (s) => s.prefixes || [s.prefix];
 const prefixFor = (s, rec) => (s.prefixOf ? s.prefixOf(rec || {}) : s.prefix);
@@ -39,7 +50,8 @@ const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const format = (prefix, fy, n) => `${prefix}-${fy}/${String(n).padStart(3, '0')}`;
 const shapeOf = (prefix) => new RegExp('^' + reEsc(prefix) + '-\\d{4}-\\d{2}/\\d+$');
 // A number in any of the series' prefixes.
-const shapeAny = (s) => new RegExp('^(' + prefixesOf(s).map(reEsc).join('|') + ')-\\d{4}-\\d{2}/\\d+$');
+const shapeAnyRe = (s) => new RegExp('^(' + prefixesOf(s).map(reEsc).join('|') + ')-\\d{4}-\\d{2}/\\d+$');
+const shapeAny = (s) => { const re = shapeAnyRe(s); return { test: (n) => re.test(n) || !!(s.legacy && s.legacy.test(n)) }; };
 function maxSeq(numbers, prefix, fy) {
   const re = new RegExp('^' + reEsc(prefix) + '-' + reEsc(fy) + '/(\\d+)$');
   return numbers.reduce((mx, n) => { const m = re.exec(n || ''); return m ? Math.max(mx, +m[1]) : mx; }, 0);

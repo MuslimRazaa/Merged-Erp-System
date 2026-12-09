@@ -50,6 +50,58 @@ const MODULE_GROUP = {
   glcompanies: 'Accounting', glcurrencies: 'Accounting', gljournals: 'Accounting',
 };
 
+/* ---------------- Goods Receipts -> Purchase Order status ----------------
+   A Goods Receipt is a Stock Transaction of type "Goods Receipt (GRN)"
+   raised against a PO. Its lines carry the PO line they belong to (poIdx),
+   Receive Qty and Rejected Qty. After every save / delete of one, the PO's
+   status is worked out again from ALL its Goods Receipts: every line's
+   accepted quantity (received − rejected) has reached its PO qty ->
+   Received; some has come -> Partially received; none any more (the GRNs
+   were deleted) -> back to Issued. Done here, not in the browser, because
+   the store person saving a GRN may have no right to edit Purchase Orders. */
+const GRN_TYPES = new Set(['Goods Receipt (GRN)', 'Receipt']);
+// Only a PO already out with the vendor is moved; Draft / Cancelled / Closed are left alone.
+const RECEIVING_STATUSES = new Set(['Issued', 'Acknowledged', 'Partially received', 'Received']);
+async function stockmovePo(id, includeDeleted = false) {
+  const [rows] = await pool.query(
+    `SELECT data FROM erp_records WHERE module = 'stockmoves' AND id = ?${includeDeleted ? '' : ' AND deleted_at IS NULL'} LIMIT 1`, [id]);
+  try { const d = rows[0] && JSON.parse(rows[0].data); return d && d.po ? d.po : null; } catch (e) { return null; }
+}
+const acceptedQty = (l) => (l == null ? 0
+  : (l.recvQty !== undefined && l.recvQty !== null && l.recvQty !== '' ? (+l.recvQty || 0) - (+l.rejQty || 0) : (+l.qty || 0)));
+async function syncPoStatus(poNo) {
+  const [poRows] = await pool.query(
+    `SELECT id, data FROM erp_records WHERE module = 'purchaseorders' AND deleted_at IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.no')) = ?`, [poNo]);
+  if (!poRows.length) return;
+  const [grnRows] = await pool.query(
+    `SELECT data FROM erp_records WHERE module = 'stockmoves' AND deleted_at IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.po')) = ?`, [poNo]);
+  const grns = grnRows.map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).filter((g) => g && GRN_TYPES.has(g.type));
+  for (const pr of poRows) {
+    let po; try { po = JSON.parse(pr.data); } catch (e) { continue; }
+    const lines = Array.isArray(po.polines) ? po.polines : [];
+    if (!lines.length || !RECEIVING_STATUSES.has(po.status || '')) continue;
+    const received = lines.map((_, i) => grns.reduce((sum, g) => {
+      const gl = (g.smlines || []).find((l) => l && +l.poIdx === i && l.poIdx !== undefined && l.poIdx !== null) || (g.smlines || [])[i];
+      return sum + Math.max(0, acceptedQty(gl));
+    }, 0));
+    const allDone = lines.every((l, i) => received[i] >= (+l.qty || 0));
+    const any = received.some((n) => n > 0);
+    let status = po.status;
+    if (allDone) status = 'Received';
+    else if (any) status = 'Partially received';
+    else if (status === 'Received' || status === 'Partially received') status = 'Issued';
+    if (status !== po.status) {
+      po.status = status;
+      await pool.query(`UPDATE erp_records SET data = ? WHERE module = 'purchaseorders' AND id = ?`, [JSON.stringify(po), pr.id]);
+    }
+  }
+}
+async function syncPoStatuses(poNos) {
+  for (const no of [...new Set(poNos.filter(Boolean))]) {
+    try { await syncPoStatus(no); } catch (e) { console.warn('[records] PO status sync failed for', no, e.message); }
+  }
+}
+
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 10 } });
 function handleUploadErrors(err, req, res, next) {
@@ -352,6 +404,9 @@ async function upsert(req, res, id) {
     released = want === 'ReleasedForApproval' && was !== 'ReleasedForApproval';
   }
 
+  // A Goods Receipt moves its PO's receiving status: remember which PO this
+  // record was against before the save, in case the save changes it.
+  const poBefore = module === 'stockmoves' ? await stockmovePo(id) : null;
   const write = (db) => db.query(
     `INSERT INTO erp_records (module, id, data, created_by, updated_by) VALUES (?,?,?,?,?)
      ON DUPLICATE KEY UPDATE data = VALUES(data), updated_by = VALUES(updated_by), deleted_at = NULL`,
@@ -365,6 +420,7 @@ async function upsert(req, res, id) {
     await write(pool);
   }
   await audit(req.erpUser.employeeId, 'record-save', `${req.params.module}/${id}`);
+  if (module === 'stockmoves') await syncPoStatuses([poBefore, rec.po]);
   /* Pushed and released: the person this inspector reports to is told,
      here, where we know it actually reached the server. A failure to
      notify must not lose the record that was just saved. */
@@ -397,6 +453,7 @@ router.delete('/:module/:id', requireWrite, async (req, res) => {
   );
   if (!result.affectedRows) return res.status(404).json({ error: 'Record not found.' });
   await audit(req.erpUser.employeeId, 'record-delete', `${req.params.module}/${req.params.id}`);
+  if (req.params.module === 'stockmoves') await syncPoStatuses([await stockmovePo(req.params.id, true)]);
   res.json({ ok: true });
 });
 
