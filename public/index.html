@@ -332,8 +332,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 #jl-master input{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13.5px;height:40px}
 #jl-master input:focus{border-color:#F2A7B2;box-shadow:0 0 0 4px rgba(215,38,61,.10);outline:none}
 #jl-master #jl-body input{height:34px;padding:6px 10px}
-#jl-master .btn{height:40px}
-#jl-master #jl-body .btn{height:auto}
+#jl-master #jl-add-btn{height:40px}
 .hint{font-size:11.5px;color:var(--faint);margin-top:8px}
 .empty{color:var(--faint);padding:14px 0;font-size:13px}
 /* ---------- gl journal lines ---------- */
@@ -1380,24 +1379,154 @@ function jobLocPull(force){
 }
 /* The Add Location screen: the list itself on top (add / rename / delete,
    with how many JLR jobs use each name), the Sub Locations register below. */
+/* Export / import of the locations list with its Sub Locations, one row per
+   pair: S#, Location, SUB-Location, JLR-JOBS (the same columns both ways; on
+   import S# and JLR-JOBS are ignored). */
+const jlOne=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+function jobLocExportRows(){
+  const subsBy=new Map();
+  coll('insplocs').forEach(r=>{
+    const l=jlOne(r.loc),s=jlOne(r.subloc);if(!l||!s)return;
+    const k=l.toLowerCase();if(!subsBy.has(k))subsBy.set(k,new Map());
+    subsBy.get(k).set(s.toLowerCase(),s);
+  });
+  const out=[['S#','Location','SUB-Location','JLR-JOBS']];let n=0;
+  (JL.rows||[]).forEach(r=>{
+    const subs=[...(subsBy.get(String(r.name).toLowerCase())||new Map()).values()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+    const sj=r.subJobs||{};
+    if(!subs.length)out.push([String(++n),jlOne(r.name),'',String(r.jobs||0)]);
+    else{
+      if(r.plainJobs)out.push([String(++n),jlOne(r.name),'',String(r.plainJobs)]);
+      subs.forEach(s=>out.push([String(++n),jlOne(r.name),s,String(sj[s.toLowerCase()]||0)]));
+    }
+  });
+  return out;
+}
+async function jobLocExport(kind){
+  if(!JL.rows)return toast('The list is still loading.','err');
+  try{await recPull('insplocs',true);}catch(e){}
+  const rows=jobLocExportRows(),name='locations-'+today();
+  if(kind==='csv')return dlBlob('\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8',name+'.csv');
+  dlXlsx(buildXlsxBlob(rows),name+'.xlsx');
+}
+// CSV text -> rows of cells: quoted cells (with commas, quotes or line breaks
+// inside), and a comma, semicolon or tab delimiter, whichever the header uses.
+function csvParseText(text){
+  text=String(text||'').replace(/^\uFEFF/,'');
+  const first=text.split(/\r\n|\n|\r/,1)[0]||'';
+  const d=[',',';','\t'].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;continue;}
+    if(ch==='"'){q=true;continue;}
+    if(ch===d){row.push(cell);cell='';continue;}
+    if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell='';continue;}
+    cell+=ch;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+// Rows -> [{location, sub}], columns found by their header (S# / Location /
+// SUB-Location / JLR-JOBS, any spelling of those). A Location written once
+// above its sub locations (merged cells) carries down to the rows under it.
+function jobLocImportMap(rows){
+  if(!rows.length)throw new Error('The file is empty.');
+  const norm=h=>String(h||'').toLowerCase().replace(/[^a-z]/g,'');
+  const head=rows[0].map(norm);
+  let li=-1,si=-1,start=0;
+  if(head.some(h=>h.includes('location'))){
+    start=1;
+    si=head.findIndex(h=>h.startsWith('sub')&&h.includes('location'));
+    li=head.findIndex((h,i)=>i!==si&&h.includes('location'));
+    if(li<0)throw new Error('Could not find a "Location" column in the header.');
+  }else{
+    const w=Math.max(...rows.map(r=>r.length));
+    if(w>=3){li=1;si=2;}else{li=0;si=w>1?1:-1;}
+  }
+  const out=[];let last='';
+  for(let i=start;i<rows.length;i++){
+    const r=rows[i];let loc=jlOne(r[li]);const sub=si>=0?jlOne(r[si]):'';
+    if(!loc&&sub&&last)loc=last;
+    if(loc)last=loc;
+    if(loc||sub)out.push({location:loc,sub});
+  }
+  return out;
+}
+let JL_IMPORT=null;
+function jobLocImportPick(){const f=document.getElementById('jl-file');if(f)f.click();}
+function jobLocImportFile(ev){
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  if(!/\.(csv|txt)$/i.test(f.name))return toast('Choose a .csv file (in Excel: File → Save As → CSV).','err');
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      const rows=jobLocImportMap(csvParseText(rd.result));
+      if(!rows.length)throw new Error('No rows with a Location were found in the file.');
+      const sum=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows,dryRun:true})});
+      JL_IMPORT={file:f.name,rows,sum};
+    }catch(e){JL_IMPORT=null;toast(e.message||'Could not read the file.','err');}
+    jobLocImportDraw();
+  };
+  rd.onerror=()=>toast('Could not read the file.','err');
+  rd.readAsText(f);
+}
+function jobLocImportDraw(){
+  const el=document.getElementById('jl-import');if(!el)return;
+  if(!JL_IMPORT){el.innerHTML='';el.style.display='none';return;}
+  const s=JL_IMPORT.sum,nothing=!s.newLocations&&!s.newSubLocations;
+  const list=(arr,f)=>arr.length?'<ul style="margin:4px 0 0 18px;padding:0">'+arr.map(x=>'<li>'+esc(f(x))+'</li>').join('')+'</ul>':'<div class="hint">—</div>';
+  el.style.display='';
+  el.innerHTML='<div style="border:1px solid #F2A7B2;background:#FFF7F8;border-radius:10px;padding:12px 14px;margin-bottom:12px">'+
+    '<div style="font-weight:700;margin-bottom:4px">Import preview — '+esc(JL_IMPORT.file)+'</div>'+
+    '<div style="font-size:13px">'+fmtInt(s.rows)+' row(s) read · <b>'+fmtInt(s.newLocations)+'</b> new location(s) · <b>'+fmtInt(s.newSubLocations)+'</b> new sub location(s)'+
+      ' <span class="hint">— names already in the list are skipped</span></div>'+
+    (s.problemCount?'<div style="color:#B42318;font-size:12.5px;margin-top:6px"><b>'+fmtInt(s.problemCount)+' row(s) skipped:</b> '+s.problems.slice(0,6).map(p=>'row '+p.row+' — '+esc(p.error)).join('; ')+(s.problemCount>6?' …':'')+'</div>':'')+
+    (nothing?'':'<div style="display:flex;gap:24px;flex-wrap:wrap;font-size:12.5px;margin-top:8px">'+
+      '<div style="min-width:220px"><b>New locations</b>'+(s.newLocations>s.sampleLocations.length?' <span class="hint">(first '+s.sampleLocations.length+')</span>':'')+list(s.sampleLocations,x=>x)+'</div>'+
+      '<div style="min-width:220px"><b>New sub locations</b>'+(s.newSubLocations>s.sampleSubLocations.length?' <span class="hint">(first '+s.sampleSubLocations.length+')</span>':'')+list(s.sampleSubLocations,x=>x.loc+' | '+x.subloc)+'</div></div>')+
+    '<div style="display:flex;gap:8px;margin-top:10px">'+
+      '<button class="btn small" id="jl-import-go" onclick="jobLocImportRun()"'+(nothing?' disabled':'')+'>'+(nothing?'Nothing new to import':'Import '+fmtInt(s.newLocations+s.newSubLocations)+' name(s)')+'</button>'+
+      '<button class="btn ghost small" onclick="JL_IMPORT=null;jobLocImportDraw()">Cancel</button></div></div>';
+}
+async function jobLocImportRun(){
+  if(!JL_IMPORT||JL.busy)return;JL.busy=true;
+  const btn=document.getElementById('jl-import-go');if(btn){btn.disabled=true;btn.textContent='Importing…';}
+  try{
+    const r=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows:JL_IMPORT.rows})});
+    JL_IMPORT=null;
+    toast('Imported '+fmtInt(r.newLocations)+' location(s) and '+fmtInt(r.newSubLocations)+' sub location(s).');
+    JL.busy=false;
+    await recPull('insplocs',true).catch(()=>{});
+    await jobLocLoad();
+    if(route==='m_insplocs')render();
+  }catch(e){toast(e.message||'Import failed.','err');jobLocImportDraw();}
+  finally{JL.busy=false;}
+}
 let JL={rows:null,q:'',page:0,edit:null,busy:false,err:''};
 const JL_PER=50;
 function jobLocMount(){
   const c=document.getElementById('content');if(!c)return;
   const box=document.createElement('div');box.id='jl-master';
   box.innerHTML='<div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?JL.rows.length:'…')+'</span>'+
-    '<span class="hint" style="font-weight:400"> — one list for JLR job entries, Stock Transactions (From / To) and Work Orders</span></div>'+
+    '<span class="hint" style="font-weight:400"> — one list for JLR job entries, Stock Transactions (From / To) and Work Orders</span>'+
+    '<span class="sp"></span><button class="btn ghost small" title="Download CSV (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'csv\')">↓ CSV</button> '+
+    '<button class="btn ghost small" title="Download Excel (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'xlsx\')">↓ Excel</button> '+
+    '<button class="btn small" title="Columns: S#, Location, SUB-Location, JLR-JOBS" onclick="jobLocImportPick()">↑ Import CSV</button>'+
+    '<input type="file" id="jl-file" accept=".csv,text/csv,.txt" style="display:none" onchange="jobLocImportFile(event)"></div>'+
     '<div class="card-b">'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
         '<input id="jl-new" placeholder="New location, e.g. Mazari-19" maxlength="255" style="flex:1;min-width:240px" onkeydown="if(event.key===\'Enter\')jobLocAdd()">'+
         '<button class="btn" id="jl-add-btn" onclick="jobLocAdd()">+ Add location</button>'+
         '<input id="jl-q" placeholder="Search locations…" style="width:260px" value="'+esc(JL.q)+'" oninput="JL.q=this.value;JL.page=0;JL.edit=null;jobLocDrawBody()">'+
       '</div>'+
+      '<div id="jl-import" style="display:none"></div>'+
       '<div id="jl-body"></div>'+
     '</div></div>'+
     '<div style="margin:18px 0 8px;font-weight:700;font-size:14px">Sub Locations <span class="hint" style="font-weight:400">— a site under a location, picked on Work Orders</span></div>';
   c.insertBefore(box,c.firstChild);
   JL.edit=null;
+  jobLocImportDraw();
   jobLocDrawBody();
   jobLocLoad(); // shown from memory at once, then refreshed (another administrator may have changed it)
 }
@@ -1477,12 +1606,14 @@ async function jobLocSave(id){
 }
 async function jobLocDel(id){
   const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
-  if(!confirm('Delete “'+cur.name+'” from the locations list?'+(cur.jobs?'\n\n'+fmtInt(cur.jobs)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  const nSub=coll('insplocs').filter(r=>jlOne(r.loc).toLowerCase()===String(cur.name).toLowerCase()).length;
+  if(!confirm('Delete “'+cur.name+'” from the locations list?'+(nSub?'\n\nIts '+nSub+' sub location(s) are removed with it.':'')+(cur.jobs?'\n\n'+fmtInt(cur.jobs)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
   if(JL.busy)return;JL.busy=true;
   try{
     await api('/api/job-locations/'+id,{method:'DELETE'});
-    JL.rows=JL.rows.filter(r=>r.id!==id);jobLocCache();
+    JL.rows=JL.rows.filter(x=>x.id!==id);jobLocCache();
     toast('“'+cur.name+'” deleted.');
+    if(nSub)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();}).catch(()=>{});
   }catch(e){toast(e.message||'Could not delete the location.','err');}
   finally{JL.busy=false;jobLocDrawBody();}
 }
