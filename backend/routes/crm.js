@@ -1097,6 +1097,47 @@ router.post('/quotations/:id/revise', async (req, res) => {
     res.status(500).json({ error: e.message || 'Server error.' });
   } finally { conn.release(); }
 });
+// Undo the last Revise: the quotation goes back to the latest frozen Rev exactly as it was (header,
+// lines, status) and that frozen copy leaves the history. Whatever was changed in the newer Rev is
+// discarded. Not on a Won quotation (Won is locked).
+router.post('/quotations/:id/undo-revise', async (req, res) => {
+  if (req.erpUser.role === 'Viewer') return res.status(403).json({ error: 'Viewer accounts are read-only.' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [lock] = await conn.query('SELECT id, revision, status FROM erp_crm_quotations WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [req.params.id]);
+    if (!lock.length) { await conn.rollback(); return res.status(404).json({ error: 'Quotation not found.' }); }
+    if (lock[0].status === 'Won') { await conn.rollback(); return res.status(409).json({ error: 'A Won quotation is locked - set it back from Won first.' }); }
+    const [snaps] = await conn.query('SELECT id, revision, snapshot FROM erp_crm_quotation_revisions WHERE quotation_id = ? ORDER BY revision DESC LIMIT 1 FOR UPDATE', [req.params.id]);
+    if (!snaps.length) { await conn.rollback(); return res.status(409).json({ error: 'There is no earlier revision to go back to.' }); }
+    const v = JSON.parse(snaps[0].snapshot);
+    await conn.query(
+      `UPDATE erp_crm_quotations SET revision = ?, quotation_date = ?, service_type = ?, client_reference_no = ?, attention_name = ?,
+         subject = ?, currency = ?, srb_percent = ?, tax_key = ?, payment_terms = ?, status = ?, customer_id = COALESCE(?, customer_id)
+       WHERE id = ?`,
+      [snaps[0].revision, v.quotationDate || null, v.serviceType || null, v.clientReferenceNo || null, v.attentionName || null,
+       v.subject || null, v.currency || 'PKR', v.srbPercent == null ? 15 : v.srbPercent, v.taxKey || 'SRB', v.paymentTerms || null,
+       v.status || 'Draft', v.customerId || null, req.params.id]);
+    await conn.query('DELETE FROM erp_crm_quotation_items WHERE quotation_id = ?', [req.params.id]);
+    const items = Array.isArray(v.items) ? v.items : [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i] || {};
+      await conn.query(
+        `INSERT INTO erp_crm_quotation_items (quotation_id, sort_order, equipment_id, standard_id, item_description_id, size, unit, qty, rate, spec, scope)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+        [req.params.id, i, it.equipmentId || null, it.standardId || null, it.itemDescriptionId || null, it.size || null, it.unit || null,
+         it.qty == null ? null : it.qty, it.rate == null ? null : it.rate, it.spec || null, normScope(it.scope)]);
+    }
+    await conn.query('DELETE FROM erp_crm_quotation_revisions WHERE id = ?', [snaps[0].id]);
+    await conn.commit();
+    await audit(req.erpUser.employeeId, 'crm-quotation-revise-undone', `${req.params.id} rev ${lock[0].revision} -> ${snaps[0].revision}`);
+    res.json({ ok: true, revision: snaps[0].revision, status: v.status || 'Draft' });
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already gone */ }
+    console.error('[crm] undo revise failed:', e);
+    res.status(500).json({ error: e.message || 'Server error.' });
+  } finally { conn.release(); }
+});
 // The frozen earlier versions, newest first (the current one is the quotation itself).
 router.get('/quotations/:id/revisions', async (req, res) => {
   try {

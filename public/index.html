@@ -7884,16 +7884,29 @@ async function crmQtnRevise(id){
     crmOpenQuotationEditPage(id);
   }catch(e){toast(e.message,'err');}
 }
+async function crmQtnUndoRevise(id,rev){
+  const q=(CRM_QT_VIEW_Q&&CRM_QT_VIEW_Q.id===id)?CRM_QT_VIEW_Q:CRM_QUOTATIONS.find(x=>x.id===id);
+  if(!q)return;
+  if(!confirm('Undo the Revise of '+(q.quotationNo||'this quotation')+'?\n\n• It goes back to Rev '+rev+' exactly as it was (lines, totals, status).\n• Anything changed in Rev '+(+q.revision||0)+' is discarded.'))return;
+  try{
+    const r=await api('/api/crm/quotations/'+id+'/undo-revise',{method:'POST',body:'{}'});
+    Object.keys(CRM_QT_REV_SNAP).forEach(k=>{if(k.indexOf(id+':')===0)delete CRM_QT_REV_SNAP[k];});
+    const row=CRM_QUOTATIONS.find(x=>x.id===id);if(row){row.revision=r.revision;row.status=r.status;}
+    toast((q.quotationNo||'Quotation')+' is back to Rev '+r.revision+'.','ok');
+    if(route==='crm_quotation_view')renderCrmQuotationView();
+  }catch(e){toast(e.message,'err');}
+}
 async function crmQtLoadRevisions(q){
   const el=document.getElementById('crmqt-revs');if(!el)return;
   let list=[];
   try{list=await api('/api/crm/quotations/'+q.id+'/revisions');}catch(e){el.innerHTML='<div class="empty">Could not load the revisions: '+esc(e.message)+'</div>';return;}
   const cur='<tr class="qt-rev-cur"><td>'+crmQtRevBadge(q.revision)+' <span class="hint">current</span></td><td>'+esc(q.quotationDate||'')+'</td><td class="num">'+crmMoney(q.grandTotal)+' '+esc(q.currency||'')+'</td><td><span class="pill '+CRM_QT_STATUS_PILL(q.status)+'">'+esc(q.status||'')+'</span></td><td><span class="hint">—</span></td><td class="no-print"><span class="hint">Shown above</span></td></tr>';
-  const old=list.map(v=>'<tr><td>'+crmQtRevBadge(v.revision)+'</td><td>'+esc(v.quotationDate||'')+'</td><td class="num">'+crmMoney(v.grandTotal)+' '+esc(v.currency||'')+'</td><td><span class="pill '+CRM_QT_STATUS_PILL(v.status)+'">'+esc(v.status||'')+'</span></td>'+
+  const old=list.map((v,i)=>'<tr><td>'+crmQtRevBadge(v.revision)+'</td><td>'+esc(v.quotationDate||'')+'</td><td class="num">'+crmMoney(v.grandTotal)+' '+esc(v.currency||'')+'</td><td><span class="pill '+CRM_QT_STATUS_PILL(v.status)+'">'+esc(v.status||'')+'</span></td>'+
     '<td>'+esc(v.revisedByName||'—')+'<div class="hint">'+esc(crmQtWhen(v.revisedAt))+'</div></td>'+
     '<td class="no-print" style="white-space:nowrap"><button class="btn ghost small" title="View" onclick="crmQtRevView('+q.id+','+v.revision+')">👁 View</button> '+
     '<button class="btn ghost small" onclick="crmQtRevPdf('+q.id+','+v.revision+')">⬇ PDF</button> '+
-    '<button class="btn ghost small" onclick="crmQtRevXlsx('+q.id+','+v.revision+')">⬇ Excel</button></td></tr>').join('');
+    '<button class="btn ghost small" onclick="crmQtRevXlsx('+q.id+','+v.revision+')">⬇ Excel</button>'+
+    (i===0&&q.status!=='Won'?' <button class="btn ghost small" style="color:#B54708;border-color:#FEDF89" title="Revised by mistake? Go back to Rev '+v.revision+' exactly as it was" onclick="crmQtnUndoRevise('+q.id+','+v.revision+')">↶ Undo Revise</button>':'')+'</td></tr>').join('');
   el.innerHTML='<table><thead><tr><th>Revision</th><th>Quotation date</th><th class="num">Grand total</th><th>Status at the time</th><th>Revised by</th><th class="no-print"></th></tr></thead><tbody>'+cur+old+'</tbody></table>'+
     (list.length?'':'<div class="hint" style="padding:10px 4px 2px">No earlier revisions yet.'+(q.status==='Won'?'':' Use <b>↻ Revise</b> to keep this version and start Rev '+((+q.revision||0)+1)+'.')+'</div>');
 }
@@ -7955,6 +7968,7 @@ function crmOpenQuotationView(id){
   CRM_QT_VIEW_ID=id;route='crm_quotation_view';lsSet('ui_route',route);nav();render();window.scrollTo(0,0);
 }
 async function renderCrmQuotationView(){
+  closeModal('qtrevmodal');
   const c=document.getElementById('content');
   c.innerHTML='<div class="card"><div class="card-b"><div class="empty">Loading…</div></div></div>';
   try{
