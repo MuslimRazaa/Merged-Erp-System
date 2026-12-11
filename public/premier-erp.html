@@ -8139,11 +8139,29 @@ const QP_MONTHS=['January','February','March','April','May','June','July','Augus
 // Same word-wrap as crmPdfWrap, but measured with the real Helvetica glyph
 // widths (doc.twx), so a bold capitalised header can't overflow its column.
 function crmPdfWrapX(doc,str,maxW,size,bold){
-  const out=[];
+  const out=[],fits=s=>doc.twx(s,size,bold)<=maxW;
+  // a single word wider than the column (e.g. "Handling/Hoisting") is broken
+  // after a / or -, or failing that between letters, so it never spills over
+  const breakWord=w=>{
+    const res=[];let cur='';
+    (w.match(/[^\/\-]+[\/\-]?|[\/\-]/g)||[w]).forEach(p=>{
+      if(fits(cur+p)){cur+=p;return;}
+      if(cur)res.push(cur);cur='';
+      if(fits(p)){cur=p;return;}
+      for(const ch of p){if(cur&&!fits(cur+ch)){res.push(cur);cur=ch;}else cur+=ch;}
+    });
+    if(cur)res.push(cur);
+    return res;
+  };
   String(str==null?'':str).split('\n').forEach(raw=>{
     if(raw===''){out.push('');return;}
     const words=raw.split(/\s+/);let line='';
     words.forEach(w=>{
+      if(w&&!fits(w)){
+        if(line)out.push(line);
+        const ch=breakWord(w);line=ch.pop()||'';
+        out.push(...ch);return;
+      }
       const test=line?line+' '+w:w;
       if(doc.twx(test,size,bold)>maxW&&line){out.push(line);line=w;}
       else line=test;
@@ -8324,8 +8342,8 @@ function qpPriceSchedule(doc,q){
   doc.text(QP.L,H-155,'Quotation '+(q.quotationNo||'')+'  |  All amounts in '+qpCurName(cur)+(cur?' ('+cur+')':''),9,false,QP.grey);
   doc.y=H-171;
   const cols=[
-    {label:'#',w:18},{label:'Description',w:90,bold:true},{label:'Equipment Type',w:58},{label:'Category',w:52},
-    {label:'Size',w:44},{label:'Unit',w:34},{label:'Scope',w:38},{label:'Qty',w:24,align:'right'},
+    {label:'#',w:18},{label:'Description',w:90,bold:true},{label:'Equipment Type',w:64},{label:'Category',w:56},
+    {label:'Size',w:40},{label:'Unit',w:30},{label:'Scope',w:36},{label:'Qty',w:24,align:'right'},
     {label:'Rate',w:58,align:'right',fit:true},
   ];
   cols.push({label:'Total',w:(QP.R-QP.L)-cols.reduce((a,c)=>a+c.w,0),align:'right',fit:true,bold:true});
