@@ -119,10 +119,26 @@ function workdayOffsetMin(shiftStart, shiftEnd) {
   if (!dur) dur = 540;
   return s - Math.min(WORKDAY_LEAD_MAX_MIN, Math.floor((1440 - dur) / 2));
 }
+// A CHECK-IN punch (device mode 0) is an arrival, so it belongs to whichever shift it is nearer:
+// its day starts half the off-duty gap before shift start, without the 4-hour cap above. Someone
+// on 14:00-22:30 who arrives at 09:01 is early for today's shift - with the capped 10:00 start that
+// arrival fell into YESTERDAY's day, after yesterday's check-out, and yesterday showed in 09:01 /
+// out 18:04 = -14.9 h and "Late". Check-outs keep the capped start, so a late sitting past
+// midnight still closes the right day.
+function workdayInOffsetMin(shiftStart, shiftEnd) {
+  const s = hhmmToMin(shiftStart || '09:00');
+  let dur = shiftEnd ? (hhmmToMin(shiftEnd) - s + 1440) % 1440 : 540;
+  if (!dur) dur = 540;
+  return s - Math.floor((1440 - dur) / 2);
+}
 function workdayOf(punchTime, offsetMin) {
   const d = new Date(punchTime);
   d.setMinutes(d.getMinutes() - offsetMin);
   return ymd(d);
+}
+// The work day of one punch: check-ins by the arrival rule, everything else by the normal one.
+function punchWorkday(punchTime, mode, shiftStart, shiftEnd) {
+  return workdayOf(punchTime, Number(mode) === 0 && mode !== null ? workdayInOffsetMin(shiftStart, shiftEnd) : workdayOffsetMin(shiftStart, shiftEnd));
 }
 
 function saturdaysInMonth(year, month /* 1-12 */) {
@@ -162,7 +178,7 @@ router.get('/logs', requireHr, async (req, res) => {
     // workDate: the day this punch counts on (its shift's day — see workdayOf); unlinked device IDs
     // have no shift, so they keep their local calendar date.
     const day = r.work_date ? ymd(parseYMD(r.work_date))
-      : r.employee_id ? workdayOf(r.punch_time, workdayOffsetMin(r.shift_start || '09:00', r.shift_end))
+      : r.employee_id ? punchWorkday(r.punch_time, r.in_out_mode, r.shift_start || '09:00', r.shift_end)
       : ymd(new Date(r.punch_time));
     const key = r.device_user_id + '|' + day;
     seq[key] = (seq[key] || 0) + 1;
@@ -293,14 +309,14 @@ async function computeAttendanceRows(from, to, filter = {}) {
      ymd(new Date(monthEnd.getFullYear(), monthEnd.getMonth(), monthEnd.getDate() + 1)),
      ...(filter.employeeIds && filter.employeeIds.length ? filter.employeeIds : [])]
   );
-  const offsetByEmp = new Map(employees.map((e) => [e.id, workdayOffsetMin(e.shift_start, e.shift_end)]));
+  const shiftByEmp = new Map(employees.map((e) => [e.id, e]));
   const punchesByEmpDay = new Map(); // "empId|work day" -> [{time, mode, source, location}]
   for (const r of punchRows) {
-    const off = offsetByEmp.get(r.employee_id);
-    if (off === undefined) continue; // not one of the employees asked for
+    const emp = shiftByEmp.get(r.employee_id);
+    if (!emp) continue; // not one of the employees asked for
     // A Remote Work Attendance entry names its own day (erp_late_sittings.work_date) — that wins;
     // a device punch goes to the work day of the shift it fell in.
-    const day = r.work_date ? ymd(parseYMD(r.work_date)) : workdayOf(r.punch_time, off);
+    const day = r.work_date ? ymd(parseYMD(r.work_date)) : punchWorkday(r.punch_time, r.in_out_mode, emp.shift_start, emp.shift_end);
     const key = r.employee_id + '|' + day;
     if (!punchesByEmpDay.has(key)) punchesByEmpDay.set(key, []);
     punchesByEmpDay.get(key).push({ time: r.punch_time, mode: r.in_out_mode, source: r.source, location: r.device_location, workMode: r.work_mode || null });
@@ -734,3 +750,4 @@ module.exports.computeAttendanceRows = computeAttendanceRows;
 module.exports.computeFieldBreaks = computeFieldBreaks;
 module.exports.workdayOffsetMin = workdayOffsetMin;
 module.exports.workdayOf = workdayOf;
+module.exports.punchWorkday = punchWorkday;
