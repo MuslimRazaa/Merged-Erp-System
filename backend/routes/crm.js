@@ -1064,6 +1064,61 @@ router.put('/quotations/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
+/* ---- Quotation revisions ----
+   POST /quotations/:id/revise freezes the quotation as it stands (its shape
+   as GET /quotations/:id returns it, terms included) under its current Rev,
+   then moves it to Rev + 1 and back to Draft for the changes. The number
+   (QTN-.../012) stays the same. A Won quotation is locked. */
+router.post('/quotations/:id/revise', async (req, res) => {
+  if (req.erpUser.role === 'Viewer') return res.status(403).json({ error: 'Viewer accounts are read-only.' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [lock] = await conn.query('SELECT id, revision, status FROM erp_crm_quotations WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [req.params.id]);
+    if (!lock.length) { await conn.rollback(); return res.status(404).json({ error: 'Quotation not found.' }); }
+    if (lock[0].status === 'Won') { await conn.rollback(); return res.status(409).json({ error: 'A Won quotation is locked and cannot be revised.' }); }
+    const [rows] = await conn.query(`${QTN_SELECT} WHERE q.id = ?`, [req.params.id]);
+    const cfg = await getCrmConfig();
+    const snap = { ...shapeQuotation(rows[0], await fetchQuotationItems(req.params.id)), termsHtml: cfg.quotationTermsHtml };
+    snap.revisedByName = req.erpUser.name || null;
+    await conn.query(
+      `INSERT INTO erp_crm_quotation_revisions (quotation_id, revision, quotation_date, status, currency, grand_total, snapshot, revised_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [snap.id, snap.revision, snap.quotationDate || null, snap.status, snap.currency, snap.grandTotal, JSON.stringify(snap), req.erpUser.id || null]);
+    const next = Number(lock[0].revision) + 1;
+    await conn.query("UPDATE erp_crm_quotations SET revision = ?, status = 'Draft' WHERE id = ?", [next, req.params.id]);
+    await conn.commit();
+    await audit(req.erpUser.employeeId, 'crm-quotation-revised', `${req.params.id} rev ${snap.revision} -> ${next}`);
+    res.json({ ok: true, revision: next, previous: snap.revision });
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already gone */ }
+    if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'That revision was already saved - reload and try again.' });
+    console.error('[crm] revise failed:', e);
+    res.status(500).json({ error: e.message || 'Server error.' });
+  } finally { conn.release(); }
+});
+// The frozen earlier versions, newest first (the current one is the quotation itself).
+router.get('/quotations/:id/revisions', async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT v.id, v.revision, v.quotation_date, v.status, v.currency, v.grand_total, v.revised_at, e.full_name AS revised_by_name
+       FROM erp_crm_quotation_revisions v LEFT JOIN employees e ON e.id = v.revised_by
+       WHERE v.quotation_id = ? ORDER BY v.revision DESC`, [req.params.id]);
+    res.json(rows.map((v) => ({
+      id: v.id, revision: v.revision, quotationDate: dstr(v.quotation_date), status: v.status, currency: v.currency,
+      grandTotal: v.grand_total == null ? null : Number(v.grand_total), revisedAt: v.revised_at, revisedByName: v.revised_by_name,
+    })));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// One earlier version, exactly as it was frozen (same shape as GET /quotations/:id).
+router.get('/quotations/:id/revisions/:rev', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT snapshot FROM erp_crm_quotation_revisions WHERE quotation_id = ? AND revision = ?', [req.params.id, req.params.rev]);
+    if (!rows.length) return res.status(404).json({ error: 'Revision not found.' });
+    res.json(JSON.parse(rows[0].snapshot));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Deleting an RFQ's whole unit (RFQ + any quotations still linked to it
 // from before the split) — used only by DELETE /rfqs/:id below.
 async function softDeleteRfqUnit(rfqId, employeeId) {

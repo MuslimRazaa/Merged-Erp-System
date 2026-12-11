@@ -602,6 +602,27 @@ async function migrate() {
     SET q.customer_id = r.customer_id WHERE q.customer_id IS NULL
   `);
 
+  // Quotation revisions: "Revise" freezes the quotation as it stands (header,
+  // priced lines, totals, terms) here under its current Rev number, then the
+  // quotation moves on to Rev + 1 - same quotation_no, one row in the list,
+  // every earlier version still viewable / printable exactly as it was sent.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS erp_crm_quotation_revisions (
+      id              INT AUTO_INCREMENT PRIMARY KEY,
+      quotation_id    INT NOT NULL,
+      revision        INT NOT NULL,
+      quotation_date  DATE NULL,
+      status          VARCHAR(20) NULL,
+      currency        VARCHAR(10) NULL,
+      grand_total     DECIMAL(16,2) NULL,
+      snapshot        LONGTEXT NOT NULL,
+      revised_by      INT NULL,
+      revised_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_qtnrev (quotation_id, revision),
+      CONSTRAINT fk_qtnrev_qtn FOREIGN KEY (quotation_id) REFERENCES erp_crm_quotations(id) ON DELETE CASCADE
+    )
+  `);
+
   // One-row CRM config: the running Client Reference No. counter (auto
   // numbering like FOT-100926-1190 -> 1191 -> ...) and the single shared
   // Quotation terms block (rich HTML, edited once, used on every
@@ -1035,7 +1056,7 @@ async function migrate() {
 
   await require('./docNumbers').backfillAll();
 
-  console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');
+  console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_quotation_revisions, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');
 }
 
 module.exports = migrate;
