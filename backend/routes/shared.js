@@ -52,14 +52,44 @@ const PROFILE_COLUMNS = [
   'salary', 'gross_salary', 'per_day_rate', 'utility_allowance', 'hra', 'field_allowance', 'currency',
   'other_allowances', 'other_deductions', 'late_deduction_waived', 'absent_wfh_from', 'absent_wfh_to',
   'driving_license', 'driving_license_expiry', 'field_employee',
+  // the employee's digital business card and email signature, as HR set
+  // them up on the form's "Card & Mail Signature" tab (one JSON object)
+  'business_card',
 ];
 // These two PROFILE_COLUMNS hold a JSON array, not a plain scalar — written
 // as a JSON string (mysql2 would otherwise mis-serialize a JS array/object
 // passed straight as a `?` placeholder) and read back already parsed by
 // mysql2's own JSON-column handling.
 const PROFILE_JSON_COLUMNS = new Set(['other_allowances', 'other_deductions']);
+// ...and this one a JSON object, not an array.
+const PROFILE_OBJ_COLUMNS = new Set(['business_card']);
+const objOf = (v) => {
+  if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+  if (typeof v === 'string') { try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+  return null;
+};
 // request-body camelCase -> DB snake_case, for the profile columns above.
 const PROFILE_FIELD_MAP = Object.fromEntries(PROFILE_COLUMNS.map((c) => [c.replace(/_([a-z])/g, (m, l) => l.toUpperCase()), c]));
+
+// The signed-in person's own business card - what the "My Card & Signature"
+// page shows. Anyone signed in may read their OWN card and nothing else:
+// name, title, work email, phone and office, plus the card HR set up. No
+// salary, bank or NIC, which the HR-only GET /employees carries.
+router.get('/me/card', async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT e.full_name, e.email, e.location, p.first_name, p.last_name, p.designation,
+            p.phone_code, p.phone_number, p.business_card
+       FROM employees e LEFT JOIN erp_employee_profile p ON p.employee_id = e.id
+      WHERE e.id = ? LIMIT 1`, [req.erpUser.id]);
+  const r = rows[0];
+  if (!r) return res.status(404).json({ error: 'No employee record for this sign-in.' });
+  res.json({
+    name: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.full_name || '',
+    designation: r.designation || '', email: r.email || '', location: r.location || '',
+    phone: [r.phone_code, r.phone_number].filter(Boolean).join(' ').trim(),
+    card: objOf(r.business_card),
+  });
+});
 
 // Minimal employee directory — no salary/profile/PII, just enough to
 // populate a "pick a person" dropdown (NCR Owner, DCR Requested By, leave
@@ -97,7 +127,8 @@ router.get('/employees', requireGroup('Human Resources'), async (req, res) => {
       const key = col.replace(/_([a-z])/g, (m, l) => l.toUpperCase());
       // Dates go out as plain YYYY-MM-DD: a Date sent as JSON lands on the previous day on a
       // server ahead of UTC, and the form would then save that earlier day back.
-      profile[key] = PROFILE_JSON_COLUMNS.has(col) ? (r[col] || []) : r[col] instanceof Date ? toYmd(r[col]) : (r[col] ?? null);
+      profile[key] = PROFILE_JSON_COLUMNS.has(col) ? (r[col] || []) : PROFILE_OBJ_COLUMNS.has(col) ? objOf(r[col])
+        : r[col] instanceof Date ? toYmd(r[col]) : (r[col] ?? null);
     }
     profile.spouseNa = r.spouse_na === 1;
     profile.motherNa = r.mother_na === 1;
@@ -129,6 +160,9 @@ router.put('/employees/:id/profile', requireGroup('Human Resources'), async (req
     if (PROFILE_JSON_COLUMNS.has(col)) {
       const arr = Array.isArray(req.body[bodyKey]) ? req.body[bodyKey] : [];
       values.push(arr.length ? JSON.stringify(arr) : null);
+    } else if (PROFILE_OBJ_COLUMNS.has(col)) {
+      const o = objOf(req.body[bodyKey]);
+      values.push(o ? JSON.stringify(o) : null);
     } else {
       values.push(req.body[bodyKey] === '' ? null : req.body[bodyKey]);
     }

@@ -1838,7 +1838,7 @@ function grpLabel(g){return GROUP_LABEL[g]||g;}
 function roleText(role){return String(role||'').split(',').map(s=>grpLabel(s.trim())).join(', ');}
 const GROUPS=['Home','CRM','Sales & AR','Inventory','Procurement','Fixed Assets','Human Resources','Compliance','Accounting','Inspection'];
 const EXTRA_NAV={
-  'Home':[{id:'dashboard',ic:'⌂',name:'Dashboard'},{id:'leave_requests',ic:'☐',name:'Leave Requests'},{id:'overtime',ic:'⏱',name:'Remote Work Attendance'}],
+  'Home':[{id:'dashboard',ic:'⌂',name:'Dashboard'},{id:'leave_requests',ic:'☐',name:'Leave Requests'},{id:'overtime',ic:'⏱',name:'Remote Work Attendance'},{id:'my_card',ic:'▭',name:'My Card & Signature'}],
   'CRM':[{id:'crm_customers',ic:'◆',name:'Customers'},{id:'crm_services',ic:'⚙',name:'Service Catalogue'},{id:'crm_quotations',ic:'▤',name:'Quotations'}],
   'Inventory':[{id:'inv_stock_report',ic:'📊',name:'Stock Reports'},{id:'inv_stock_txn_report',ic:'🧾',name:'Stock Transaction Report'}],
   // RFQ used to live under CRM > Quotations — now its own Procurement
@@ -2432,7 +2432,7 @@ function navSvg(name){
 }
 // sidebar route / module key -> icon (anything unmapped keeps its old glyph)
 const NAV_ICON={
-  dashboard:'home',leave_requests:'calcheck',overtime:'clock',
+  dashboard:'home',leave_requests:'calcheck',overtime:'clock',my_card:'mail',
   crm_customers:'users',crm_services:'cog',leads:'target',activities:'activity',crm_quotations:'filetext',salesorders:'cart',
   invoices:'receipt',receipts:'download',
   items:'package',stockmoves:'swap',inv_stock_report:'chart',inv_stock_txn_report:'list',
@@ -4864,9 +4864,77 @@ const EMP_PHONE_COUNTRIES=[
  {c:'BH',flag:'🇧🇭',code:'+973',l:'Bahrain'},{c:'KW',flag:'🇰🇼',code:'+965',l:'Kuwait'},
  {c:'OTHER',flag:'🌐',code:'',l:'Other'},
 ];
+/* ---- digital business card & email signature ------------------------
+   The lab's Card Studio (public/card-studio.html, the PTIS Digital Card
+   Studio with an embed mode added) runs in a frame:
+     - on the employee form's "Card & Mail Signature" tab (embed=hr) HR sets
+       the person's card up; every change comes back here as EMP_CARD and is
+       saved with the employee's profile (businessCard);
+     - on "My Card & Signature" (embed=self), open to everybody, the person
+       sees their own card as HR set it up - read from /api/shared/me/card,
+       which returns their own and nobody else's - and copies or downloads
+       the card, the QR, the contact and the email signature.
+   The frame and this page talk by postMessage, same origin only. */
+let EMP_CARD=null,MY_CARD=null;
+function cardFrameHtml(mode){
+  return '<iframe class="cardframe" data-mode="'+mode+'" src="card-studio.html?embed='+mode+'" title="Card Studio" '+
+    'style="width:100%;height:1100px;border:0;display:block;background:transparent"></iframe>';
+}
+/* The person as the employee form has them, for a card not yet set up. */
+function empCardFromForm(){
+  const v=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  const phone=[v('ef-phonecode'),v('ef-phonenumber')].filter(Boolean).join(' ');
+  return {name:[v('ef-first'),v('ef-last')].filter(Boolean).join(' '),role:v('ef-desig'),email:v('ef-email'),
+    location:v('ef-loc'),phones:[{type:'Mobile',number:phone}],nameAr:'',roleAr:'',locationAr:''};
+}
+function cardPayload(mode){
+  if(mode==='hr'){
+    const c=EMP_CARD||{};
+    return {type:'ptis-card',person:c.person||empCardFromForm(),company:c.company,prefs:c.prefs};
+  }
+  if(!MY_CARD)return null;
+  const c=MY_CARD.card||{};
+  return {type:'ptis-card',company:c.company,prefs:c.prefs,person:c.person||{
+    name:MY_CARD.name,role:MY_CARD.designation,email:MY_CARD.email,location:MY_CARD.location,
+    phones:[{type:'Mobile',number:MY_CARD.phone||''}],nameAr:'',roleAr:'',locationAr:''}};
+}
+function cardSend(fr){
+  const p=cardPayload(fr.dataset.mode);
+  if(p&&fr.contentWindow)fr.contentWindow.postMessage(p,location.origin);
+}
+function empCardReset(){
+  EMP_CARD=null;
+  document.querySelectorAll('iframe.cardframe[data-mode="hr"]').forEach(cardSend);
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin)return;
+  const d=e.data||{};
+  if(!/^ptis-card-/.test(d.type||''))return;
+  const fr=[...document.querySelectorAll('iframe.cardframe')].find(f=>f.contentWindow===e.source);
+  if(!fr)return;
+  if(d.type==='ptis-card-height')fr.style.height=Math.max(700,(+d.h||0)+12)+'px';
+  else if(d.type==='ptis-card-ready')cardSend(fr);
+  else if(d.type==='ptis-card-change'&&fr.dataset.mode==='hr')EMP_CARD={person:d.person,company:d.company,prefs:d.prefs};
+});
+async function renderMyCard(){
+  const c=document.getElementById('content');
+  c.innerHTML='<div class="card"><div class="card-h">My Card &amp; Signature<span class="hint" style="font-weight:400"> — '+
+    'your digital business card and email signature: copy them, or download the card, QR code, contact and signature</span></div>'+
+    '<div class="card-b"><div id="mycard-note" class="hint" style="margin-bottom:8px">Loading your details…</div>'+cardFrameHtml('self')+'</div></div>';
+  try{
+    MY_CARD=await api('/api/shared/me/card');
+    const note=document.getElementById('mycard-note');
+    if(note)note.innerHTML=MY_CARD.card?'Set up by HR. To change a detail on it, ask HR — it is kept with your employee record.'
+      :'Made from your employee record. HR can set it up further under Human Resources › Employees › Card &amp; Mail Signature.';
+    document.querySelectorAll('iframe.cardframe[data-mode="self"]').forEach(cardSend);
+  }catch(e){
+    const note=document.getElementById('mycard-note');
+    if(note)note.textContent='Your card could not be loaded — '+(e.message||e)+'.';
+  }
+}
 const EMP_SECTIONS=[
  {k:'basic',l:'Basic Info'},{k:'personal',l:'Personal Details'},{k:'access',l:'Account & Access'},{k:'employment',l:'Shift & Employment'},
- {k:'comp',l:'Compensation'},{k:'address',l:'Address'},{k:'bank',l:'Bank & Personal'},{k:'ref',l:'Reference'},{k:'kin',l:'Next of Kin'},
+ {k:'comp',l:'Compensation'},{k:'address',l:'Address'},{k:'bank',l:'Bank & Personal'},{k:'ref',l:'Reference'},{k:'kin',l:'Next of Kin'},{k:'card',l:'Card & Mail Signature'},
  {k:'docs',l:'Photo & Documents'},
 ];
 let EMP_LIST=[],EMP_EDIT=null,EMP_TAB='basic';
@@ -5171,6 +5239,10 @@ function empSectionHtml(k){
    efField('ef-kinemail','Email','email')+
    '</div>';
   if(k==='docs')return '<div id="emp-docs-box">'+empDocsFormHtml()+'</div>';
+  if(k==='card')return '<div class="hint" style="margin-bottom:8px">The digital business card and email signature this person sees under '+
+   '<b>My Card &amp; Signature</b>. It starts from the details on the other tabs; what is changed here is kept with the employee when the '+
+   'employee is saved. <button class="btn ghost small" style="margin-left:6px" onclick="empCardReset()">Start again from the employee\'s details</button></div>'+
+   cardFrameHtml('hr');
   return '';
 }
 /* ---- Sign / Stamp editor (shared by the Add/Edit Employee form's
@@ -5697,6 +5769,7 @@ function empRecalcAge(){
 }
 function renderEmpFormPage(){
   const p=(EMP_EDIT&&EMP_EDIT.profile)||{};
+  EMP_CARD=p.businessCard&&typeof p.businessCard==='object'?JSON.parse(JSON.stringify(p.businessCard)):null;
   EMP_ALLOW=Array.isArray(p.otherAllowances)?JSON.parse(JSON.stringify(p.otherAllowances)):[];
   EMP_DEDUCT=Array.isArray(p.otherDeductions)?JSON.parse(JSON.stringify(p.otherDeductions)):[];
   const c=document.getElementById('content');
@@ -5875,7 +5948,10 @@ async function empSave(){
       otherAllowances:EMP_ALLOW.filter(a=>a.title||a.amount).map(a=>({title:a.title||'',amount:+a.amount||0,cur:a.cur||'PKR',validTill:a.validTill||null})),
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
-      drivingLicense:v('ef-driving')||null,drivingLicenseExpiry:v('ef-dlexpiry')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked
+      absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null,
+      drivingLicense:v('ef-driving')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked,
+      ...(EMP_CARD?{businessCard:EMP_CARD}:{}),
+      drivingLicenseExpiry:v('ef-dlexpiry')||null
     })});
 
     if(v('ef-shiftstart')){
@@ -10276,7 +10352,24 @@ function plItemPick(i,val){
   if(it&&it.code)PL[i].code=it.code; // Item code column auto-fills from the Service Catalogue's own SER-CAT code
   plRefresh();
 }
+/* A line that carries the Service Catalogue's names but not its ids - the
+   Pakistan Oil Field Limited contract's lines were entered from the
+   client's sheet that way, by someone who cannot read the catalogue - is
+   joined up to the catalogue here, once it has loaded: exactly the same
+   name, ignoring case and spacing, or nothing. What the catalogue does not
+   have stays blank, to be picked by hand. The line's own code (the
+   client's contract line number) is left as it is. */
+function plResolveNames(){
+  if(!CRM_EQUIPMENT.length)return;
+  const key=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  PL.forEach(l=>{
+    if(!l.equipId&&l.eqName){const e=CRM_EQUIPMENT.find(x=>key(x.name)===key(l.eqName));if(e)l.equipId=e.id;}
+    if(l.equipId&&!l.stdId&&l.stdName){const st=CRM_STANDARDS.find(x=>String(x.equipmentId)===String(l.equipId)&&key(x.name)===key(l.stdName));if(st)l.stdId=st.id;}
+    if(l.equipId&&l.stdId&&!l.itemDescId&&l.desc){const it=CRM_ITEMDESCS.find(x=>String(x.standardId)===String(l.stdId)&&key(x.description)===key(l.desc));if(it)l.itemDescId=it.id;}
+  });
+}
 function plGrid(rec){
+  plResolveNames();
   return '<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Contract price list <button class="btn ghost small" style="margin-left:8px" onclick="PL.push({});plRefresh()">+ Add line</button><span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick Equipment → Standard → Item Description from the Service Catalogue — rate stays editable</span></div>'+
   '<div class="tblwrap pl-lines-wrap pogrid"><table style="min-width:1530px;table-layout:fixed"><thead><tr><th style="width:26px">#</th><th style="width:150px">Item code</th><th style="width:190px">Equipment</th><th style="width:190px">Standard</th><th style="width:250px">Item Description</th><th style="width:90px">Unit</th><th style="width:80px" class="num">Qty</th><th style="width:100px" class="num">Rate</th><th style="width:120px" class="num">Total</th><th style="width:130px">Discount / terms</th><th style="width:150px">Remarks</th><th style="width:40px"></th></tr></thead><tbody>'+
   PL.map((l,i)=>{
@@ -10285,7 +10378,10 @@ function plGrid(rec){
      '<td><input value="'+esc(l.code||'')+'" readonly title="Auto-filled from the Service Catalogue when an Item Description is picked" style="background:var(--card2,#f3f4f6);cursor:default" placeholder="—"></td>'+
      '<td>'+selxId('pl-eq-'+i,equipId,plEquipItems(),(v)=>plEquipPick(i,v),'— choose equipment —')+'</td>'+
      '<td>'+(equipId?selxId('pl-std-'+i,stdId,plStdItems(equipId),(v)=>plStdPick(i,v),'— choose standard —'):plLockedCell('Choose Equipment first'))+'</td>'+
-     '<td>'+((equipId&&stdId)?selxId('pl-item-'+i,itemDescId,plItemItems(stdId),(v)=>plItemPick(i,v),'— choose item description —'):plLockedCell(equipId?'Choose Standard first':'Choose Equipment & Standard first'))+'</td>'+
+     /* a description with no catalogue entry behind it is still shown -
+        it is what the rate sheet prints - and can be corrected */
+     '<td>'+((!itemDescId&&l.desc)?'<input value="'+esc(l.desc)+'" title="'+esc(l.desc)+'" oninput="PL['+i+'].desc=this.value">'
+       :(equipId&&stdId)?selxId('pl-item-'+i,itemDescId,plItemItems(stdId),(v)=>plItemPick(i,v),'— choose item description —'):plLockedCell(equipId?'Choose Standard first':'Choose Equipment & Standard first'))+'</td>'+
      '<td><input value="'+esc(l.unit||'')+'" oninput="PL['+i+'].unit=this.value" placeholder="per joint"></td>'+
      '<td><input type="number" step="any" class="num" value="'+esc(l.qty==null?'':l.qty)+'" oninput="PL['+i+'].qty=this.value;plRecalc()" placeholder="—"></td>'+
      '<td><input type="number" step="0.01" class="num" value="'+esc(l.rate||'')+'" oninput="PL['+i+'].rate=this.value;plRecalc()"></td>'+
@@ -20144,7 +20240,7 @@ function renderInspMap(){
    :'<div class="empty">No contracts or work orders yet. Add clients under CRM, then create contracts and work orders in the Inspection section.</div>')+
   '</div></div>';
 }
-const TITLES={dashboard:['Home','Dashboard'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
+const TITLES={dashboard:['Home','Dashboard'],my_card:['Home','My Card & Signature'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
 function render(){
   let crumb,title;
   if(!SESSION){return;}
@@ -20158,7 +20254,7 @@ function render(){
   if(route.startsWith('m_')){const m=MODULES[modKey()];crumb=m.g;title=m.name;renderModule();}
   else{
     const t=TITLES[route]||['Home','Dashboard'];crumb=t[0];title=t[1];
-    ({dashboard:renderDashboard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
+    ({dashboard:renderDashboard,my_card:renderMyCard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
   }
   document.getElementById('crumb').textContent=crumb.toUpperCase();
   document.getElementById('title').textContent=title;
