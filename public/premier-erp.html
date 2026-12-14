@@ -328,6 +328,11 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 .del:hover{background:var(--rose-t)}
 .searchrow{margin-bottom:11px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .searchrow input[type=search]{padding:8px 12px;border:1px solid var(--line);border-radius:9px;min-width:220px;background:#fff}
+/* Inspection > Add Location: the locations list (jobLocMount) */
+#jl-master input{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13.5px;height:40px}
+#jl-master input:focus{border-color:#F2A7B2;box-shadow:0 0 0 4px rgba(215,38,61,.10);outline:none}
+#jl-master #jl-body input{height:34px;padding:6px 10px}
+#jl-master #jl-add-btn{height:40px}
 .hint{font-size:11.5px;color:var(--faint);margin-top:8px}
 .empty{color:var(--faint);padding:14px 0;font-size:13px}
 /* ---------- gl journal lines ---------- */
@@ -340,6 +345,80 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;background:rgba(14,15,20,.55);display:none;align-items:center;justify-content:center;z-index:100}
 .modal.open{display:flex}
+.qt-rev{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#F2F4F7;color:#475467;border:1px solid #E4E7EC;white-space:nowrap}
+.qt-rev.up{background:#EEF4FF;color:#3538CD;border-color:#C7D7FE}
+.qt-rev-cur td{background:#FAFBFF}
+.qt-rev-old{font-size:11.5px;font-weight:600;color:#B54708;background:#FFFAEB;border:1px solid #FEDF89;border-radius:999px;padding:2px 9px}
+/* Compliance > Risk & Opportunity: list cells and the View / Edit modal (riskViewOpen) */
+.rk-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:340px;min-width:180px;line-height:1.4;font-size:12.5px;color:var(--ink)}
+.rk-type{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.rk-type i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.rk-type.risk{background:#FEF2F2;color:#B42318;border-color:#FECACA}.rk-type.risk i{background:#DC2626}
+.rk-type.opp{background:#ECFDF3;color:#1D814C;border-color:#BBF7D0}.rk-type.opp i{background:#16A34A}
+.rk-type.both{background:#F4F0FF;color:#6D4FC4;border-color:#DDD3FF}.rk-type.both i{background:linear-gradient(90deg,#DC2626 50%,#16A34A 50%)}
+.rk-type.none{background:#F4F4F7;color:#98A2B3}.rk-type.none i{background:#CBD0DC}
+#riskmodal .box.rk-box{max-width:880px;width:94%;padding:0;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;max-height:90vh;animation:rkIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes rkIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.rk-head{position:relative;padding:22px 26px 20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,rgba(255,255,255,.18) 0,rgba(255,255,255,0) 55%),linear-gradient(135deg,#D7263D 0%,#A3172C 60%,#7A1022 100%)}
+.rk-head:after{content:"";position:absolute;right:-60px;bottom:-90px;width:240px;height:240px;border-radius:50%;border:34px solid rgba(255,255,255,.07)}
+.rk-eyebrow{font-size:10.5px;letter-spacing:.14em;font-weight:700;opacity:.8;text-transform:uppercase}
+.rk-title{font-family:var(--disp);font-size:24px;font-weight:800;margin:4px 0 10px;display:flex;align-items:center;gap:10px}
+.rk-chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.rk-chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:600;backdrop-filter:blur(4px)}
+.rk-chip b{font-weight:800}
+.rk-x{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer;z-index:2;transition:background .15s,transform .15s}
+.rk-x:hover{background:rgba(255,255,255,.3);transform:rotate(90deg)}
+.rk-body{padding:22px 26px;overflow:auto;background:#FAFAFC;flex:1}
+.rk-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.rk-grid{grid-template-columns:1fr}}
+.rk-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(20,20,28,.03)}
+.rk-card+.rk-card{margin-top:14px}
+.rk-card h4{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint,#98A2B3);font-weight:700;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.rk-card h4:before{content:"";width:4px;height:12px;border-radius:2px;background:var(--brand)}
+.rk-text{font-size:13.5px;line-height:1.6;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.rk-text.empty{color:var(--faint,#98A2B3);font-style:italic}
+.rk-score{display:flex;align-items:center;gap:14px}
+.rk-num{width:64px;height:64px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:var(--disp);font-weight:800;font-size:24px;line-height:1;box-shadow:0 10px 24px -12px currentColor}
+.rk-num small{font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.85;margin-top:3px}
+.rk-lvl{font-weight:800;font-size:15px}
+.rk-sub{font-size:11.5px;color:var(--soft,#667085);margin-top:2px}
+.rk-mx-card{margin-top:16px}
+.rk-mx-hint{margin-left:auto;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink);font-weight:700}
+.rk-mx-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1F2937}
+.rk-mx{width:100%;border-collapse:collapse;table-layout:fixed;min-width:600px;font-family:Arial,Helvetica,sans-serif}
+.rk-mx th,.rk-mx td{border:1px solid #1F2937;text-align:center;vertical-align:middle;color:#111;text-transform:none;letter-spacing:0;white-space:normal}
+.rk-mx-corner{width:118px;background:#FFF2CC;font-size:15px;font-weight:800}
+.rk-mx-lh{background:#FFF2CC;padding:7px 4px 6px;font-size:12.5px;font-weight:800;line-height:1.25}
+.rk-mx-lh b{display:block;font-size:15px}
+.rk-mx-ld{background:#FFF2CC;padding:6px 6px;font-size:10px;font-weight:500;line-height:1.3}
+.rk-mx-sevh{background:#E2EFDA;padding:6px;font-size:12.5px;font-weight:800;line-height:1.3}
+.rk-mx-sv{padding:0 8px;font-size:12.5px;font-weight:800;text-align:left!important;height:42px}
+.rk-mx-sv b{display:inline-block;width:20px}
+.rk-mx td{font-size:15px;font-weight:800;height:42px;transition:opacity .2s,box-shadow .2s}
+.rk-mx td.dim{opacity:.6}
+.rk-mx td.on{box-shadow:inset 0 0 0 3px #111;opacity:1;font-size:18px}
+.rk-mx th.sel{box-shadow:inset 0 -3px 0 #111}
+.rk-mx th.rk-mx-sv.sel{box-shadow:inset 3px 0 0 #111}
+.rk-mx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--soft,#667085);font-weight:600}
+.rk-mx-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(16,24,40,.25);margin-right:5px;vertical-align:-2px}
+.rk-kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.rk-kv:last-child{border-bottom:0}
+.rk-kv>span:first-child{color:var(--faint,#98A2B3)}
+.rk-kv>span:last-child{font-weight:600;text-align:right}
+.rk-std{display:inline-block;background:#FFF1F3;color:#B42318;border:1px solid #FFD5DB;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:600;margin:2px 0 2px 4px}
+.rk-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:9.5px;font-weight:800;margin-right:6px;vertical-align:middle}
+.rk-due{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px}
+.rk-due.over{background:#FEF2F2;color:#B42318}.rk-due.soon{background:#FFFBEB;color:#B45309}
+.rk-foot{display:flex;align-items:center;gap:8px;padding:14px 26px;border-top:1px solid var(--line);background:#fff}
+.rk-foot .sp{flex:1}
+.rk-del{background:none;border:1px solid #FECACA;color:#B42318;border-radius:999px;padding:8px 14px;font-weight:600;font-size:12.5px;cursor:pointer;transition:background .15s}
+.rk-del:hover{background:#FEF2F2}
+#riskmodal .rk-form .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#riskmodal .rk-form .field label{font-size:10.5px;letter-spacing:.08em}
+#riskmodal .rk-form .field input,#riskmodal .rk-form .field textarea,#riskmodal .rk-form .selx-btn{border-radius:10px}
+#riskmodal .rk-form textarea{min-height:76px}
+.rk-live{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:12.5px}
+.rk-err{display:none;margin-top:10px;padding:9px 12px;border-radius:10px;background:#FEF2F2;color:#B42318;font-size:12.5px;font-weight:600}
 .modal .box{background:#fff;border-radius:20px;max-width:520px;width:92%;padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.35);max-height:88vh;overflow:auto}
 /* Wide CRM RFQ/Quotation add-edit modals: taller, roomier, bigger type so
    the multi-column line-item grids stay legible at 90vw. */
@@ -1181,7 +1260,24 @@ const FYAUTOCODE=(k,l,mk,prefix)=>({k,l,t:'computed',auto:1,fn:r=>r[k]||nextFyAu
 // other Stock Transaction ST-2026-27/001 … The server settles the number on
 // save (backend/docNumbers.js); this is the preview while the form is open.
 const PR_TYPE='PR (Purchase Request)';
-function smDocPrefix(type){return type===PR_TYPE?'PR':'ST';}
+// Goods Receipts are Stock Transactions of this type (the old Goods Receipts
+// page moved in here; "Receipt" was renamed to it), and an Issue is a GIN.
+const GRN_TYPE='Goods Receipt (GRN)',GIN_TYPE='Issue (GIN)';
+const SM_TYPES=[GRN_TYPE,GIN_TYPE,'Adjustment +','Adjustment -','Transfer',PR_TYPE];
+// A record saved under an old type name reads as its new one.
+function smType(t){return t==='Receipt'?GRN_TYPE:t==='Issue'?GIN_TYPE:(t||'');}
+// +1 stock in, -1 stock out, 0 no change in the total (a transfer just moves it; a PR moves nothing).
+function smSign(t){t=smType(t);return (t===GRN_TYPE||t==='Adjustment +')?1:((t===GIN_TYPE||t==='Adjustment -')?-1:0);}
+function smDocPrefix(type){type=smType(type);return type===PR_TYPE?'PR':type===GRN_TYPE?'GRN':type===GIN_TYPE?'GIN':'ST';}
+// A Goods Receipt against a PO: its lines are the PO's, with Receive / Rejected Qty.
+function smIsGrnPo(type,po){return smType(type)===GRN_TYPE&&!!po;}
+function smLineAccepted(l){if(!l)return 0;return (l.recvQty!==undefined&&l.recvQty!==null&&l.recvQty!=='')?(+l.recvQty||0)-(+l.rejQty||0):(+l.qty||0);}
+function smEffectText(r){
+  const sign=smSign(r.type);
+  const n=(r.smlines||[]).reduce((s,l)=>s+(+l.qty||0),0);
+  if(!sign)return smType(r.type)==='Transfer'?'0 (transfer)':'—';
+  return (sign>0?'+':'−')+fmt(n).replace(/\.00$/,'');
+}
 // Asset Register / GRN's own code format — PREFIX<full year>/<4-digit
 // seq>, e.g. "FA2026/0001" or "GRN2026/0001" — different from AUTOCODE's
 // "PREFIX-YY/NNN" shape (2-digit year, 3-digit seq), and the year rolls
@@ -1335,7 +1431,266 @@ function apprFromLabel(v){
 }
 // Fixed company location list for Stock Transactions' From/To dropdowns —
 // branch offices + rig/site countries stock actually moves between.
+// Filled from the shared locations list (see jobLocApply below); these are only the fallback before it has loaded.
 const STOCK_LOCATIONS=['Karachi','Islamabad','Dubai','Abu Dhabi','Kuwait','Oman'];
+/* ---------------- Locations: one list ----------------
+   job_log_locations, managed on Inspection → Add Location (administrators)
+   and read by the JLR page's Location, Stock Transactions' From / To and
+   Work Orders' Location. Cached here as coll('job_locations'), which is
+   never synced (the server holds it). STOCK_LOCATIONS above is filled
+   from it in place, so the From / To dropdowns follow the list. */
+function jobLocNames(){return coll('job_locations').map(r=>String((r&&r.name)||'')).filter(Boolean);}
+function jobLocApply(){const n=jobLocNames();if(n.length)STOCK_LOCATIONS.splice(0,STOCK_LOCATIONS.length,...n);}
+let JOBLOC_AT=0,JOBLOC_BUSY=null;
+function jobLocPull(force){
+  if(JOBLOC_BUSY)return JOBLOC_BUSY;
+  if(!force&&JOBLOC_AT&&Date.now()-JOBLOC_AT<60000)return Promise.resolve(false);
+  JOBLOC_BUSY=api('/api/job-locations').then(rows=>{
+    if(Array.isArray(rows)){collSet('job_locations',rows.map(r=>({id:r.id,name:r.name})));jobLocApply();JOBLOC_AT=Date.now();}
+    return true;
+  }).finally(()=>{JOBLOC_BUSY=null;});
+  return JOBLOC_BUSY;
+}
+/* The Add Location screen: the list itself on top (add / rename / delete,
+   with how many JLR jobs use each name), the Sub Locations register below. */
+/* Export / import of the locations list with its Sub Locations, one row per
+   pair: S#, Location, SUB-Location, JLR-JOBS (the same columns both ways; on
+   import S# and JLR-JOBS are ignored). */
+const jlOne=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+function jobLocExportRows(){
+  const subsBy=new Map();
+  coll('insplocs').forEach(r=>{
+    const l=jlOne(r.loc),s=jlOne(r.subloc);if(!l||!s)return;
+    const k=l.toLowerCase();if(!subsBy.has(k))subsBy.set(k,new Map());
+    subsBy.get(k).set(s.toLowerCase(),s);
+  });
+  const out=[['S#','Location','SUB-Location','JLR-JOBS']];let n=0;
+  (JL.rows||[]).forEach(r=>{
+    const subs=[...(subsBy.get(String(r.name).toLowerCase())||new Map()).values()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+    const sj=r.subJobs||{};
+    if(!subs.length)out.push([String(++n),jlOne(r.name),'',String(r.jobs||0)]);
+    else{
+      if(r.plainJobs)out.push([String(++n),jlOne(r.name),'',String(r.plainJobs)]);
+      subs.forEach(s=>out.push([String(++n),jlOne(r.name),s,String(sj[s.toLowerCase()]||0)]));
+    }
+  });
+  return out;
+}
+async function jobLocExport(kind){
+  if(!JL.rows)return toast('The list is still loading.','err');
+  try{await recPull('insplocs',true);}catch(e){}
+  const rows=jobLocExportRows(),name='locations-'+today();
+  if(kind==='csv')return dlBlob('\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8',name+'.csv');
+  dlXlsx(buildXlsxBlob(rows),name+'.xlsx');
+}
+// CSV text -> rows of cells: quoted cells (with commas, quotes or line breaks
+// inside), and a comma, semicolon or tab delimiter, whichever the header uses.
+function csvParseText(text){
+  text=String(text||'').replace(/^\uFEFF/,'');
+  const first=text.split(/\r\n|\n|\r/,1)[0]||'';
+  const d=[',',';','\t'].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;continue;}
+    if(ch==='"'){q=true;continue;}
+    if(ch===d){row.push(cell);cell='';continue;}
+    if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell='';continue;}
+    cell+=ch;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+// Rows -> [{location, sub}], columns found by their header (S# / Location /
+// SUB-Location / JLR-JOBS, any spelling of those). A Location written once
+// above its sub locations (merged cells) carries down to the rows under it.
+function jobLocImportMap(rows){
+  if(!rows.length)throw new Error('The file is empty.');
+  const norm=h=>String(h||'').toLowerCase().replace(/[^a-z]/g,'');
+  const head=rows[0].map(norm);
+  let li=-1,si=-1,start=0;
+  if(head.some(h=>h.includes('location'))){
+    start=1;
+    si=head.findIndex(h=>h.startsWith('sub')&&h.includes('location'));
+    li=head.findIndex((h,i)=>i!==si&&h.includes('location'));
+    if(li<0)throw new Error('Could not find a "Location" column in the header.');
+  }else{
+    const w=Math.max(...rows.map(r=>r.length));
+    if(w>=3){li=1;si=2;}else{li=0;si=w>1?1:-1;}
+  }
+  const out=[];let last='';
+  for(let i=start;i<rows.length;i++){
+    const r=rows[i];let loc=jlOne(r[li]);const sub=si>=0?jlOne(r[si]):'';
+    if(!loc&&sub&&last)loc=last;
+    if(loc)last=loc;
+    if(loc||sub)out.push({location:loc,sub});
+  }
+  return out;
+}
+let JL_IMPORT=null;
+function jobLocImportPick(){const f=document.getElementById('jl-file');if(f)f.click();}
+function jobLocImportFile(ev){
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  if(!/\.(csv|txt)$/i.test(f.name))return toast('Choose a .csv file (in Excel: File → Save As → CSV).','err');
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      const rows=jobLocImportMap(csvParseText(rd.result));
+      if(!rows.length)throw new Error('No rows with a Location were found in the file.');
+      const sum=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows,dryRun:true})});
+      JL_IMPORT={file:f.name,rows,sum};
+    }catch(e){JL_IMPORT=null;toast(e.message||'Could not read the file.','err');}
+    jobLocImportDraw();
+  };
+  rd.onerror=()=>toast('Could not read the file.','err');
+  rd.readAsText(f);
+}
+function jobLocImportDraw(){
+  const el=document.getElementById('jl-import');if(!el)return;
+  if(!JL_IMPORT){el.innerHTML='';el.style.display='none';return;}
+  const s=JL_IMPORT.sum,nothing=!s.newLocations&&!s.newSubLocations;
+  const list=(arr,f)=>arr.length?'<ul style="margin:4px 0 0 18px;padding:0">'+arr.map(x=>'<li>'+esc(f(x))+'</li>').join('')+'</ul>':'<div class="hint">—</div>';
+  el.style.display='';
+  el.innerHTML='<div style="border:1px solid #F2A7B2;background:#FFF7F8;border-radius:10px;padding:12px 14px;margin-bottom:12px">'+
+    '<div style="font-weight:700;margin-bottom:4px">Import preview — '+esc(JL_IMPORT.file)+'</div>'+
+    '<div style="font-size:13px">'+fmtInt(s.rows)+' row(s) read · <b>'+fmtInt(s.newLocations)+'</b> new location(s) · <b>'+fmtInt(s.newSubLocations)+'</b> new sub location(s)'+
+      ' <span class="hint">— names already in the list are skipped</span></div>'+
+    (s.problemCount?'<div style="color:#B42318;font-size:12.5px;margin-top:6px"><b>'+fmtInt(s.problemCount)+' row(s) skipped:</b> '+s.problems.slice(0,6).map(p=>'row '+p.row+' — '+esc(p.error)).join('; ')+(s.problemCount>6?' …':'')+'</div>':'')+
+    (nothing?'':'<div style="display:flex;gap:24px;flex-wrap:wrap;font-size:12.5px;margin-top:8px">'+
+      '<div style="min-width:220px"><b>New locations</b>'+(s.newLocations>s.sampleLocations.length?' <span class="hint">(first '+s.sampleLocations.length+')</span>':'')+list(s.sampleLocations,x=>x)+'</div>'+
+      '<div style="min-width:220px"><b>New sub locations</b>'+(s.newSubLocations>s.sampleSubLocations.length?' <span class="hint">(first '+s.sampleSubLocations.length+')</span>':'')+list(s.sampleSubLocations,x=>x.loc+' | '+x.subloc)+'</div></div>')+
+    '<div style="display:flex;gap:8px;margin-top:10px">'+
+      '<button class="btn small" id="jl-import-go" onclick="jobLocImportRun()"'+(nothing?' disabled':'')+'>'+(nothing?'Nothing new to import':'Import '+fmtInt(s.newLocations+s.newSubLocations)+' name(s)')+'</button>'+
+      '<button class="btn ghost small" onclick="JL_IMPORT=null;jobLocImportDraw()">Cancel</button></div></div>';
+}
+async function jobLocImportRun(){
+  if(!JL_IMPORT||JL.busy)return;JL.busy=true;
+  const btn=document.getElementById('jl-import-go');if(btn){btn.disabled=true;btn.textContent='Importing…';}
+  try{
+    const r=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows:JL_IMPORT.rows})});
+    JL_IMPORT=null;
+    toast('Imported '+fmtInt(r.newLocations)+' location(s) and '+fmtInt(r.newSubLocations)+' sub location(s).');
+    JL.busy=false;
+    await recPull('insplocs',true).catch(()=>{});
+    await jobLocLoad();
+    if(route==='m_insplocs')render();
+  }catch(e){toast(e.message||'Import failed.','err');jobLocImportDraw();}
+  finally{JL.busy=false;}
+}
+let JL={rows:null,q:'',page:0,edit:null,busy:false,err:''};
+const JL_PER=50;
+function jobLocMount(){
+  const c=document.getElementById('content');if(!c)return;
+  const box=document.createElement('div');box.id='jl-master';
+  box.innerHTML='<div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?JL.rows.length:'…')+'</span>'+
+    '<span class="hint" style="font-weight:400"> — one list for JLR job entries, Stock Transactions (From / To) and Work Orders</span>'+
+    '<span class="sp"></span><button class="btn ghost small" title="Download CSV (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'csv\')">↓ CSV</button> '+
+    '<button class="btn ghost small" title="Download Excel (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'xlsx\')">↓ Excel</button> '+
+    '<button class="btn small" title="Columns: S#, Location, SUB-Location, JLR-JOBS" onclick="jobLocImportPick()">↑ Import CSV</button>'+
+    '<input type="file" id="jl-file" accept=".csv,text/csv,.txt" style="display:none" onchange="jobLocImportFile(event)"></div>'+
+    '<div class="card-b">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
+        '<input id="jl-new" placeholder="New location, e.g. Mazari-19" maxlength="255" style="flex:1;min-width:240px" onkeydown="if(event.key===\'Enter\')jobLocAdd()">'+
+        '<button class="btn" id="jl-add-btn" onclick="jobLocAdd()">+ Add location</button>'+
+        '<input id="jl-q" placeholder="Search locations…" style="width:260px" value="'+esc(JL.q)+'" oninput="JL.q=this.value;JL.page=0;JL.edit=null;jobLocDrawBody()">'+
+      '</div>'+
+      '<div id="jl-import" style="display:none"></div>'+
+      '<div id="jl-body"></div>'+
+    '</div></div>'+
+    '<div style="margin:18px 0 8px;font-weight:700;font-size:14px">Sub Locations <span class="hint" style="font-weight:400">— a site under a location, picked on Work Orders</span></div>';
+  c.insertBefore(box,c.firstChild);
+  JL.edit=null;
+  jobLocImportDraw();
+  jobLocDrawBody();
+  jobLocLoad(); // shown from memory at once, then refreshed (another administrator may have changed it)
+}
+async function jobLocLoad(){
+  try{
+    JL.rows=await api('/api/job-locations?counts=1');JL.err='';
+    collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();JOBLOC_AT=Date.now();
+  }catch(e){JL.err=e.message||'Could not load the locations.';}
+  jobLocDrawBody();
+}
+function jobLocSort(){JL.rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));}
+function jobLocCache(){collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();}
+function jobLocDrawBody(){
+  const el=document.getElementById('jl-body');if(!el)return;
+  const cnt=document.getElementById('jl-count');if(cnt)cnt.textContent=JL.rows?fmtInt(JL.rows.length):'…';
+  if(JL.err&&!JL.rows){el.innerHTML='<div class="empty">'+esc(JL.err)+' <button class="btn ghost small" onclick="jobLocLoad()">Try again</button></div>';return;}
+  if(!JL.rows){el.innerHTML='<div class="hint">Loading locations…</div>';return;}
+  const q=JL.q.trim().toLowerCase();
+  const hits=q?JL.rows.filter(r=>String(r.name).toLowerCase().includes(q)):JL.rows;
+  const pages=Math.max(1,Math.ceil(hits.length/JL_PER));
+  if(JL.page>=pages)JL.page=pages-1;if(JL.page<0)JL.page=0;
+  const from=JL.page*JL_PER,show=hits.slice(from,from+JL_PER);
+  const row=(r,i)=>{
+    const editing=JL.edit===r.id;
+    return '<tr><td class="num" style="width:56px;color:var(--faint,#98A2B3)">'+(from+i+1)+'</td>'+
+      '<td>'+(editing
+        ?'<input id="jl-edit-in" value="'+esc(r.name)+'" maxlength="255" style="width:100%" onkeydown="if(event.key===\'Enter\')jobLocSave('+r.id+');if(event.key===\'Escape\')jobLocEdit(null)">'
+        :esc(r.name))+'</td>'+
+      '<td class="num" style="width:110px">'+(r.jobs?fmtInt(r.jobs):'<span style="color:var(--faint,#98A2B3)">0</span>')+'</td>'+
+      '<td style="width:170px;white-space:nowrap;text-align:right">'+(editing
+        ?'<button class="btn small" onclick="jobLocSave('+r.id+')"'+(JL.busy?' disabled':'')+'>Save</button> <button class="btn ghost small" onclick="jobLocEdit(null)">Cancel</button>'
+        :'<button class="btn ghost small" title="Rename" onclick="jobLocEdit('+r.id+')">✎ Rename</button> <button class="btn ghost small" title="Delete" style="color:#DC2626" onclick="jobLocDel('+r.id+')">🗑</button>')+'</td></tr>';
+  };
+  el.innerHTML='<div class="tblwrap"><table><thead><tr><th class="num">#</th><th>Location</th><th class="num">JLR jobs</th><th></th></tr></thead><tbody>'+
+    (show.length?show.map(row).join(''):'<tr><td colspan="4"><div class="empty">'+(q?'No location matches “'+esc(JL.q)+'”.':'No locations yet — add the first one above.')+'</div></td></tr>')+
+    '</tbody></table></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px" class="hint">'+
+      '<span>'+(hits.length?('Showing '+fmtInt(from+1)+'–'+fmtInt(from+show.length)+' of '+fmtInt(hits.length)+(q?' matching':'')):'')+'</span><span style="flex:1"></span>'+
+      '<button class="btn ghost small" onclick="JL.page--;JL.edit=null;jobLocDrawBody()"'+(JL.page<=0?' disabled':'')+'>‹ Prev</button>'+
+      '<span>Page '+(JL.page+1)+' / '+pages+'</span>'+
+      '<button class="btn ghost small" onclick="JL.page++;JL.edit=null;jobLocDrawBody()"'+(JL.page>=pages-1?' disabled':'')+'>Next ›</button>'+
+    '</div>';
+  if(JL.edit!=null){const inp=document.getElementById('jl-edit-in');if(inp){inp.focus();inp.select();}}
+}
+function fmtInt(n){return Number(n||0).toLocaleString('en-US');}
+function jobLocEdit(id){JL.edit=id;jobLocDrawBody();}
+async function jobLocAdd(){
+  const inp=document.getElementById('jl-new');const name=(inp?inp.value:'').replace(/\s+/g,' ').trim();
+  if(!name)return toast('Type the location name first.','err');
+  if(JL.busy)return;JL.busy=true;
+  try{
+    const r=await api('/api/job-locations',{method:'POST',body:JSON.stringify({name})});
+    if(!JL.rows)JL.rows=[];JL.rows.push(r);jobLocSort();jobLocCache();
+    if(inp)inp.value='';
+    JL.q=r.name;JL.page=0;JL.edit=null;const qi=document.getElementById('jl-q');if(qi)qi.value=r.name;
+    toast('“'+r.name+'” added — it is now in the JLR, Stock Transaction and Work Order dropdowns.');
+  }catch(e){toast(e.message||'Could not add the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+async function jobLocSave(id){
+  const inp=document.getElementById('jl-edit-in');const name=(inp?inp.value:'').replace(/\s+/g,' ').trim();
+  const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
+  if(!name)return toast('The name cannot be empty.','err');
+  if(name===cur.name){JL.edit=null;return jobLocDrawBody();}
+  if(cur.jobs&&!confirm('Rename “'+cur.name+'” to “'+name+'”?\n\nThe '+fmtInt(cur.jobs)+' JLR job(s) that use it, and any Stock Transactions / Work Orders / Sub Locations with this name, will show the new name.'))return;
+  if(JL.busy)return;JL.busy=true;
+  try{
+    const r=await api('/api/job-locations/'+id,{method:'PUT',body:JSON.stringify({name})});
+    cur.name=r.name;cur.jobs=r.jobs;jobLocSort();jobLocCache();JL.edit=null;
+    const n=r.renamed||{};const parts=[];
+    if(n.jobs)parts.push(fmtInt(n.jobs)+' JLR job(s)');if(n.stock)parts.push(n.stock+' stock transaction field(s)');
+    if(n.workorders)parts.push(n.workorders+' work order(s)');if(n.sublocations)parts.push(n.sublocations+' sub location(s)');
+    toast('Renamed to “'+r.name+'”'+(parts.length?' — also updated on '+parts.join(', '):'')+'.');
+    if(n.stock)recPull('stockmoves',true);if(n.workorders)recPull('workorders',true);if(n.sublocations)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();});
+  }catch(e){toast(e.message||'Could not rename the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+async function jobLocDel(id){
+  const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
+  const nSub=coll('insplocs').filter(r=>jlOne(r.loc).toLowerCase()===String(cur.name).toLowerCase()).length;
+  if(!confirm('Delete “'+cur.name+'” from the locations list?'+(nSub?'\n\nIts '+nSub+' sub location(s) are removed with it.':'')+(cur.jobs?'\n\n'+fmtInt(cur.jobs)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  if(JL.busy)return;JL.busy=true;
+  try{
+    await api('/api/job-locations/'+id,{method:'DELETE'});
+    JL.rows=JL.rows.filter(x=>x.id!==id);jobLocCache();
+    toast('“'+cur.name+'” deleted.');
+    if(nSub)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();}).catch(()=>{});
+  }catch(e){toast(e.message||'Could not delete the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
 /* The places a job can be at, as this company's own register lists them.
    Pasted from that register and tidied the two ways it needed: the row
    numbers it carried are dropped (they number the register, not the
@@ -1354,10 +1709,10 @@ invoices:{g:'Sales & AR',ic:'▥',name:'Invoices',fields:[T('no','Invoice no.','
 receipts:{g:'Sales & AR',ic:'⬇',name:'Receipts',fields:[T('no','Receipt no.','RCT-001'),D('date','Date'),REF('customer','Customer','customers','name'),REF('invoice','Invoice','invoices','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank ref')],list:['no','date','customer','invoice','amount','method'],badge:r=>r.method},
 /* ---------------- INVENTORY ---------------- */
 items:{g:'Inventory',ic:'▦',name:'Item Master',actionsCol:1,fields:[AUTOCODE('code','Item code','items','ITM'),T('name','Description'),T('manuf','Manufacturer'),T('model','Model No.'),S('cat','Category',['Consumable','Spare part','Tool','Equipment','Chemical','PPE','Other']),S('unit','UoM',['EA','Grams','Kilo gram','Packet','Tin','Litre','Box','SquareYard','Micrometer','Inches','PCs','Feet','Year','Week','Day','Quarter','Hours','Length','Weight','End','All Sizes','Seal','Reading','R. Trip','Joint','Tool','Lump Sum','Bucket','AU','Unit','Set','Spot','Kelly','Month','Gauge','Can','Metre','Trip']),N('reorder','Reorder level',{nospin:1}),S('curr','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('cost','Item Price',{nospin:1}),T('loc','Default location'),FILEF('file','Attachment (image or PDF, optional)'),A('notes','Notes')],list:['code','name','manuf','model','cat','unit','reorder','cost','loc','attachment'],badge:r=>r.cat},
-stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',fields:[{k:'no',l:'Doc No.',t:'computed',auto:1,fn:r=>r.no||nextFyAutoCode('stockmoves','no',smDocPrefix(r.type))},{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',['Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)']),S('from','From location',STOCK_LOCATIONS),S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||'')],list:['no','date','type','itemsSummary','from','to','ref','who'],badge:r=>r.type},
+stockmoves:{g:'Inventory',ic:'⇄',name:'Stock Transactions',smlines:true,customView:'smViewOpen',customEdit:'smEditOpen',onPick:{type:p=>{applyConditionalFields(MODULES.stockmoves,p);smTypeChanged();}},fields:[{k:'no',l:'Doc No.',t:'computed',auto:1,fn:r=>r.no||nextFyAutoCode('stockmoves','no',smDocPrefix(r.type))},{...D('date','Date'),auto:1,fn:()=>today()},S('type','Type',SM_TYPES),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),showIf:{field:'type',values:[GRN_TYPE]}},{...REF('vendor','Vendor','vendors','name'),showIf:{field:'type',values:[GRN_TYPE]}},{...S('from','From location',STOCK_LOCATIONS),showIf:{field:'type',values:SM_TYPES.filter(t=>t!==GRN_TYPE)}},S('to','To location',STOCK_LOCATIONS),T('ref','Reference (PO/WO)'),{...T('who','By'),auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:'',locked:true},C('itemsSummary','Items',r=>r.itemsSummary||''),C('effect','Stock Effect',smEffectText)],list:['no','date','type','itemsSummary','effect','po','from','to','ref','who'],badge:r=>smType(r.type)},
 /* ---------------- PROCUREMENT ---------------- */
 purchaseorders:{g:'Procurement',ic:'▧',name:'Purchase Orders',polines:true,rowPdf:'poPdf',onPick:{prno:poApplyPr},fields:[AUTOCODE('no','PO no.','purchaseorders','PO'),D('date','Date'),REF('prno','Requisition No.','stockmoves','no',r=>r.type===PR_TYPE&&!!r.no&&!prUsedByOtherPo(r.no)),S('potype','PO type',['PO','PO_FA','Service PO'],{req:1}),REF('vendor','Vendor','vendors','name'),C('amount','Amount',r=>r.amount?fmt(+r.amount):''),S('cur','Currency',['AED','PKR','USD','SAR','GBP','EUR','QAR','OMR']),N('taxpct','Tax %',{nospin:1}),S('freight','Freight Terms',['CFR','FOB','EXW','FCA','FAS','CIF','CIP','CPT','DAF','DES','DEQ','DDU','DDP','DAT','DAP']),S('payterms','Payment Terms',['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT']),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>r.status||'Draft'},D('deldate','Required delivery'),T('shipto','Deliver to'),A('terms','Terms / notes')],list:['no','date','prno','vendor','amount','status','deldate'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>['Issued','Acknowledged','Partially received'].includes(r.status)).length,l:'Open POs'}]},
-grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
+grns:{g:'Procurement',ic:'⬈',name:'Goods Receipts',hidden:1,grnlines:true,rowPdf:'grnPdf',editModal:'grnEditOpen',fields:[{k:'no',l:'GRN no.',t:'computed',auto:1,fn:r=>r.no||nextYearCode('grns','no','GRN')},{...D('date','Date'),req:1},{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Issued'||r.status==='Partially received'),req:1},REF('vendor','Vendor','vendors','name'),A('items','Items received'),{k:'status',l:'Status',t:'computed',auto:1,fn:r=>(coll('purchaseorders').find(p=>p.no===r.po)||{}).status||'Draft'},{...T('who','Received by'),req:1,auto:1,fn:()=>(typeof SESSION!=='undefined'&&SESSION)?SESSION.name:''}],list:['no','date','po','vendor','status','who'],badge:r=>r.status},
 vendorbills:{g:'Procurement',ic:'▨',name:'Vendor Bills',vblines:true,fields:[{k:'no',l:'Bill no.',t:'computed',auto:1,fn:r=>r.no||(r.po?nextVendorBillNo((coll('purchaseorders').find(p=>p.no===r.po)||{}).potype):'')},D('date','Date'),REF('vendor','Vendor','vendors','name'),{...REF('po','PO ref','purchaseorders','no',r=>r.status==='Received'||r.status==='Partially received'),req:1},N('amount','Amount (excl. tax)'),N('tax','Tax'),T('cur','Currency','AED'),{k:'status',l:'Status',t:'computed',auto:1,fn:vbStatus},D('due','Due date')],list:['no','date','vendor','po','amount','status','due'],badge:vbStatus,kpi:d=>[{n:fmt(d.reduce((s,r)=>s+(+r.amount||0)+(+r.tax||0),0)),l:'Total Vendor Bills'}]},
 payments:{g:'Procurement',ic:'↑',name:'Payment Vouchers',fields:[T('no','Voucher no.','PV-2026-001'),D('date','Date'),REF('vendor','Payee / vendor','vendors','name'),REF('bill','Vendor bill ref','vendorbills','no'),N('amount','Amount'),T('cur','Currency','AED'),S('method','Method',['Bank transfer','Cheque','Cash','Card']),T('bankref','Bank / cheque ref'),T('approvedby','Approved by'),A('narr','Narration')],list:['no','date','vendor','bill','amount','method','approvedby'],badge:r=>r.method},
 /* ---------------- MAINTENANCE (group key 'Fixed Assets', shown as "Maintenance" — see GROUP_LABEL) ----------------
@@ -1404,14 +1759,13 @@ woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,cols:2,
   },
   list:['insp','from','to']},
 insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
-  /* Typed, not picked. This screen is where a place gets its name; the
-     register of names belongs on the work order, which is where one is
-     chosen. Putting nine hundred names in front of somebody who came
-     here to add one is no help to them.
+  /* The locations list itself is drawn above this register (jobLocMount):
+     names are added, renamed and deleted there. Here a Sub Location is put
+     under one of them - picked from that list - for Work Orders.
 
      Both are required: a location with no sub location under it is a
      location a work order cannot finish naming. */
-  fields:[{...T('loc','Location','Karachi'),req:1},
+  fields:[{...T('loc','Location'),t:'locref',req:1},
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
@@ -1450,7 +1804,9 @@ trainings:{g:'Human Resources',ic:'✎',name:'Training & Competence',cols:2,att:
 docs:{g:'Compliance',ic:'§',name:'Controlled Documents',fields:[T('docno','Doc no.','QMS-PR-01'),T('title','Title'),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','Other']),S('dtype','Type',['Manual','Procedure','Work instruction','Form','Policy','Plan']),T('rev','Revision','0'),D('effdate','Effective date'),D('review','Next review'),T('owner','Owner'),S('status','Status',['Draft','Under review','Approved','Obsolete'])],list:['docno','title','std','dtype','rev','review','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Approved').length,l:'Approved documents'}]},
 audits:{g:'Compliance',ic:'☑',name:'Audits',fields:[T('no','Audit no.','AUD-2026-01'),S('atype','Type',['Internal','External / CB','Client','Supplier']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),D('date','Date'),T('auditor','Auditor(s)'),T('scope','Scope / area'),N('findings','Findings count'),S('status','Status',['Planned','In progress','Report issued','Closed']),A('summary','Summary')],list:['no','atype','std','date','auditor','findings','status'],badge:r=>r.status},
 ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',fields:[T('no','NCR no.','NCR-2026-01'),D('date','Raised'),S('source','Source',['Internal audit','External audit','Customer complaint','Inspection','Process','Supplier','HSE incident']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','N/A']),A('desc','Nonconformity description'),A('rootcause','Root cause'),A('correction','Correction'),A('ca','Corrective action'),REFM('owner','Owner','employees','name'),D('due','CA due date'),S('status','Status',['Open','CA in progress','Verification','Closed']),D('closed','Closed date')],list:['no','date','source','std','owner','due','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status!=='Closed').length,l:'Open NCRs',warn:1}]},
-risks:{g:'Compliance',ic:'◮',name:'Risk & Opportunity',fields:[T('no','Risk no.','RSK-01'),S('cat','Category',['Quality','Environment','OH&S','Business','Impartiality (17020/17025)','Legal']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),A('desc','Risk / opportunity description'),S('like','Likelihood',['1 - Rare','2 - Unlikely','3 - Possible','4 - Likely','5 - Almost certain']),S('sev','Severity',['1 - Negligible','2 - Minor','3 - Moderate','4 - Major','5 - Severe']),A('controls','Existing controls'),A('actions','Planned actions'),T('owner','Owner'),D('review','Review date'),S('status','Status',['Open','Mitigating','Accepted','Closed'])],list:['no','cat','std','like','sev','owner','review','status'],badge:r=>r.status},
+risks:{g:'Compliance',ic:'◮',name:'Risk & Opportunity',customView:'riskViewOpen',customEdit:'riskEditOpen',
+  cellHtml:{type:r=>riskTypePill(r.type),desc:r=>r.desc?'<div class="rk-desc" title="'+esc(r.desc)+'">'+esc(r.desc)+'</div>':'<span class="hint">—</span>'},
+  fields:[T('no','Risk no.','RSK-01'),{...S('type','Type',['Risk','Opportunity','Risk & Opportunity']),req:1},S('cat','Category',['Quality','Environment','OH&S','Business','Impartiality (17020/17025)','Legal']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),A('desc','Description'),S('like','Likelihood',['1 - Rare','2 - Unlikely','3 - Possible','4 - Likely','5 - Almost certain']),S('sev','Severity',['1 - Minor','2 - Moderate','3 - Serious','4 - Major','5 - Critical']),A('controls','Existing controls'),A('actions','Planned actions'),T('owner','Owner'),D('review','Review date'),S('status','Status',['Open','Mitigating','Accepted','Closed'])],list:['no','type','cat','desc','std','like','sev','owner','review','status'],badge:r=>r.status},
 hse:{g:'Compliance',ic:'✚',name:'HSE Incidents',fields:[T('no','Incident no.','HSE-2026-01'),D('date','Date'),S('itype','Type',['Near miss','First aid','Medical treatment','LTI','Property damage','Environmental','Observation']),T('loc','Location'),A('desc','Description'),A('cause','Immediate cause'),A('action','Action taken'),S('status','Status',['Reported','Under investigation','Closed'])],list:['no','date','itype','loc','status'],badge:r=>r.itype,kpi:d=>[{n:d.filter(r=>r.itype==='LTI').length,l:'LTIs',warn:1}]},
 mgtreviews:{g:'Compliance',ic:'◫',name:'Management Reviews',fields:[D('date','Date'),T('ref','Reference','MR-2026-01'),S('std','Scope',['Integrated IMS','ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),T('chair','Chaired by'),A('inputs','Key inputs discussed'),A('outputs','Decisions / actions'),D('next','Next review')],list:['date','ref','std','chair','next'],badge:r=>r.std},
 calibrations:{g:'Compliance',ic:'◎',name:'M&TE / Calibration',fields:[T('eqid','Equipment ID','MTE-001'),T('name','Equipment / instrument'),T('make','Make / model'),T('sn','Serial no.'),T('certno','Cal. cert no.'),T('provider','Calibrated by'),D('caldate','Cal. date'),D('due','Cal. due'),T('trace','Traceability (NMI/SI route)'),S('status','Status',['In service','Due soon','Overdue','Out of service'])],list:['eqid','name','sn','certno','caldate','due','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Overdue').length,l:'Calibration overdue',warn:1}]},
@@ -1566,7 +1922,7 @@ function modAdminOnly(k){
   return !!(m&&m.admin)&&!isAdmin();
 }
 function navModuleItemHtml(k,m){
-  if(modAdminOnly(k))return '';
+  if(modAdminOnly(k)||m.hidden)return '';
   return '<button class="nitem'+(route==='m_'+k?' on':'')+'" onclick="go(\'m_'+k+'\')">'+navIc(k,m.ic)+'<span>'+m.name+'</span></button>';
 }
 function nav(){
@@ -1925,6 +2281,7 @@ async function pullSharedMaster(){
     ]);
     collSet('shared_departments',deps);
     collSet('shared_locations',locs);
+    jobLocPull(true).catch(()=>{});
     const local=coll('employees');
     const byEmpno=Object.fromEntries(local.map(r=>[r.empno,r]));
     emps.forEach(e=>{
@@ -2113,7 +2470,7 @@ let GS_SEL=0;
 function gsItems(){
   const out=[];
   const addX=(x,g)=>{out.push({r:x.id,n:x.name,g,k:x.id});(x.children||[]).forEach(c=>out.push({r:c.id,n:c.name,g,k:c.id}));};
-  const addM=(k,m,g)=>{if(!modAdminOnly(k))out.push({r:'m_'+k,n:m.name,g,k});};
+  const addM=(k,m,g)=>{if(!modAdminOnly(k)&&!m.hidden)out.push({r:'m_'+k,n:m.name,g,k});};
   GROUPS.filter(g=>canSee(g)).forEach(g=>{
     const order=GROUP_NAV_ORDER[g];
     if(order){
@@ -4600,6 +4957,33 @@ const EMP_SALARY_SPLIT={basic:0.6,hra:0.3,utility:0.1};
 let EMP_FIELD_SHIFT_DAYS=0;
 
 // Driving License: letters, numbers, dash, slash and space only, in capitals.
+/* Driving licence expiry: 'expired' once the date has passed, 'soon' within
+   30 days of it, otherwise ''. Shown red / amber on the employee form and
+   the Employees list (the JLR Driver dropdown shows the same). */
+function dlExpiryState(ymd){
+  ymd=String(ymd||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd))return '';
+  const t=today();if(ymd<t)return 'expired';
+  const days=Math.round((new Date(ymd+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
+  return days<=30?'soon':'';
+}
+function dlExpiryText(ymd){
+  const st=dlExpiryState(ymd);if(!st)return '';
+  if(st==='expired')return 'Driving licence expired on '+ymd;
+  const days=Math.round((new Date(ymd+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);
+  return 'Driving licence expires '+(days===0?'today':'in '+days+' day'+(days===1?'':'s'))+' ('+ymd+')';
+}
+// Small pill for the Employees list, next to the name.
+function dlExpiryPill(p){
+  const ymd=p&&p.drivingLicenseExpiry,st=dlExpiryState(ymd);if(!st)return '';
+  return ' <span class="pill '+(st==='expired'?'r':'a')+'" title="'+esc(dlExpiryText(ymd))+'" style="font-size:10.5px;'+(st==='soon'?'background:#FEF3C7;color:#B45309':'')+'">'+(st==='expired'?'● DL expired':'DL expiring')+'</span>';
+}
+function empDlExpiryMark(){
+  const ex=document.getElementById('ef-dlexpiry'),dl=document.getElementById('ef-driving'),note=document.getElementById('ef-dlexpiry-note');
+  if(!ex)return;
+  const st=dlExpiryState(ex.value),col=st==='expired'?'#DC2626':st==='soon'?'#D97706':'';
+  [ex,dl].forEach(el=>{if(!el)return;el.style.borderColor=col;el.style.boxShadow=col?'0 0 0 3px '+(st==='expired'?'rgba(220,38,38,.15)':'rgba(217,119,6,.15)'):'';el.style.background=st==='expired'?'#FEF2F2':'';});
+  if(note){note.style.display=st?'':'none';note.style.color=col;note.style.fontWeight='600';note.textContent=st?(st==='expired'?'● ':'')+dlExpiryText(ex.value):'';}
+}
 function empDlInput(el){const v=el.value.toUpperCase().replace(/[^A-Z0-9 /-]/g,"");if(v!==el.value)el.value=v;}
 function empPhoneRow(prefix,label){
   return '<div class="field full"><label>'+esc(label)+'</label><div style="display:flex;gap:8px">'+
@@ -4711,14 +5095,12 @@ function empSectionHtml(k){
    efField('ef-jobend','Job End Date','date')+
    efField('ef-bloodgroup','Blood Group','select',{options:['','A+','A-','B+','B-','AB+','AB-','O+','O-']})+
    '<div class="field"><label>Driving License</label><input id="ef-driving" type="text" maxlength="30" placeholder="e.g. KHI-123456" oninput="empDlInput(this)" title="Letters and numbers. Everyone with a Driving License is in the JLR Driver list."></div>'+
+   '<div class="field"><label>Driving License Expiry</label><input id="ef-dlexpiry" type="date" onchange="empDlExpiryMark()" oninput="empDlExpiryMark()" title="Shown red here, on the Employees list and in the JLR Driver dropdown once it has passed."><div id="ef-dlexpiry-note" style="display:none;margin-top:4px;font-size:11.5px"></div></div>'+
    '<div class="field" style="align-self:end"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0 0 12px;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)"><input type="checkbox" id="ef-fieldemp" style="width:auto;height:auto;margin:0;flex:none"> <b>Field Employee</b></label></div>'+
    '</div>'+
    '<div class="card" style="margin-top:12px;padding:12px 14px;background:var(--card2,#f8f9fb)">'+
     '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ef-latewaived"> <b style="font-size:12.5px">Waive Late Deduction (Payroll)</b></label>'+
     '<div class="hint" style="margin-top:4px">Payroll keeps counting and showing this employee\'s lates and the late-penalty deduction amount exactly as normal — it just won\'t actually subtract that amount from their final payable salary.</div>'+
-    '<b style="display:block;font-size:12.5px;margin:14px 0 6px">Absent days count as Work From Home</b>'+
-    '<div class="fgrid">'+efField('ef-wfhfrom','From','date')+efField('ef-wfhto','To','date')+'</div>'+
-    '<div class="hint" style="margin-top:4px">Between these dates, any day this employee would be Absent is shown as Present (Work From Home), and Payroll pays it as a normal present day. Leave both empty for normal attendance.</div>'+
    '</div>'+
    (EMP_EDIT?'<div class="hint" style="margin-top:6px">Changing Employee ID here fixes it in the ERP (login, payroll, records) immediately. If this ID is also registered on the physical attendance machine, update it there too, or future punches won\'t match this employee.</div>':'');
   if(k==='personal')return '<div class="fgrid">'+
@@ -5501,8 +5883,8 @@ function empFillFormInner(){
   document.getElementById('ef-motherna').checked=!!p.motherNa;
   empToggleNA('spouse');empToggleNA('mother');
   document.getElementById('ef-latewaived').checked=!!p.lateDeductionWaived;
-  set('ef-wfhfrom',p.absentWfhFrom||'');set('ef-wfhto',p.absentWfhTo||'');
   set('ef-driving',p.drivingLicense||'');document.getElementById('ef-fieldemp').checked=!!p.fieldEmployee;
+  set('ef-dlexpiry',(p.drivingLicenseExpiry||'').slice(0,10));empDlExpiryMark();
   set('ef-dob',(p.dateOfBirth||'').slice(0,10));
   empRecalcGross();empRecalcAge();
 }
@@ -5522,8 +5904,6 @@ async function empSave(){
   const payType=v('ef-paytype')||'monthly';
   if(payType==='monthly'&&!v('ef-gross'))return showErr('Gross Salary is required (or switch Pay Type to Daily Rate).','comp');
   if(payType==='daily'&&!v('ef-perday'))return showErr('Per Day Rate is required (or switch Pay Type to Monthly Salary).','comp');
-  const wfhFrom=v('ef-wfhfrom'),wfhTo=v('ef-wfhto');
-  if(!wfhFrom!==!wfhTo||wfhFrom>wfhTo)return showErr('Work From Home needs both a From and a To date, with From first (or leave both empty).','basic');
   const pw=v('ef-pw'),pw2=v('ef-pw2');
   if(!EMP_EDIT&&(!pw||!pw2))return showErr('Password and Confirm Password are required for a new employee.','access');
   if((pw||pw2)&&pw!==pw2)return showErr('Password and Confirm Password do not match.','access');
@@ -5570,7 +5950,8 @@ async function empSave(){
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
       absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null,
       drivingLicense:v('ef-driving')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked,
-      ...(EMP_CARD?{businessCard:EMP_CARD}:{})
+      ...(EMP_CARD?{businessCard:EMP_CARD}:{}),
+      drivingLicenseExpiry:v('ef-dlexpiry')||null
     })});
 
     if(v('ef-shiftstart')){
@@ -5686,7 +6067,7 @@ function empFilterList(){
   const rows=empVisibleRows();
   const allChecked=rows.length>0&&rows.every(e=>EMP_SELECTED.has(e.id));
   const body='<table><thead><tr><th style="width:28px"><input type="checkbox" '+(allChecked?'checked':'')+' onclick="empToggleSelectAllVisible(this.checked)"></th><th>ID</th><th>Name</th><th>Department</th><th>Location</th><th>Status</th><th>ERP Access</th><th class="no-print"></th></tr></thead><tbody>'+
-   rows.map(e=>'<tr style="cursor:pointer" onclick="empOpenForm(\''+e.id+'\')"><td onclick="event.stopPropagation()"><input type="checkbox" '+(EMP_SELECTED.has(e.id)?'checked':'')+' onchange="empToggleSelect('+e.id+',this.checked)"></td><td><b>'+esc(e.employeeId)+'</b></td><td>'+esc(e.name)+'</td><td>'+esc(e.department||'')+'</td><td>'+esc(e.location||'')+'</td>'+
+   rows.map(e=>'<tr style="cursor:pointer" onclick="empOpenForm(\''+e.id+'\')"><td onclick="event.stopPropagation()"><input type="checkbox" '+(EMP_SELECTED.has(e.id)?'checked':'')+' onchange="empToggleSelect('+e.id+',this.checked)"></td><td><b>'+esc(e.employeeId)+'</b></td><td>'+esc(e.name)+dlExpiryPill(e.profile)+'</td><td>'+esc(e.department||'')+'</td><td>'+esc(e.location||'')+'</td>'+
     '<td><span class="pill '+(e.status==='Active'?'g':'r')+'">'+esc(e.status||'')+'</span></td>'+
     '<td>'+(e.erpRole?'<span class="pill b">'+esc(e.erpRole)+'</span>':'<span class="hint">—</span>')+'</td>'+
     '<td class="no-print"><button class="btn ghost small" onclick="event.stopPropagation();empOpenView(\''+e.id+'\')">View</button> <button class="btn ghost small" onclick="event.stopPropagation();empOpenForm(\''+e.id+'\')">Edit</button></td></tr>').join('')+
@@ -7493,7 +7874,9 @@ async function crmTermsSave(){
 /* ================= CRM: Quotations screen ================= */
 let CRM_QUOTATIONS=[],CRM_QT_VIEW_ID=null,CRM_QE_ITEMS=[],CRM_QE_EDIT=null;
 const CRM_QT_STATUS_PILL=s=>s==='Won'?'g':s==='Lost'?'r':s==='Revised'?'lr':s==='Sent'?'lg':s==='Draft'?'a':'';
-const CRM_QT_STATUSES=['Draft','Sent','Won','Lost','Revised'];
+// "Revised" is no longer picked by hand - ↻ Revise moves the Rev number on
+// (see crmQtnRevise). An older record still set to it keeps showing it.
+const CRM_QT_STATUSES=['Draft','Sent','Won','Lost'];
 // Won green, Lost red, Revised light red, Sent light green, Draft yellow —
 // same palette on both the pill (Quotation view) and this inline <select>.
 const CRM_QT_STATUS_COLOR={Draft:['#FEF6E7','#B45309'],Sent:['#ECFDF3','#16A34A'],Won:['#E6F7F5','#0D9488'],Lost:['#FCECEA','#C2372B'],Revised:['#FDEDEB','#DC6B61']};
@@ -7522,13 +7905,14 @@ function crmFilterQuotations(){
   // Status changes right here in the list — not inside Edit any more (see
   // crmQtnStatusChange()).
   const statusSel=r=>'<select onclick="event.stopPropagation()" onchange="event.stopPropagation();crmQtnStatusChange('+r.id+',this.value,this)" style="'+crmQtSelectStyle(r.status)+'">'+
-   CRM_QT_STATUSES.map(s=>'<option'+(s===r.status?' selected':'')+'>'+s+'</option>').join('')+'</select>';
+   CRM_QT_STATUSES.concat(r.status&&!CRM_QT_STATUSES.includes(r.status)?[r.status]:[]).map(s=>'<option'+(s===r.status?' selected':'')+'>'+s+'</option>').join('')+'</select>';
   const body='<table><thead><tr><th>Quotation No.</th><th>Rev</th><th>Date</th><th>Customer</th><th>Service</th><th class="num">Grand Total</th><th>Status</th><th class="no-print"></th></tr></thead><tbody>'+
-   rows.map(r=>'<tr style="cursor:pointer" onclick="crmOpenQuotationView('+r.id+')"><td><b>'+esc(r.quotationNo||'—')+'</b></td><td>'+r.revision+'</td><td>'+esc(r.quotationDate||'')+'</td><td>'+esc(r.customerName||'')+'</td><td>'+esc(r.serviceType||'')+'</td><td class="num">'+crmMoney(r.grandTotal)+' '+esc(r.currency||'')+'</td>'+
+   rows.map(r=>'<tr style="cursor:pointer" onclick="crmOpenQuotationView('+r.id+')"><td><b>'+esc(r.quotationNo||'—')+'</b></td><td>'+crmQtRevBadge(r.revision)+'</td><td>'+esc(r.quotationDate||'')+'</td><td>'+esc(r.customerName||'')+'</td><td>'+esc(r.serviceType||'')+'</td><td class="num">'+crmMoney(r.grandTotal)+' '+esc(r.currency||'')+'</td>'+
     '<td>'+statusSel(r)+'</td>'+
     '<td class="no-print" style="white-space:nowrap">'+
      '<button class="btn ghost small" onclick="event.stopPropagation();crmOpenQuotationView('+r.id+')">View</button> '+
      '<button class="btn ghost small" onclick="event.stopPropagation();crmOpenQuotationEditPage('+r.id+')">Edit</button> '+
+     (r.status==='Won'?'':'<button class="btn ghost small" title="Keep this version in the history and start the next Rev" onclick="event.stopPropagation();crmQtnRevise('+r.id+')">↻ Revise</button> ')+
      '<button class="btn ghost small" style="color:#b42318" onclick="event.stopPropagation();crmQtnQuickDelete('+r.id+',\''+esc(r.quotationNo||'').replace(/\x27/g,"")+'\')">Delete</button>'+
     '</td></tr>').join('')+
    '</tbody></table>';
@@ -7551,20 +7935,128 @@ async function crmQtnStatusChange(id,status,selEl){
     toast('Status updated.','ok');
   }catch(e){toast(e.message,'err');crmFilterQuotations();}
 }
+/* ---------------- Quotation revisions ----------------
+   ↻ Revise keeps the quotation as it stands (header, lines, totals, terms) in
+   its history under the current Rev, then moves it to Rev + 1, back to Draft,
+   and opens it for editing. Same quotation number, one row in the list; each
+   earlier Rev can be viewed or printed (PDF / Excel) exactly as it was. */
+let CRM_QT_VIEW_Q=null;const CRM_QT_REV_SNAP={};
+function crmQtRevBadge(n){n=+n||0;return '<span class="qt-rev'+(n?' up':'')+'">Rev '+n+'</span>';}
+function crmQtFileName(q){return 'Quotation_'+String(q.quotationNo||q.id).replace(/[^\w-]/g,'_')+'_Rev'+(+q.revision||0);}
+function crmQtItemsRowsHtml(items){
+  return (items||[]).map((it,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(it.equipmentName||'')+'</td><td>'+esc(it.standardName||'')+'</td><td>'+esc(it.itemDescription||'')+'</td><td>'+esc(it.size||'')+'</td><td>'+esc(it.unit||'')+'</td><td class="num">'+esc(it.qty!=null?it.qty:'')+'</td><td class="num">'+crmMoney(it.rate)+'</td><td class="num">'+crmMoney(it.total)+'</td></tr>').join('');
+}
+function crmQtWhen(ts){if(!ts)return '';const d=new Date(ts);return isNaN(d)?String(ts):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+async function crmQtnRevise(id){
+  const q=(CRM_QT_VIEW_Q&&CRM_QT_VIEW_Q.id===id)?CRM_QT_VIEW_Q:CRM_QUOTATIONS.find(x=>x.id===id);
+  if(!q)return;
+  if(q.status==='Won')return toast('A Won quotation is locked and cannot be revised.','err');
+  const cur=+q.revision||0;
+  if(!confirm('Revise '+(q.quotationNo||'this quotation')+'?\n\n• Rev '+cur+' is kept in its history exactly as it is now (view / PDF any time).\n• The quotation becomes Rev '+(cur+1)+', goes back to Draft, and opens for editing.'))return;
+  try{
+    const r=await api('/api/crm/quotations/'+id+'/revise',{method:'POST',body:'{}'});
+    const row=CRM_QUOTATIONS.find(x=>x.id===id);if(row){row.revision=r.revision;row.status='Draft';}
+    toast((q.quotationNo||'Quotation')+' is now Rev '+r.revision+' — make the changes and save.','ok');
+    crmOpenQuotationEditPage(id);
+  }catch(e){toast(e.message,'err');}
+}
+async function crmQtnUndoRevise(id,rev){
+  const q=(CRM_QT_VIEW_Q&&CRM_QT_VIEW_Q.id===id)?CRM_QT_VIEW_Q:CRM_QUOTATIONS.find(x=>x.id===id);
+  if(!q)return;
+  if(!confirm('Undo the Revise of '+(q.quotationNo||'this quotation')+'?\n\n• It goes back to Rev '+rev+' exactly as it was (lines, totals, status).\n• Anything changed in Rev '+(+q.revision||0)+' is discarded.'))return;
+  try{
+    const r=await api('/api/crm/quotations/'+id+'/undo-revise',{method:'POST',body:'{}'});
+    Object.keys(CRM_QT_REV_SNAP).forEach(k=>{if(k.indexOf(id+':')===0)delete CRM_QT_REV_SNAP[k];});
+    const row=CRM_QUOTATIONS.find(x=>x.id===id);if(row){row.revision=r.revision;row.status=r.status;}
+    toast((q.quotationNo||'Quotation')+' is back to Rev '+r.revision+'.','ok');
+    if(route==='crm_quotation_view')renderCrmQuotationView();
+  }catch(e){toast(e.message,'err');}
+}
+async function crmQtLoadRevisions(q){
+  const el=document.getElementById('crmqt-revs');if(!el)return;
+  let list=[];
+  try{list=await api('/api/crm/quotations/'+q.id+'/revisions');}catch(e){el.innerHTML='<div class="empty">Could not load the revisions: '+esc(e.message)+'</div>';return;}
+  const cur='<tr class="qt-rev-cur"><td>'+crmQtRevBadge(q.revision)+' <span class="hint">current</span></td><td>'+esc(q.quotationDate||'')+'</td><td class="num">'+crmMoney(q.grandTotal)+' '+esc(q.currency||'')+'</td><td><span class="pill '+CRM_QT_STATUS_PILL(q.status)+'">'+esc(q.status||'')+'</span></td><td><span class="hint">—</span></td><td class="no-print"><span class="hint">Shown above</span></td></tr>';
+  const old=list.map((v,i)=>'<tr><td>'+crmQtRevBadge(v.revision)+'</td><td>'+esc(v.quotationDate||'')+'</td><td class="num">'+crmMoney(v.grandTotal)+' '+esc(v.currency||'')+'</td><td><span class="pill '+CRM_QT_STATUS_PILL(v.status)+'">'+esc(v.status||'')+'</span></td>'+
+    '<td>'+esc(v.revisedByName||'—')+'<div class="hint">'+esc(crmQtWhen(v.revisedAt))+'</div></td>'+
+    '<td class="no-print" style="white-space:nowrap"><button class="btn ghost small" title="View" onclick="crmQtRevView('+q.id+','+v.revision+')">👁 View</button> '+
+    '<button class="btn ghost small" onclick="crmQtRevPdf('+q.id+','+v.revision+')">⬇ PDF</button> '+
+    '<button class="btn ghost small" onclick="crmQtRevXlsx('+q.id+','+v.revision+')">⬇ Excel</button>'+
+    (i===0&&q.status!=='Won'?' <button class="btn ghost small" style="color:#B54708;border-color:#FEDF89" title="Revised by mistake? Go back to Rev '+v.revision+' exactly as it was" onclick="crmQtnUndoRevise('+q.id+','+v.revision+')">↶ Undo Revise</button>':'')+'</td></tr>').join('');
+  el.innerHTML='<table><thead><tr><th>Revision</th><th>Quotation date</th><th class="num">Grand total</th><th>Status at the time</th><th>Revised by</th><th class="no-print"></th></tr></thead><tbody>'+cur+old+'</tbody></table>'+
+    (list.length?'':'<div class="hint" style="padding:10px 4px 2px">No earlier revisions yet.'+(q.status==='Won'?'':' Use <b>↻ Revise</b> to keep this version and start Rev '+((+q.revision||0)+1)+'.')+'</div>');
+}
+async function crmQtRevGet(id,rev){
+  const k=id+':'+rev;
+  if(!CRM_QT_REV_SNAP[k])CRM_QT_REV_SNAP[k]=await api('/api/crm/quotations/'+id+'/revisions/'+rev);
+  return CRM_QT_REV_SNAP[k];
+}
+async function crmQtRevView(id,rev){
+  let el=document.getElementById('qtrevmodal');
+  if(!el){
+    el=document.createElement('div');el.className='modal';el.id='qtrevmodal';
+    el.innerHTML='<div class="box" style="max-width:980px;width:95%"></div>';
+    el.addEventListener('mousedown',e=>{if(e.target===el)closeModal('qtrevmodal');});
+    document.body.appendChild(el);
+  }
+  const box=el.querySelector('.box');
+  box.innerHTML='<div class="empty">Loading…</div>';openModal('qtrevmodal');
+  try{
+    const q=await crmQtRevGet(id,rev);
+    box.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px">'+
+        '<div style="font-size:18px;font-weight:700">'+esc(q.quotationNo||'—')+'</div>'+crmQtRevBadge(q.revision)+
+        '<span class="pill '+CRM_QT_STATUS_PILL(q.status)+'">'+esc(q.status||'')+'</span>'+
+        '<span class="qt-rev-old">Earlier version — read only</span>'+
+        '<button class="btn ghost small" style="margin-left:auto" onclick="closeModal(\'qtrevmodal\')">✕</button></div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px">'+
+        evField('Quotation Date',q.quotationDate)+evField('Customer',q.customerName)+
+        evField('Service Type',q.serviceType)+evField('Currency',q.currency)+
+        evField('Attention',q.attentionName)+evField('Client Reference No.',q.clientReferenceNo)+
+        evField('Payment Terms',q.paymentTerms)+evField('Revised by',q.revisedByName||'—')+
+        '<div style="grid-column:1/-1">'+evField('Subject',q.subject)+'</div>'+
+      '</div>'+
+      '<div class="tblwrap"><table><thead><tr><th>#</th><th>Equipment</th><th>Standard</th><th>Item Description</th><th>Size</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Total</th></tr></thead><tbody>'+
+        (crmQtItemsRowsHtml(q.items)||'<tr><td colspan="9"><span class="hint">No line items.</span></td></tr>')+'</tbody></table></div>'+
+      '<div style="text-align:right;margin-top:12px;font-size:13px">'+
+        '<div><b>Total Cost:</b> '+crmMoney(q.totalCost)+' '+esc(q.currency)+'</div>'+
+        '<div><b>'+esc(q.taxKey||'SRB')+' '+q.srbPercent+'%:</b> '+crmMoney(q.srbAmount)+'</div>'+
+        '<div style="font-size:15px;margin-top:4px"><b>GRAND TOTAL:</b> '+crmMoney(q.grandTotal)+' '+esc(q.currency)+'</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">'+
+        '<button class="btn ghost" onclick="closeModal(\'qtrevmodal\')">Close</button>'+
+        '<button class="btn ghost" onclick="crmQtRevXlsx('+id+','+rev+')">⬇ Excel</button>'+
+        '<button class="btn" onclick="crmQtRevPdf('+id+','+rev+')">⬇ Rev '+rev+' PDF</button></div>';
+  }catch(e){box.innerHTML='<div class="empty">Could not load Rev '+rev+': '+esc(e.message)+'</div>';}
+}
+async function crmQtRevPdf(id,rev){
+  try{
+    await crmLoadLogoJpeg();
+    const q=await crmQtRevGet(id,rev);
+    const termsHtml=crmApplyPaymentTermsToHtml(q.termsHtml||(CRM_CFG&&CRM_CFG.quotationTermsHtml)||'',q.paymentTerms);
+    crmBuildQuotationPdf(q,termsHtml).out(crmQtFileName(q));
+  }catch(e){toast(e.message,'err');}
+}
+async function crmQtRevXlsx(id,rev){
+  try{const q=await crmQtRevGet(id,rev);dlXlsx(buildXlsxBlob(crmQuotationXlsx(q)),crmQtFileName(q)+'.xlsx');}
+  catch(e){toast(e.message,'err');}
+}
 function crmOpenQuotationView(id){
   CRM_QT_VIEW_ID=id;route='crm_quotation_view';lsSet('ui_route',route);nav();render();window.scrollTo(0,0);
 }
 async function renderCrmQuotationView(){
+  closeModal('qtrevmodal');
   const c=document.getElementById('content');
   c.innerHTML='<div class="card"><div class="card-b"><div class="empty">Loading…</div></div></div>';
   try{
     if(!CRM_EQUIPMENT.length){try{await crmLoadCatalogRef();}catch(e){}}
     const q=await api('/api/crm/quotations/'+CRM_QT_VIEW_ID);
-    const itemsBody=q.items.map((it,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(it.equipmentName||'')+'</td><td>'+esc(it.standardName||'')+'</td><td>'+esc(it.itemDescription||'')+'</td><td>'+esc(it.size||'')+'</td><td>'+esc(it.unit||'')+'</td><td class="num">'+esc(it.qty!=null?it.qty:'')+'</td><td class="num">'+crmMoney(it.rate)+'</td><td class="num">'+crmMoney(it.total)+'</td></tr>').join('');
+    CRM_QT_VIEW_Q=q;
+    const itemsBody=crmQtItemsRowsHtml(q.items);
     c.innerHTML='<div class="card"><div class="card-h">'+
       '<button class="btn ghost small" onclick="go(\'crm_quotations\')">‹ Quotations</button>'+
       '<span style="margin-left:auto;display:flex;gap:8px">'+
        '<button class="btn ghost" onclick="crmOpenQuotationEditPage('+q.id+')">✎ Edit</button>'+
+       (q.status==='Won'?'':'<button class="btn ghost" title="Keep this version in the history and start the next Rev" onclick="crmQtnRevise('+q.id+')">↻ Revise</button>')+
        '<button class="btn ghost" onclick="crmDownloadQuotationXlsx('+q.id+')">⬇ Excel</button>'+
        '<button class="btn" onclick="crmDownloadQuotationPdf('+q.id+')">⬇ Quotation PDF</button>'+
       '</span></div>'+
@@ -7572,7 +8064,7 @@ async function renderCrmQuotationView(){
       '<div style="display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px">'+
        '<div style="font-size:18px;font-weight:700">'+esc(q.quotationNo||'—')+'</div>'+
        '<span class="pill '+CRM_QT_STATUS_PILL(q.status)+'">'+esc(q.status||'')+'</span>'+
-       '<span class="hint">Rev '+q.revision+'</span>'+
+       crmQtRevBadge(q.revision)+
       '</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px">'+
        evField('Quotation Date',q.quotationDate)+evField('Customer',q.customerName)+
@@ -7589,7 +8081,10 @@ async function renderCrmQuotationView(){
        '<div><b>'+esc(q.taxKey||'SRB')+' '+q.srbPercent+'%:</b> '+crmMoney(q.srbAmount)+'</div>'+
        '<div style="font-size:15px;margin-top:4px"><b>GRAND TOTAL:</b> '+crmMoney(q.grandTotal)+' '+esc(q.currency)+'</div>'+
       '</div>'+
-     '</div></div>';
+     '</div></div>'+
+     '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Revisions</h3><span class="hint" style="margin-left:10px">Every earlier version, kept exactly as it was</span></div>'+
+      '<div class="card-b"><div id="crmqt-revs" class="tblwrap"><div class="empty">Loading…</div></div></div></div>';
+    crmQtLoadRevisions(q);
   }catch(err){
     c.innerHTML='<div class="card"><div class="card-b"><div class="empty">Failed to load: '+esc(err.message)+'</div></div></div>';
   }
@@ -7720,11 +8215,29 @@ const QP_MONTHS=['January','February','March','April','May','June','July','Augus
 // Same word-wrap as crmPdfWrap, but measured with the real Helvetica glyph
 // widths (doc.twx), so a bold capitalised header can't overflow its column.
 function crmPdfWrapX(doc,str,maxW,size,bold){
-  const out=[];
+  const out=[],fits=s=>doc.twx(s,size,bold)<=maxW;
+  // a single word wider than the column (e.g. "Handling/Hoisting") is broken
+  // after a / or -, or failing that between letters, so it never spills over
+  const breakWord=w=>{
+    const res=[];let cur='';
+    (w.match(/[^\/\-]+[\/\-]?|[\/\-]/g)||[w]).forEach(p=>{
+      if(fits(cur+p)){cur+=p;return;}
+      if(cur)res.push(cur);cur='';
+      if(fits(p)){cur=p;return;}
+      for(const ch of p){if(cur&&!fits(cur+ch)){res.push(cur);cur=ch;}else cur+=ch;}
+    });
+    if(cur)res.push(cur);
+    return res;
+  };
   String(str==null?'':str).split('\n').forEach(raw=>{
     if(raw===''){out.push('');return;}
     const words=raw.split(/\s+/);let line='';
     words.forEach(w=>{
+      if(w&&!fits(w)){
+        if(line)out.push(line);
+        const ch=breakWord(w);line=ch.pop()||'';
+        out.push(...ch);return;
+      }
       const test=line?line+' '+w:w;
       if(doc.twx(test,size,bold)>maxW&&line){out.push(line);line=w;}
       else line=test;
@@ -7766,6 +8279,7 @@ function qpTexts(q){
     place,
     addr:[a,...extra].filter(Boolean).join(', '),
     no:q.quotationNo||'',
+    noRev:(q.quotationNo||'')+(q.quotationNo?'  ·  Rev '+(+q.revision||0):''),
     date:qpLongDate(q.quotationDate),
   };
 }
@@ -7793,7 +8307,7 @@ function qpCover(doc,q,t){
   };
   block('PREPARED FOR',t.cust,[t.place,q.attentionName?'Attn: '+q.attentionName:''].filter(Boolean).join('  |  '));
   block('PREPARED BY','Premier Tubular Inspection Service (Pvt.) Ltd.');
-  block('REFERENCE',t.no,q.clientReferenceNo?'Client Ref: '+q.clientReferenceNo:'');
+  block('REFERENCE',t.noRev,q.clientReferenceNo?'Client Ref: '+q.clientReferenceNo:'');
 }
 
 /* ---- page 2: table of contents (drawn last, onto the reserved page) ---- */
@@ -7904,8 +8418,8 @@ function qpPriceSchedule(doc,q){
   doc.text(QP.L,H-155,'Quotation '+(q.quotationNo||'')+'  |  All amounts in '+qpCurName(cur)+(cur?' ('+cur+')':''),9,false,QP.grey);
   doc.y=H-171;
   const cols=[
-    {label:'#',w:18},{label:'Description',w:90,bold:true},{label:'Equipment Type',w:58},{label:'Category',w:52},
-    {label:'Size',w:44},{label:'Unit',w:34},{label:'Scope',w:38},{label:'Qty',w:24,align:'right'},
+    {label:'#',w:18},{label:'Description',w:90,bold:true},{label:'Equipment Type',w:64},{label:'Category',w:56},
+    {label:'Size',w:40},{label:'Unit',w:30},{label:'Scope',w:36},{label:'Qty',w:24,align:'right'},
     {label:'Rate',w:58,align:'right',fit:true},
   ];
   cols.push({label:'Total',w:(QP.R-QP.L)-cols.reduce((a,c)=>a+c.w,0),align:'right',fit:true,bold:true});
@@ -7989,10 +8503,10 @@ function qpChrome(doc,t){
     if(i===0)return;
     doc.cur=p;
     if(CRM_LOGO_JPEG)doc.imageAt(CRM_LOGO_JPEG,QP.L-3,doc.h-30-47,70,47);
-    doc.textR(QP.R,doc.h-41,'Quotation No. '+t.no,9,true,QP.ink);
+    doc.textR(QP.R,doc.h-41,'Quotation No. '+t.noRev,9,true,QP.ink);
     if(sub)doc.textR(QP.R,doc.h-52,doc.fit(sub,300,7.5),7.5,false,QP.grey);
     doc.rule(QP.L,52,QP.R,52,0.5,QP.rule);
-    doc.text(QP.L,42,'Premier Tubular Inspection Service (Pvt.) Ltd.  |  Ref: '+t.no,7,false,QP.grey);
+    doc.text(QP.L,42,'Premier Tubular Inspection Service (Pvt.) Ltd.  |  Ref: '+t.noRev,7,false,QP.grey);
     doc.textR(QP.R,42,'Page '+(i+1)+' of '+n,7,false,QP.grey);
     doc.text(QP.L,32,doc.fit(conf,QP.R-QP.L,6.5),6.5,'i',QP.grey);
   });
@@ -8020,7 +8534,7 @@ async function crmDownloadQuotationPdf(id){
     const q=await api('/api/crm/quotations/'+id);
     const termsHtml=crmApplyPaymentTermsToHtml(q.termsHtml||(CRM_CFG&&CRM_CFG.quotationTermsHtml)||'',q.paymentTerms);
     const doc=crmBuildQuotationPdf(q,termsHtml);
-    doc.out('Quotation_'+(q.quotationNo||id).replace(/[^\w-]/g,'_'));
+    doc.out(crmQtFileName(q));
   }catch(e){toast(e.message,'err');}
 }
 /* ---- Quotation -> Excel (.xlsx) ---- */
@@ -8042,7 +8556,7 @@ function crmQuotationXlsx(q){
 async function crmDownloadQuotationXlsx(id){
   try{
     const q=await api('/api/crm/quotations/'+id);
-    dlXlsx(buildXlsxBlob(crmQuotationXlsx(q)),'Quotation_'+(q.quotationNo||id).replace(/[^\w-]/g,'_')+'.xlsx');
+    dlXlsx(buildXlsxBlob(crmQuotationXlsx(q)),crmQtFileName(q)+'.xlsx');
   }catch(e){toast(e.message,'err');}
 }
 
@@ -8340,10 +8854,12 @@ function recRemoveLocal(k,id){
 // that very GRN is open for editing, so its own prior numbers aren't
 // double-counted against the fresh ones still sitting in GRL.
 function grnReceivedQty(po,excludeId){
-  const grnsForPo=coll('grns').filter(g=>g.po===po.no&&g.id!==excludeId);
+  // Goods Receipts are Stock Transactions of type GRN (the old Goods Receipts
+  // page's records were moved in there); each line knows its PO line (poIdx).
+  const grnsForPo=coll('stockmoves').filter(g=>smType(g.type)===GRN_TYPE&&g.po===po.no&&g.id!==excludeId);
   return (po.polines||[]).map((l,i)=>grnsForPo.reduce((s,g)=>{
-    const gl=g.grnlines&&g.grnlines[i];
-    return s+(gl?(+gl.recvQty||0)-(+gl.rejQty||0):0);
+    const gl=(g.smlines||[]).find(x=>x&&x.poIdx!=null&&+x.poIdx===i)||(g.smlines||[])[i];
+    return s+Math.max(0,smLineAccepted(gl));
   },0));
 }
 // Saving a GRN re-totals, per PO line, everything received so far across
@@ -8777,7 +9293,7 @@ function fieldInput(f,v,idPrefix,onSelectChange){
     /* The register, plus anything the shared master knows, plus any
        location already put down here - a name typed in once has to be
        pickable the next time without being typed again. */
-    const extra=coll('shared_locations').map(r=>String(r.name||'').trim())
+    const extra=jobLocNames().concat(coll('shared_locations').map(r=>String(r.name||'').trim()))
       .concat(coll('insplocs').map(r=>String(r.loc||'').trim())).filter(Boolean);
     const seen=new Set(),opts=[];
     INSP_LOCATIONS.concat(extra).forEach(n=>{
@@ -8931,6 +9447,8 @@ function renderModule(){
   if(m.polines&&!renderModule._lk){POL=(rec.polines&&rec.polines.length)?JSON.parse(JSON.stringify(rec.polines)):[{}];}
   if(m.smlines&&!renderModule._lk){SML=(rec.smlines&&rec.smlines.length)?JSON.parse(JSON.stringify(rec.smlines)):[{}];}
   if(m.grnlines&&!renderModule._lk){GRL=(rec.grnlines&&rec.grnlines.length)?JSON.parse(JSON.stringify(rec.grnlines)):[];}
+  // A Goods Receipt against a PO keeps its PO lines (Receive / Rejected Qty) in smlines.
+  if(k==='stockmoves'&&!renderModule._lk){GRL=smIsGrnPo(rec.type,rec.po)?(rec.smlines||[]).map((l,i)=>({item:l.item,poQty:+l.poQty||0,recvQty:l.recvQty,rejQty:l.rejQty,poIdx:l.poIdx!=null?l.poIdx:i})):[];}
   if(m.vblines&&!renderModule._lk){VBL=(rec.vblines&&rec.vblines.length)?JSON.parse(JSON.stringify(rec.vblines)):[];}
   renderModule._lk=false;
   // Any field some OTHER field's showIf watches needs to re-run
@@ -9005,6 +9523,8 @@ function renderModule(){
   if(watchedFields.size)applyConditionalFields(m,'f-');
   if(m.polines)poSyncAmountField();
   if(m.fields.some(f=>f.t==='file'))fileSummaryLoad(k);
+  if(k==='insplocs')jobLocMount();
+  else if(k==='stockmoves'||k==='workorders')jobLocPull().catch(()=>{}); // fresh for the next form
 }
 function listTable(m,rows,k){
   if(!rows.length)return '<div class="empty">No records yet — add the first one above.</div>';
@@ -9019,6 +9539,7 @@ function listTable(m,rows,k){
       // Virtual column — the file itself lives in erp_record_files, never
       // as a plain value on the record (see FILE_SUMMARY/fileSummaryLoad).
       if(c==='attachment'){const has=!!(fsum&&fsum[r.id]);return '<td><span class="pill '+(has?'g':'')+'">'+(fsum?(has?'Yes':'No'):'…')+'</span></td>';}
+      if(m.cellHtml&&m.cellHtml[c])return '<td>'+m.cellHtml[c](r)+'</td>';
       const f=m.fields.find(f=>f.k===c);let v=r[c];
       if(f&&f.t==='computed')v=f.fn(r);
       if(m.badge&&v!=null&&v!==''&&String(v)===String(m.badge(r))){
@@ -9046,6 +9567,153 @@ function listTable(m,rows,k){
              :'<button class="btn ghost small" title="View" onclick="event.stopPropagation();'+m.rowPdf+'(\''+r.id+'\',\'view\')">👁</button> ')+
            '<button class="btn ghost small" title="Download PDF" onclick="event.stopPropagation();'+m.rowPdf+'(\''+r.id+'\')">⬇</button> <button class="del" title="Delete" onclick="event.stopPropagation();delRec(\''+r.id+'\')">🗑</button></td>'
         :'<td class="no-print"><button class="del" onclick="event.stopPropagation();delRec(\''+r.id+'\')">✕</button></td>')+'</tr>').join('')+'</tbody></table>';
+}
+/* ---------------- Compliance > Risk & Opportunity: View / Edit modal ----------------
+   One modal, two modes: View (the record laid out, with its Likelihood x
+   Severity rating on a 5 x 5 matrix) and Edit (the same fields as the form
+   above, saved straight to the server). Opened from the list's 👁 / ✎. */
+let RK_ID=null,RK_MODE='view';
+// 'Both' is the old name of 'Risk & Opportunity' (renamed on the server; read here too).
+function riskTypeName(t){return t==='Both'?'Risk & Opportunity':t;}
+function riskTypeCls(t){t=riskTypeName(t);return t==='Risk'?'risk':t==='Opportunity'?'opp':t==='Risk & Opportunity'?'both':'none';}
+function riskTypePill(t){return '<span class="rk-type '+riskTypeCls(t)+'"><i></i>'+esc(riskTypeName(t)||'Not set')+'</span>';}
+function riskNum(v){const n=parseInt(String(v||''),10);return n>=1&&n<=5?n:0;}
+/* The company's 5+5 risk matrix: score = Likelihood + Severity (2-10), banded
+   and coloured exactly as on the QHSE sheet - white 2, grey 3-4, blue 5-6,
+   yellow 7-8, red 9-10. Opportunities are rated on the same matrix. */
+const RISK_LIKE=[['Rare','Never heard of in Industry'],['Unlikely','Has occurred in Industry but not in UEG'],['Possible','Similar event has occurred or is likely to occur in UEG'],['Likely','Similar event has occurred or is likely to occur several times in ten years, in the organization'],['Almost Certain','Similar event occurred or is likely to occur several times in a year in the organization']];
+const RISK_SEV=['Minor','Moderate','Serious','Major','Critical'];
+const RISK_SEV_BG=['#FFFFFF','#A6A6A6','#00B0F0','#FFFF66','#FF0000'];
+const RISK_BANDS=[
+  {max:2,bg:'#FFFFFF',fg:'#1F2937',ink:'#667085',name:'Very low'},
+  {max:4,bg:'#BFBFBF',fg:'#1F2937',ink:'#4B5563',name:'Low'},
+  {max:6,bg:'#00B0F0',fg:'#0B2540',ink:'#0284C7',name:'Medium'},
+  {max:8,bg:'#FFFF66',fg:'#3F3A00',ink:'#A16207',name:'High'},
+  {max:10,bg:'#FF3300',fg:'#111111',ink:'#D92D20',name:'Very high'}];
+function riskBand(n){return RISK_BANDS.find(b=>n<=b.max)||RISK_BANDS[4];}
+// A stored Severity read by its number, in the company's names ("2 - Minor" saved
+// before the 5+5 names reads "2 - Moderate").
+function riskSevLabel(v){const n=riskNum(v);return n?n+' - '+RISK_SEV[n-1]:(v||'');}
+function riskRating(r){
+  const l=riskNum(r.like),s=riskNum(r.sev);if(!l||!s)return null;
+  const n=l+s,b=riskBand(n);
+  return {n,l,s,lvl:b.name,col:b.bg,fg:b.fg,ink:b.ink};
+}
+function riskMatrix(rt){
+  let h='<div class="rk-mx-wrap"><table class="rk-mx"><thead><tr><th class="rk-mx-corner">Likelihood</th>'+
+    RISK_LIKE.map((x,i)=>'<th class="rk-mx-lh'+(rt&&rt.l===i+1?' sel':'')+'"><b>'+(i+1)+'</b><span>'+esc(x[0])+'</span></th>').join('')+'</tr><tr><th class="rk-mx-sevh">Severity / Impact Level</th>'+
+    RISK_LIKE.map((x,i)=>'<th class="rk-mx-ld'+(rt&&rt.l===i+1?' sel':'')+'">'+esc(x[1])+'</th>').join('')+'</tr></thead><tbody>';
+  for(let sv=5;sv>=1;sv--){
+    h+='<tr><th class="rk-mx-sv'+(rt&&rt.s===sv?' sel':'')+'" style="background:'+RISK_SEV_BG[sv-1]+'"><b>'+sv+'</b>'+RISK_SEV[sv-1]+'</th>';
+    for(let lk=1;lk<=5;lk++){
+      const n=lk+sv,b=riskBand(n),on=rt&&rt.l===lk&&rt.s===sv;
+      h+='<td class="'+(on?'on':rt?'dim':'')+'" style="background:'+b.bg+';color:'+b.fg+'" title="Likelihood '+lk+' ('+RISK_LIKE[lk-1][0]+') + Severity '+sv+' ('+RISK_SEV[sv-1]+') = '+n+' · '+b.name+'">'+n+'</td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</tbody></table></div><div class="rk-mx-legend">'+RISK_BANDS.map((b,i)=>'<span><i style="background:'+b.bg+'"></i>'+(i?RISK_BANDS[i-1].max+1+'–':'')+b.max+' '+b.name+'</span>').join('')+'</div>';
+}
+function riskScoreHtml(r){
+  const rt=riskRating(r);
+  if(!rt)return '<div class="rk-score"><div class="rk-num" style="background:#CBD0DC;color:#fff">—<small>SCORE</small></div><div><div class="rk-lvl" style="color:var(--faint,#98A2B3)">Not rated</div><div class="rk-sub">Pick a Likelihood and a Severity</div></div></div>';
+  return '<div class="rk-score"><div class="rk-num" style="background:'+rt.col+';color:'+rt.ink+';border:1px solid rgba(16,24,40,.12)"><span style="color:'+rt.fg+'">'+rt.n+'</span><small style="color:'+rt.fg+'">/ 10</small></div>'+
+    '<div><div class="rk-lvl" style="color:'+rt.ink+'">'+esc(rt.lvl)+'</div><div class="rk-sub">Likelihood '+rt.l+' ('+esc(RISK_LIKE[rt.l-1][0])+') + Severity '+rt.s+' ('+esc(RISK_SEV[rt.s-1])+')</div></div></div>';
+}
+function riskDue(ymd){
+  if(!ymd)return '';const t=today();if(ymd<t)return '<span class="rk-due over">Overdue</span>';
+  const d=Math.round((new Date(ymd+'T00:00:00')-new Date(t+'T00:00:00'))/86400000);
+  return d<=14?'<span class="rk-due soon">in '+d+'d</span>':'';
+}
+function riskModalEl(){
+  let el=document.getElementById('riskmodal');
+  if(!el){
+    el=document.createElement('div');el.className='modal';el.id='riskmodal';
+    el.innerHTML='<div class="box rk-box"></div>';
+    el.addEventListener('mousedown',e=>{if(e.target===el)riskClose();});
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function riskClose(){closeModal('riskmodal');RK_ID=null;}
+function riskViewOpen(id){RK_ID=id;RK_MODE='view';riskDraw();openModal('riskmodal');}
+function riskEditOpen(id){RK_ID=id;RK_MODE='edit';riskDraw();openModal('riskmodal');}
+function riskHead(r,edit){
+  return '<div class="rk-head"><button class="rk-x" title="Close" onclick="riskClose()">✕</button>'+
+    '<div class="rk-eyebrow">Compliance · Risk &amp; Opportunity'+(edit?' · Editing':'')+'</div>'+
+    '<div class="rk-title">'+esc(r.no||'Untitled')+'</div>'+
+    '<div class="rk-chips">'+
+      '<span class="rk-chip">Type <b>'+esc(riskTypeName(r.type)||'Not set')+'</b></span>'+
+      (r.status?'<span class="rk-chip">Status <b>'+esc(r.status)+'</b></span>':'')+
+      (r.cat?'<span class="rk-chip">'+esc(r.cat)+'</span>':'')+
+    '</div></div>';
+}
+function riskDraw(){
+  const box=riskModalEl().querySelector('.rk-box');
+  const m=MODULES.risks,r=coll('risks').find(x=>x.id===RK_ID);
+  if(!r){box.innerHTML='<div class="rk-body"><div class="empty">This record is no longer there.</div></div><div class="rk-foot"><span class="sp"></span><button class="btn ghost" onclick="riskClose()">Close</button></div>';return;}
+  if(RK_MODE==='edit'){
+    const fld=f=>'<div class="field'+(f.t==='area'?' full':'')+'" id="fw-rk-'+f.k+'"><label>'+esc(f.l)+(f.req?' <span style="color:#DC2626">*</span>':'')+'</label>'+
+      fieldInput(f,f.k==='type'?riskTypeName(r.type):f.k==='sev'?riskSevLabel(r.sev):r[f.k],'rk-',(f.k==='like'||f.k==='sev'||f.k==='type')?riskLive:null)+'</div>';
+    box.innerHTML=riskHead(r,true)+
+      '<div class="rk-body rk-form"><div class="rk-live" id="rk-live"></div><div class="fgrid">'+m.fields.map(fld).join('')+'</div><div class="rk-err" id="rk-err"></div></div>'+
+      '<div class="rk-foot"><button class="btn ghost" onclick="RK_MODE=\'view\';riskDraw()">← Back to view</button><span class="sp"></span>'+
+      '<button class="btn ghost" onclick="riskClose()">Cancel</button><button class="btn" id="rk-save" onclick="riskSave()">Save changes</button></div>';
+    riskLive();
+    return;
+  }
+  const std=String(r.std||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const rt=riskRating(r);
+  const txt=(v,empty)=>'<div class="rk-text'+(v?'':' empty')+'">'+esc(v||empty)+'</div>';
+  const initials=String(r.owner||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  box.innerHTML=riskHead(r,false)+
+    '<div class="rk-body"><div class="rk-grid"><div>'+
+      '<div class="rk-card"><h4>Description</h4>'+txt(r.desc,'No description yet.')+'</div>'+
+      '<div class="rk-card"><h4>Existing controls</h4>'+txt(r.controls,'None recorded.')+'</div>'+
+      '<div class="rk-card"><h4>Planned actions</h4>'+txt(r.actions,'None recorded.')+'</div>'+
+    '</div><div>'+
+      '<div class="rk-card"><h4>'+(r.type==='Opportunity'?'Opportunity priority':'Risk rating')+'</h4>'+riskScoreHtml(r)+'</div>'+
+      '<div class="rk-card"><h4>Details</h4>'+
+        '<div class="rk-kv"><span>Type</span><span>'+riskTypePill(r.type)+'</span></div>'+
+        '<div class="rk-kv"><span>Category</span><span>'+esc(r.cat||'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Standard(s)</span><span>'+(std.length?std.map(s=>'<span class="rk-std">'+esc(s)+'</span>').join(''):'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Likelihood</span><span>'+esc(r.like||'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Severity</span><span>'+esc(riskSevLabel(r.sev)||'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Owner</span><span>'+(r.owner?'<span class="rk-av">'+esc(initials)+'</span>'+esc(r.owner):'—')+'</span></div>'+
+        '<div class="rk-kv"><span>Review date</span><span>'+esc(r.review||'—')+(r.status!=='Closed'?riskDue(r.review):'')+'</span></div>'+
+        '<div class="rk-kv"><span>Status</span><span>'+(r.status?'<span class="pill '+pillCls(r.status)+'">'+esc(r.status)+'</span>':'—')+'</span></div>'+
+      '</div>'+
+    '</div></div>'+
+    '<div class="rk-card rk-mx-card"><h4>Risk Matrix (5+5)'+(rt?'<span class="rk-mx-hint">Likelihood '+rt.l+' + Severity '+rt.s+' = '+rt.n+'</span>':'<span class="rk-mx-hint">Not rated yet</span>')+'</h4>'+riskMatrix(rt)+'</div>'+
+    '</div>'+
+    '<div class="rk-foot"><button class="rk-del" onclick="riskDelete()">🗑 Delete</button><span class="sp"></span>'+
+      '<button class="btn ghost" onclick="riskClose()">Close</button><button class="btn" onclick="RK_MODE=\'edit\';riskDraw()">✎ Edit</button></div>';
+}
+// Edit mode: the rating as it will be, updated while Likelihood / Severity / Type change.
+function riskLive(){
+  const el=document.getElementById('rk-live');if(!el)return;
+  const v=id=>{const e=document.getElementById(id);return e?e.value:'';};
+  const r={like:v('rk-like'),sev:v('rk-sev'),type:v('rk-type')};
+  el.innerHTML='<span style="color:var(--faint,#98A2B3);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase">Rating</span>'+riskScoreHtml(r).replace('class="rk-score"','class="rk-score" style="gap:10px;transform:scale(.8);transform-origin:left center"')+'<span style="flex:1"></span>'+riskTypePill(r.type);
+}
+async function riskSave(){
+  const m=MODULES.risks,data=coll('risks'),rec=data.find(x=>x.id===RK_ID);if(!rec)return;
+  const err=document.getElementById('rk-err');const show=t=>{err.textContent=t;err.style.display='block';};
+  const missing=reqFieldMissingLabel(m,'rk-');if(missing)return show(missing+' is required.');
+  const upd=JSON.parse(JSON.stringify(rec));
+  m.fields.forEach(f=>{if(f.t==='computed'||f.t==='file')return;const el=document.getElementById('rk-'+f.k);if(el)upd[f.k]=el.value;});
+  const btn=document.getElementById('rk-save');if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  try{
+    let saved=upd;
+    if(isSrv('risks'))saved=await api('/api/records/risks/'+encodeURIComponent(upd.id),{method:'PUT',body:JSON.stringify(upd)});
+    const all=coll('risks');const i=all.findIndex(x=>x.id===saved.id);if(i>=0)all[i]=saved;collSet('risks',all);REC_AT.risks=0;
+    if(modKey()==='risks')renderListOnly();
+    toast('Saved.','ok');RK_MODE='view';riskDraw();
+  }catch(e){show(e.message||'Could not save.');if(btn){btn.disabled=false;btn.textContent='Save changes';}}
+}
+async function riskDelete(){
+  const id=RK_ID;if(!id)return;
+  closeModal('riskmodal');RK_ID=null;
+  await delRec(id);
 }
 /* ============ generic record View / Edit modals (opt-in via m.actionsCol) ============ */
 function viewRec(id){
@@ -9164,7 +9832,12 @@ async function saveRec(){
   // being submitted otherwise. Blank, specifically: a typed 0 (nothing
   // received, or nothing rejected) is a real, valid answer and must stay
   // allowed — this only catches the field never having been touched.
-  if(k==='grns'){
+  if(k==='stockmoves'){
+    const tEl=document.getElementById('f-type'),pEl=document.getElementById('f-po');
+    if(!(tEl&&tEl.value))return toast('Choose the Type.','err');
+    if(smType(tEl.value)===GRN_TYPE&&pEl&&pEl.value&&!GRL.length)return toast('The PO has no items to receive.','err');
+  }
+  if(k==='grns'||(k==='stockmoves'&&GRL.length)){
     if(!GRL.length)return toast('Select a PO to load its items before saving.','err');
     const blankRow=GRL.findIndex(l=>l.recvQty===''||l.recvQty==null||l.rejQty===''||l.rejQty==null);
     if(blankRow>=0)return toast('Receive Qty and Rejected Qty are required for every item (row '+(blankRow+1)+').','err');
@@ -9232,6 +9905,9 @@ async function saveRec(){
   }
   if(m.wlist){rec.wlines=WL.filter(l=>l.cat||l.svc||l.equip||l.eqdesc||l.qty);}
   if(m.polines){rec.polines=POL.filter(l=>l.item||l.qty||l.price);rec.amount=poTotals().grand.toFixed(2);rec.capex=rec.potype==='PO_FA';}
+  // A Goods Receipt against a PO: one line per PO line; qty = what goes into stock (received − rejected).
+  if(k==='stockmoves'&&smIsGrnPo(rec.type,rec.po)&&GRL.length){SML=GRL.map((l,i)=>({item:l.item,qty:String(Math.max(0,(+l.recvQty||0)-(+l.rejQty||0))),poQty:+l.poQty||0,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0,poIdx:l.poIdx!=null?l.poIdx:i}));}
+  else if(k==='stockmoves'){rec.po='';rec.vendor=smType(rec.type)===GRN_TYPE?(rec.vendor||''):'';}
   if(m.smlines){rec.smlines=SML.filter(l=>l.item||l.qty);rec.itemsSummary=rec.smlines.map(l=>(l.item||'')+(l.qty?' x'+l.qty:'')).filter(Boolean).join(', ');}
   if(m.grnlines){rec.grnlines=GRL.map(l=>({item:l.item,poQty:l.poQty,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0}));}
   if(m.vblines){rec.vblines=VBL.map(l=>({item:l.item,qty:+l.qty||0,price:+l.price||0}));}
@@ -9254,6 +9930,8 @@ async function saveRec(){
       // leaving this screen and coming back). Re-render the list now that
       // the sync has actually landed, so it reflects immediately instead.
       if(k==='grns'&&saved.po){await grnSyncPoStatus(saved.po);if(modKey()===k)renderListOnly();}
+      // The server moves the PO's receiving status when a Goods Receipt is saved; fetch it.
+      if(k==='stockmoves'&&isSrv('purchaseorders')){REC_AT.purchaseorders=0;recPull('purchaseorders').catch(()=>{});}
     }catch(e){
       /* The server refused it - a Viewer account, a validation fault - and
          that is worth stopping for, with the form still open and nothing
@@ -9938,40 +10616,36 @@ let SML=[{}];
 function stockAvailable(itemName){
   if(!itemName)return null;
   // Item Master doesn't deal with stock at all -- this is the running total
-  // of every saved Stock Transaction line that names this item, plus what
-  // Goods Receipts accepted of it (see grnStockLines()). null (shown as
-  // "N/A") means it's never appeared on either yet.
+  // of every saved Stock Transaction line that names this item (a Goods
+  // Receipt's line holds what it accepted: received − rejected). null
+  // (shown as "N/A") means it's never appeared on one yet.
   let total=0,found=false;
   coll('stockmoves').forEach(r=>{
-    const sign=(r.type==='Receipt'||r.type==='Adjustment +')?1:((r.type==='Issue'||r.type==='Adjustment -')?-1:0);
+    const sign=smSign(r.type);
     if(!sign)return;
     (r.smlines||[]).forEach(l=>{if(l.item===itemName){found=true;total+=sign*(+l.qty||0);}});
   });
-  grnStockLines().forEach(l=>{if(l.item===itemName){found=true;total+=l.qty;}});
   return found?total:null;
 }
-/* Goods Receipts put stock in: every GRN line's ACCEPTED quantity (Receive
-   Qty − Rejected Qty) of an item, priced at that PO line's price in the PO's
-   currency. A Service PO's lines are services, not stock, so they are left
-   out. One list for the Stock Report, the Stock Transaction Report and
-   stockAvailable(); worked out again only when GRNs / POs change. */
+/* What Goods Receipts (Stock Transactions of type GRN) brought in: each
+   line's accepted quantity, priced at its PO line's price in the PO's
+   currency (a GRN with no PO has no price). For the Stock Report's
+   Received (GRN) and Unit Price; worked out again only when they change. */
 let GRN_STOCK_CACHE={key:null,rows:[]};
 function grnStockLines(){
-  const grns=coll('grns'),pos=coll('purchaseorders');
-  const key=JSON.stringify([grns.map(g=>g.id+'|'+g.no+'|'+g.date+'|'+g.po+'|'+(g.grnlines||[]).map(l=>(l&&l.item)+'='+(l&&l.recvQty||0)+'/'+(l&&l.rejQty||0)).join(',')).join(';'),pos.map(p=>p.no+'|'+p.potype+'|'+p.cur+'|'+(p.polines||[]).map(l=>l.item+'@'+l.price).join(',')).join(';')]);
+  const grns=coll('stockmoves').filter(g=>smType(g.type)===GRN_TYPE),pos=coll('purchaseorders');
+  const key=JSON.stringify([grns.map(g=>g.id+'|'+g.no+'|'+g.date+'|'+g.po+'|'+(g.smlines||[]).map(l=>(l&&l.item)+'='+(l&&l.qty)+'@'+(l&&l.poIdx)).join(',')).join(';'),pos.map(p=>p.no+'|'+p.cur+'|'+(p.polines||[]).map(l=>l.item+'@'+l.price).join(',')).join(';')]);
   if(GRN_STOCK_CACHE.key===key)return GRN_STOCK_CACHE.rows;
   const poByNo=new Map(pos.map(p=>[p.no,p]));
   const rows=[];
   grns.forEach(g=>{
-    const po=poByNo.get(g.po)||{};
-    if(po.potype==='Service PO')return;
-    (g.grnlines||[]).forEach((gl,i)=>{
-      if(!gl)return;
-      const pl=(po.polines||[])[i]||{};
-      const item=gl.item||pl.item;
-      const qty=(+gl.recvQty||0)-(+gl.rejQty||0);
-      if(!item||qty<=0)return;
-      rows.push({id:g.id,no:g.no||'',date:g.date||'',item,qty,recv:+gl.recvQty||0,rej:+gl.rejQty||0,price:+pl.price||0,cur:po.cur||'',po:g.po||'',vendor:g.vendor||'',who:g.who||''});
+    const po=g.po?(poByNo.get(g.po)||{}):{};
+    (g.smlines||[]).forEach((gl,i)=>{
+      if(!gl||!gl.item)return;
+      const qty=+gl.qty||0;
+      if(qty<=0)return;
+      const pl=(po.polines||[])[gl.poIdx!=null?+gl.poIdx:i]||{};
+      rows.push({id:g.id,no:g.no||'',date:g.date||'',item:gl.item,qty,price:pl.item===gl.item?(+pl.price||0):0,cur:po.cur||'',po:g.po||''});
     });
   });
   GRN_STOCK_CACHE={key,rows};
@@ -10001,9 +10675,9 @@ function smAvailText(itemName){const v=stockAvailable(itemName);return v==null?'
 // need this warning. N/A (never seen on a Stock Transaction before) is left
 // alone too: there's no real number to compare against, so flagging it
 // would just be noise.
-const STOCK_DECREASE_TYPES=['Issue','Adjustment -','Transfer'];
+const STOCK_DECREASE_TYPES=[GIN_TYPE,'Adjustment -','Transfer'];
 function smLineOver(l,type){
-  if(!l||!l.item||!STOCK_DECREASE_TYPES.includes(type))return false;
+  if(!l||!l.item||!STOCK_DECREASE_TYPES.includes(smType(type)))return false;
   const avail=stockAvailable(l.item);
   if(avail==null)return false;
   return (+l.qty||0)>avail;
@@ -10036,6 +10710,12 @@ function smCheckLine(i){
 // it can turn every already-typed quantity into an over-draw (or clear one),
 // so every line needs re-checking, not just the one being edited.
 function smTypeChanged(){
+  // Switching to / from a Goods Receipt against a PO changes which grid is shown.
+  const poEl=document.getElementById('f-po');
+  const tEl=document.getElementById('f-type');
+  if(smType(tEl?tEl.value:'')!==GRN_TYPE)GRL=[];
+  else if(poEl&&poEl.value&&!GRL.length)grnPickPo();
+  smRefresh();
   SML.forEach((_,i)=>smCheckLine(i));
   // A new transaction's Doc No. preview follows its type (PR … for a Purchase Request).
   const noEl=document.getElementById('f-no'),typeEl=document.getElementById('f-type');
@@ -10080,7 +10760,7 @@ function stockValueTotals(rows){
   return parts.length?parts.join(' · '):'—';
 }
 function renderStockReport(){
-  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_report',renderStockReport); // live with the latest Stock Transactions and Goods Receipts
+  reportPull(['items','stockmoves','purchaseorders'],'inv_stock_report',renderStockReport); // live with the latest Stock Transactions (Goods Receipts included)
   const c=document.getElementById('content');
   const rows=stockReportRows();
   const lowCount=rows.filter(r=>r.low).length;
@@ -10090,7 +10770,7 @@ function renderStockReport(){
    '<div class="kpi"><span>At / Below Reorder Level</span><b'+(lowCount?' class="warn"':'')+'>'+lowCount+'</b></div>'+
    '<div class="kpi"><span>Total Stock Value</span><b style="font-size:18px">'+esc(stockValueTotals(rows))+'</b></div>'+
    '</div>'+
-   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock per item, from Stock Transactions and Goods Receipts (accepted qty)</span>'+
+   '<div class="card"><div class="card-h">Stock Report<span class="hint" style="font-weight:400"> — current stock per item, from Stock Transactions (a Goods Receipt counts its accepted qty)</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockReportPdf()">↓ Download PDF</button></span></div>'+
    '<div class="card-b"><div class="tblwrap"><table><thead><tr><th>Item No.</th><th>Item Description</th><th>Category</th><th>UoM</th><th class="num">Received (GRN)</th><th class="num">Current Stock Level</th><th class="num">Unit Price</th><th class="num">Stock Value</th><th class="num">Reorder Level</th></tr></thead><tbody>'+
     (rows.length?rows.map(r=>'<tr'+(r.low?' style="background:#FEF2F2"':'')+'><td>'+esc(r.code)+'</td><td>'+esc(r.desc)+'</td><td>'+esc(r.cat)+'</td><td>'+esc(r.unit)+'</td>'+
@@ -10117,15 +10797,9 @@ function stockReportPdf(){
    Transfer and PR move nothing in the total). Filters: dates, type, location (From or To), item,
    and a search on Doc No. / reference. Click a row to open the transaction. PDF like the Stock Report. */
 let STXR={from:'',to:'',type:'',loc:'',item:'',q:''};
-const GRN_TXN_TYPE='Goods Receipt';
-// A GRN row opens its Goods Receipt (for whoever can see Procurement); a Stock Transaction row opens the transaction.
-function stxrOpen(id,isGrn){
-  if(!isGrn)return smViewOpen(id);
-  if(!canSee('Procurement'))return toast('Goods Receipts are under Procurement, which your role cannot open.','err');
-  go('m_grns');grnEditOpen(id);
-}
+function stxrOpen(id){return smViewOpen(id);}
 const stxrQty=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}); // stock moves in whole units
-function stxrSign(type){return (type==='Receipt'||type==='Adjustment +')?1:((type==='Issue'||type==='Adjustment -')?-1:0);}
+function stxrSign(type){return smSign(type);}
 function stxrRows(){
   const codeOf=new Map(coll('items').map(it=>[it.name,it.code||'']));
   const q=STXR.q.trim().toLowerCase();
@@ -10133,38 +10807,30 @@ function stxrRows(){
   coll('stockmoves').forEach(r=>{
     if(STXR.from&&(r.date||'')<STXR.from)return;
     if(STXR.to&&(r.date||'')>STXR.to)return;
-    if(STXR.type&&r.type!==STXR.type)return;
+    if(STXR.type&&smType(r.type)!==STXR.type)return;
     if(STXR.loc&&r.from!==STXR.loc&&r.to!==STXR.loc)return;
-    if(q&&!((r.no||'').toLowerCase().includes(q)||(r.ref||'').toLowerCase().includes(q)))return;
+    if(q&&!((r.no||'').toLowerCase().includes(q)||(r.ref||'').toLowerCase().includes(q)||(r.po||'').toLowerCase().includes(q)))return;
     const sign=stxrSign(r.type);
     (r.smlines||[]).filter(l=>l.item||l.qty).forEach(l=>{
       if(STXR.item&&l.item!==STXR.item)return;
       const qty=+l.qty||0;
-      out.push({id:r.id,no:r.no||'',date:r.date||'',type:r.type||'',code:codeOf.get(l.item)||'',item:l.item||'',qty,
-        effect:sign*qty,sign,from:r.from||'',to:r.to||'',ref:r.ref||'',who:r.who||'',note:l.note||''});
+      const grnNote=l.recvQty!==undefined&&+l.rejQty?('Received '+fmt(+l.recvQty||0)+', rejected '+fmt(+l.rejQty||0)):'';
+      out.push({id:r.id,no:r.no||'',date:r.date||'',type:smType(r.type),code:codeOf.get(l.item)||'',item:l.item||'',qty,
+        effect:sign*qty,sign,from:smType(r.type)===GRN_TYPE?(r.vendor||r.from||''):(r.from||''),to:r.to||'',ref:r.ref||(r.po?'PO '+r.po:''),who:r.who||'',note:[l.note,grnNote].filter(Boolean).join(' · ')});
     });
-  });
-  // Goods Receipts: each accepted line is stock coming in (no location on a GRN).
-  if(!STXR.loc&&(!STXR.type||STXR.type===GRN_TXN_TYPE))grnStockLines().forEach(l=>{
-    if(STXR.from&&l.date<STXR.from)return;
-    if(STXR.to&&l.date>STXR.to)return;
-    if(STXR.item&&l.item!==STXR.item)return;
-    if(q&&!(l.no.toLowerCase().includes(q)||l.po.toLowerCase().includes(q)))return;
-    out.push({id:l.id,grn:true,no:l.no,date:l.date,type:GRN_TXN_TYPE,code:codeOf.get(l.item)||'',item:l.item,qty:l.qty,
-      effect:l.qty,sign:1,from:l.vendor,to:'',ref:l.po?'PO '+l.po:'',who:l.who,note:l.rej?('Received '+l.recv+', rejected '+l.rej):''});
   });
   return out.sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no,undefined,{numeric:true}));
 }
 function stxrEffectText(r){return r.sign>0?'+'+stxrQty(r.qty):r.sign<0?'−'+stxrQty(r.qty):'0 ('+(r.type==='Transfer'?'transfer':'no movement')+')';}
 function renderStockTxnReport(){
-  reportPull(['items','stockmoves','grns','purchaseorders'],'inv_stock_txn_report',renderStockTxnReport); // live with the latest Stock Transactions and Goods Receipts
+  reportPull(['items','stockmoves','purchaseorders'],'inv_stock_txn_report',renderStockTxnReport); // live with the latest Stock Transactions
   const c=document.getElementById('content');
   const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';
-  const types=[GRN_TXN_TYPE,'Receipt','Issue','Adjustment +','Adjustment -','Transfer','PR (Purchase Request)'];
-  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)).concat(grnStockLines().map(l=>l.item)))].sort((a,b)=>a.localeCompare(b));
+  const types=SM_TYPES;
+  const items=[...new Set(coll('stockmoves').flatMap(r=>(r.smlines||[]).map(l=>l.item).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
   const ctl='padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
   c.innerHTML='<div class="kpis" id="stxr-kpis"></div>'+
-   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction and Goods Receipt line, with its document number and effect on stock</span>'+
+   '<div class="card"><div class="card-h">Stock Transaction Report<span class="hint" style="font-weight:400"> — every Stock Transaction line (Goods Receipts and Issues included), with its document number and effect on stock</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="stockTxnReportPdf()">↓ Download PDF</button></span></div>'+
    '<div class="card-b">'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'+
@@ -10191,7 +10857,7 @@ function stxrRefresh(){
    '<div class="kpi"><span>Total Out (qty)</span><b'+(tout?' class="warn"':'')+'>'+stxrQty(tout)+'</b></div>';
   const t=document.getElementById('stxr-table');if(!t)return;
   t.innerHTML='<table><thead><tr><th>Doc No.</th><th>Date</th><th>Type</th><th>Item No.</th><th>Item Description</th><th class="num">Qty</th><th class="num">Stock Effect</th><th>From</th><th>To</th><th>Reference</th><th>By</th></tr></thead><tbody>'+
-   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="stxrOpen(\''+esc(r.id)+'\','+(r.grn?1:0)+')"'+(r.note?' title="'+esc(r.note)+'"':'')+'><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
+   (rows.length?rows.map(r=>'<tr class="rowlink" onclick="stxrOpen(\''+esc(r.id)+'\')"'+(r.note?' title="'+esc(r.note)+'"':'')+'><td style="white-space:nowrap"><b>'+esc(r.no||'—')+'</b></td><td style="white-space:nowrap">'+esc(r.date)+'</td>'+
      '<td><span class="pill '+pillCls(r.type)+'">'+esc(r.type||'—')+'</span></td><td>'+esc(r.code)+'</td><td>'+esc(r.item)+'</td>'+
      '<td class="num">'+stxrQty(r.qty)+'</td>'+
      '<td class="num" style="font-weight:700;color:'+(r.sign>0?'var(--teal)':r.sign<0?'var(--rose)':'var(--faint)')+'">'+stxrEffectText(r)+'</td>'+
@@ -10227,7 +10893,12 @@ function smGrid(rec){
   // one case; every re-render after that (smRefresh/smTypeChanged) has it.
   const typeEl=document.getElementById('f-type');
   const type=typeEl?typeEl.value:((rec&&rec.type)||'');
-  return '<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Items<span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick items from Item Master, one line per item — Available Stock updates as you pick</span></div>'+
+  // A Goods Receipt against a PO shows the PO's lines with Receive / Rejected
+  // Qty (the grid the old Goods Receipts page had); without a PO it is an
+  // ordinary list of items received.
+  if(smType(type)===GRN_TYPE&&GRL.length)return grnGrid(rec);
+  const grnHint=smType(type)===GRN_TYPE?'<div class="hint" style="margin:10px 0 0">Pick a <b>PO ref</b> above to receive against a Purchase Order, or list the items received below.</div>':'';
+  return grnHint+'<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Items<span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick items from Item Master, one line per item — Available Stock updates as you pick</span></div>'+
   '<div class="tblwrap sm-lines-wrap pogrid"><table><thead><tr>'+
     '<th style="width:26px">#</th><th style="width:280px">Item</th><th style="width:130px" class="num">Available Stock</th><th style="width:110px">Quantity</th><th>Note</th><th style="width:36px"></th>'+
   '</tr></thead><tbody>'+
@@ -10268,16 +10939,20 @@ function smViewOpen(id){
 function smViewHtml(rec){
   const detail=(label,html)=>'<div><div class="hint" style="margin-bottom:3px">'+esc(label)+'</div><div style="font-size:14.5px;font-weight:600">'+(html||'<span style="opacity:.4">—</span>')+'</div></div>';
   const lines=rec.smlines||[];
+  const grnPo=smIsGrnPo(rec.type,rec.po);
   return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;padding:2px 2px 20px;border-bottom:1px solid var(--line);margin-bottom:16px">'+
     detail('Doc No.',esc(rec.no||''))+
     detail('Date',esc(rec.date||''))+
-    detail('Type','<span class="pill '+pillCls(rec.type)+'" style="font-size:13px">'+esc(rec.type||'—')+'</span>')+
-    detail('From Location',esc(rec.from||''))+
+    detail('Type','<span class="pill '+pillCls(smType(rec.type))+'" style="font-size:13px">'+esc(smType(rec.type)||'—')+'</span>')+
+    (smType(rec.type)===GRN_TYPE?detail('PO ref',esc(rec.po||''))+detail('Vendor',esc(rec.vendor||'')):detail('From Location',esc(rec.from||'')))+
     detail('To Location',esc(rec.to||''))+
     detail('Reference (PO/WO)',esc(rec.ref||''))+
     detail('By',esc(rec.who||''))+
   '</div>'+
   '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px">Items</div>'+
+  (grnPo?'<div class="tblwrap pogrid"><table><thead><tr><th>Item</th><th class="num">PO Qty</th><th class="num">Received</th><th class="num">Rejected</th><th class="num">Into Stock</th><th class="num">Available Stock</th></tr></thead><tbody>'+
+    lines.map(l=>'<tr><td>'+esc(l.item||'—')+'</td><td class="num">'+fmt(+l.poQty||0)+'</td><td class="num">'+fmt(+l.recvQty||0)+'</td><td class="num">'+fmt(+l.rejQty||0)+'</td><td class="num" style="font-weight:700;color:var(--teal)">+'+fmt(+l.qty||0)+'</td><td class="num" style="'+smAvailStyle(l.item)+'">'+smAvailText(l.item)+'</td></tr>').join('')+
+    '</tbody></table></div>':
   '<div class="tblwrap pogrid"><table><thead><tr><th>Item</th><th class="num">Available Stock</th><th class="num">Quantity</th><th>Note</th></tr></thead><tbody>'+
    (lines.length?lines.map(l=>{
      const over=smLineOver(l,rec.type);
@@ -10287,8 +10962,9 @@ function smViewHtml(rec){
      '<td>'+esc(l.note||'')+'</td></tr>';
    }).join(''):
     '<tr><td colspan="4" class="hint">No items on this transaction.</td></tr>')+
-  '</tbody></table></div>'+
+  '</tbody></table></div>')+
   '<div class="actions" style="justify-content:flex-end;margin-top:18px">'+
+   (grnPo?'<button class="btn ghost" onclick="grnPdf(\''+rec.id+'\')">↓ GRN PDF</button>':'')+
    '<button class="btn ghost" onclick="closeModal(\'smviewmodal\')">Close</button>'+
    '<button class="btn" onclick="closeModal(\'smviewmodal\');smEditOpen(\''+rec.id+'\')">✎ Edit</button>'+
   '</div>';
@@ -10505,7 +11181,8 @@ function grnPickPo(){
   const po=coll('purchaseorders').find(p=>p.no===(el?el.value:''));
   if(!po)return;
   if(po.vendor&&document.getElementById('f-vendor'))selxPick('f-vendor',po.vendor);
-  GRL=(po.polines||[]).map(l=>({item:l.item,poQty:+l.qty||0,recvQty:'',rejQty:''}));
+  GRL=(po.polines||[]).map((l,i)=>({item:l.item,poQty:+l.qty||0,recvQty:'',rejQty:'',poIdx:i}));
+  if(modKey()==='stockmoves'){const ref=document.getElementById('f-ref');if(ref&&!ref.value)ref.value='PO '+po.no;}
   grnRefresh();
 }
 /* Vendor Bills' "PO ref" picks from the same list of Received / Partially
@@ -10539,7 +11216,7 @@ function vbPickPo(){
 // the DOM id "f-po" — one dispatcher routes the pick to whichever module is
 // actually open instead of the two modules fighting over SELX_CB['f-po'].
 SELX_CB['f-po']=function(){
-  if(modKey()==='grns')grnPickPo();
+  if(modKey()==='grns'||modKey()==='stockmoves')grnPickPo();
   else if(modKey()==='vendorbills')vbPickPo();
 };
 // Resolves which PO this grid's lines are priced against — record-first,
@@ -10584,7 +11261,7 @@ function grnQtyInput(i,field,el){
   GRL[i][field]=el.value;
   grnRefreshRow(i);
 }
-function grnRefresh(){renderModule._lk=true;const z=document.getElementById('grn-zone');if(z)z.innerHTML=grnGrid(null);}
+function grnRefresh(){if(modKey()==='stockmoves')return smRefresh();renderModule._lk=true;const z=document.getElementById('grn-zone');if(z)z.innerHTML=grnGrid(null);}
 function grnRefreshRow(i){
   const el=document.getElementById('grn-tot-'+i);if(el)el.textContent=fmt(grnLineTotal(GRL[i]));
   const po=grnPoFor();
@@ -10611,7 +11288,9 @@ function grnRefreshRow(i){
    EVERY GRN against the PO (grnReceivedQty(), no excludeId — a finished,
    saved document, not a live edit), same math as the on-screen panel. */
 function grnPdf(id){
-  const r=coll('grns').find(x=>x.id===id);
+  // A Goods Receipt is a Stock Transaction now; shaped the way this sheet reads one.
+  const sm=coll('stockmoves').find(x=>x.id===id);
+  const r=sm?{...sm,grnlines:(sm.smlines||[]).map(l=>({item:l.item,poQty:+l.poQty||0,recvQty:+l.recvQty||0,rejQty:+l.rejQty||0}))}:coll('grns').find(x=>x.id===id);
   if(!r){alert('Save the record first.');return;}
   const po=coll('purchaseorders').find(p=>p.no===r.po)||{};
   const vend=coll('vendors').find(v=>v.name===r.vendor)||{};
@@ -19326,6 +20005,8 @@ function syncSkip(k){
   /* The verifier that lets this machine sign somebody in with no
      connection. Per-machine on purpose; it does not leave. */
   if(k===P+'offline_auth')return true;
+  // The locations list lives on the server (job_log_locations); each machine only caches it.
+  if(k===P+'job_locations')return true;
   return SERVER_MODS.has(k.slice(P.length))||k===P+'quotes'; // 'quotes' is a read-only mirror of the CRM quotations
 }
 function syncKeys(){return allKeys().filter(k=>!syncSkip(k));}
@@ -19588,6 +20269,7 @@ document.addEventListener('drop',e=>{const dz=document.getElementById('ir-drop')
   /* The store first: until IndexedDB has been read into memory, every
      collection is only as complete as localStorage's copy of it. */
   await idbBoot();
+  jobLocApply(); // the cached locations list, until a fresh one arrives
   calibMigrate();
   route=lsGet('ui_route','dashboard');
   /* A reload starts a fresh report rather than reopening what was in the
