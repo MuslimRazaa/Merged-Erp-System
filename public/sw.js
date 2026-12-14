@@ -109,6 +109,29 @@ self.addEventListener('fetch', (e) => {
      the build until the person asks for another one, so there is nothing
      to check with the network first - and this is what makes it open at
      all on a rig. */
+  /* A page of its own that the app opens in a frame - the Card Studio,
+     card-studio.html - is not the app, and must not be answered with it:
+     a frame's load is a navigation too, and the branch below hands every
+     navigation the app's own index.html, which is how the employee form's
+     card tab came to show the ERP inside itself. Such a page comes from
+     the network, and from its last copy when there is none. */
+  if (req.mode === 'navigate' && /\.html?$/i.test(url.pathname)
+      && !/\/(index|premier-erp)\.html?$/i.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      } catch (err) {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        throw err;
+      }
+    })());
+    return;
+  }
+
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);

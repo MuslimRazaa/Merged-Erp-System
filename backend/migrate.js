@@ -882,6 +882,10 @@ async function migrate() {
     try { await pool.query(`ALTER TABLE erp_employee_profile ADD COLUMN ${col}`); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }
+  // Employee form's "Card & Mail Signature" tab: the digital business card
+  // and email signature HR sets up for each person (one JSON object).
+  try { await pool.query('ALTER TABLE erp_employee_profile ADD COLUMN business_card JSON NULL'); }
+  catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   // "JLR — Reference only" (ISO access): may fill in Operations' Reference field and nothing else.
   // The ISO server adds the same column (migrate-add-jlr-permissions.js); whichever starts first wins.
   try { await pool.query('ALTER TABLE employees ADD COLUMN jlr_reference_access TINYINT(1) DEFAULT 0'); }
