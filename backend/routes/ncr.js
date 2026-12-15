@@ -5,9 +5,11 @@
    routes/records.js). This file is everything that happens to it after
    it is written, and who may do which part:
 
-     owner     the employee who raised it. Fills Section A, says who it
-               belongs to (the approver), and later records the follow-ups.
-     approver  the employee it was sent to. Sees the whole form, and may
+     owner     the employee who raised it. Fills Section A, and later
+               records the follow-ups.
+     approver  the Concerned Dept. Personnel named in Section A; saving the
+               form sends it to them. When the name is of somebody outside
+               the ERP, the form comes back to the owner, who is then both. Sees the whole form, and may
                write four things on it: root cause, correction to be
                taken, corrective action and the target date.
 
@@ -35,7 +37,7 @@ const MAX_FOLLOWUPS = 3;
 const APPROVER_FIELDS = ['rootcause', 'correction', 'ca', 'due'];
 // Written only by the routes below - an ordinary save of the form can neither set nor lose them.
 // (`pa`, preventive action, is no longer asked for; what was written in it stays.)
-const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
+const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
 
 const isAdminTier = (role) => role === 'Administrator' || role === 'Sub Admin';
 const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(s));
@@ -98,7 +100,7 @@ function decorate(req, row) {
   rec._can = {
     edit: writes && compliance && keeper && (!closed || admin),
     del: writes && compliance && keeper,
-    send: writes && keeper && !rec.respondedAt && !closed,
+    attach: writes && (owner || approver || admin) && (!closed || admin),
     respond: writes && approver && !closed && !rec.fu.length,
     follow: writes && keeper && !closed && isYmd(rec.due) && rec.fu.length < MAX_FOLLOWUPS,
     refollow: writes && keeper && !closed && rec.fu.length > 0,
@@ -113,6 +115,27 @@ function mayRead(req, row) {
 async function mayReadId(req, id) {
   const row = await loadRow(pool, id);
   return !!row && mayRead(req, row);
+}
+
+/* Whose desk the form goes to: the person named in Section A. A name that is
+   not an employee's, or an employee who could not open and fill the form,
+   brings it back to the owner; viaOwner says which of these it was. */
+const canFill = (p) => !!p.role && p.active !== 0 && p.role !== 'Viewer';
+async function receiverFor(db, rec, owner) {
+  const [all] = await db.query(
+    `SELECT e.id, e.full_name AS name, e.department AS dept, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
+      WHERE TRIM(e.full_name) = ? AND COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.id`, [rec.cperson]);
+  const own = (viaOwner) => ({ id: owner.id, name: owner.name, viaOwner });
+  if (!all.length) return own('outside');
+  if (all.some((p) => p.id === owner.id)) return own('self');
+  let hit = all;
+  if (all.length > 1) {   // namesakes: the concerned department tells them apart
+    const same = (p) => String(p.dept || '').trim().toLowerCase() === String(rec.cdept || '').trim().toLowerCase();
+    hit = all.filter(same);
+    if (!hit.length) throw new Refused(409, `There are ${all.length} employees called ${rec.cperson}. Choose the right one's department as Concerned Department.`);
+  }
+  const p = hit.find(canFill);
+  return p ? { id: p.id, name: p.name, viaOwner: '' } : own('nologin');
 }
 
 /* ---------------- what records.js asks before it writes ----------------
@@ -138,6 +161,27 @@ async function guardSave(db, req, id, rec) {
     if (was && was[k] !== undefined) rec[k] = was[k]; else delete rec[k];
   });
   if (!rec.status) rec.status = 'Open';
+  rec.cdept = text(rec.cdept); rec.cperson = text(rec.cperson).slice(0, 255);
+  if (rec.status === 'Closed') return;
+  if (!rec.cperson) throw new Refused(400, 'Name of Concerned Dept. Personnel is required.');
+  if (was && was.approverId && text(was.cperson) === rec.cperson) return;
+  const [[mine]] = await db.query('SELECT id, full_name AS name FROM employees WHERE employee_id = ? LIMIT 1', [rows[0] ? rows[0].created_by : req.erpUser.employeeId]);
+  const to = await receiverFor(db, rec, mine || { id: req.erpUser.id, name: req.erpUser.name });
+  if (rec.approverId === to.id) { rec.viaOwner = to.viaOwner; return; }
+  if (was && was.respondedAt) throw new Refused(409, `${was.approverName} has already filled Section B, so the form cannot go to somebody else.`);
+  if (was && was.approverId) await clearNotices(db, id, 'ncr-%', was.approverId);
+  Object.assign(rec, { approverId: to.id, approverName: to.name, viaOwner: to.viaOwner, sentAt: new Date().toISOString() });
+  await notify(db, to.id, req.erpUser.id, 'ncr-assigned', id, `${carName(rec)} has been sent to you`,
+    `${req.erpUser.name} sent it. Fill the root cause, correction to be taken, corrective action and target date.`);
+}
+/* Attached documents: the owner and the approver each add their own, and take off only their own. */
+async function guardFile(req, id, fid) {
+  const row = await loadRow(pool, id);
+  if (!row) throw new Refused(404, 'That form is no longer there.');
+  if (!decorate(req, row)._can.attach) throw new Refused(403, 'Only the person who raised this form and the person it was sent to can change its documents, while it is open.');
+  if (fid === undefined || isAdminTier(req.erpUser.role)) return;
+  const [[f]] = await pool.query(`SELECT uploaded_by FROM erp_record_files WHERE module = '${MOD}' AND record_id = ? AND id = ?`, [id, fid]);
+  if (f && f.uploaded_by !== req.erpUser.employeeId) throw new Refused(403, 'This document was attached by somebody else.');
 }
 async function guardDelete(req, id) {
   const row = await loadRow(pool, id);
@@ -194,18 +238,6 @@ async function change(req, id, fn) {
   });
 }
 
-/* Who a form can be sent to: everybody active, marked when they could not open it. */
-router.get('/people', handle(async (req, res) => {
-  const [rows] = await pool.query(
-    `SELECT e.id, e.employee_id AS code, e.full_name AS name, e.department AS dept, p.designation, r.role, r.active
-       FROM employees e LEFT JOIN erp_employee_profile p ON p.employee_id = e.id LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
-      WHERE COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.full_name`);
-  res.json(rows.map((r) => ({
-    id: r.id, code: r.code, name: r.name, dept: r.dept || '', designation: r.designation || '',
-    blocked: !r.role || r.active === 0 ? 'No ERP login' : r.role === 'Viewer' ? 'Read-only account' : '',
-  })));
-}));
-
 /* Everything that is this person's: sent to them, or raised by them. */
 router.get('/inbox', handle(async (req, res) => {
   const me = req.erpUser;
@@ -252,31 +284,11 @@ router.post('/:id/seen', handle(async (req, res) => {
   res.json({ ok: true });
 }));
 
-/* "Belongs to": the owner names the approver. */
-router.post('/:id/send', handle(async (req, res) => {
-  const approverId = +(req.body && req.body.approverId);
-  const [[p]] = await pool.query(
-    `SELECT e.id, e.full_name, e.status, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id WHERE e.id = ?`, [approverId || 0]);
-  if (!p || p.status === 'Inactive') throw new Refused(400, 'Choose the employee this form belongs to.');
-  if (!p.role || p.active === 0) throw new Refused(400, `${p.full_name} has no ERP login, so the form could not be opened. HR can grant it on the Employees form.`);
-  if (p.role === 'Viewer') throw new Refused(400, `${p.full_name} has a read-only account and could not fill the form.`);
-  const rec = await change(req, req.params.id, async (r, d, db, row) => {
-    if (!d._can.send) throw new Refused(r.respondedAt ? 409 : 403, r.respondedAt ? `${r.approverName} has already responded, so it cannot be sent to somebody else.` : 'Only the person who raised this form can send it.');
-    if (p.id === row.owner_id) throw new Refused(400, 'The form cannot be sent to the person who raised it. Choose somebody else.');
-    if (r.approverId && r.approverId !== p.id) await clearNotices(db, req.params.id, 'ncr-%', r.approverId);
-    r.approverId = p.id; r.approverName = p.full_name; r.sentAt = new Date().toISOString();
-    await notify(db, p.id, req.erpUser.id, 'ncr-assigned', req.params.id, `${carName(r)} has been sent to you`,
-      `${req.erpUser.name} raised it. Fill the root cause, correction to be taken, corrective action and target date.`);
-  });
-  await audit(req.erpUser.employeeId, 'ncr-sent', `${rec.no || rec.id} -> ${p.full_name}`);
-  res.json(rec);
-}));
-
 /* The approver's four fields. */
 router.put('/:id/respond', handle(async (req, res) => {
   const b = req.body || {};
   const rec = await change(req, req.params.id, async (r, d, db, row) => {
-    if (d._role !== 'approver') throw new Refused(403, 'Only the employee this form was sent to can fill these fields.');
+    if (r.approverId !== req.erpUser.id) throw new Refused(403, 'Only the employee this form was sent to can fill these fields.');
     if (!d._can.respond) throw new Refused(409, r.fu.length ? 'A follow-up has already been recorded, so the response can no longer be changed.' : 'This form can no longer be changed.');
     const v = { rootcause: text(b.rootcause), correction: text(b.correction), ca: text(b.ca), due: text(b.due) };
     if (!v.rootcause) throw new Refused(400, 'Root Cause is required.');
@@ -330,4 +342,4 @@ router.put('/:id/followup/:n', handle(async (req, res) => {
   res.json(rec);
 }));
 
-module.exports = { router, guardSave, guardDelete, afterDelete, decorate, mayReadId, loadRow, Refused, ROW_SQL, FLOW_FIELDS };
+module.exports = { router, guardSave, guardFile, guardDelete, afterDelete, decorate, mayReadId, loadRow, Refused, ROW_SQL, FLOW_FIELDS };

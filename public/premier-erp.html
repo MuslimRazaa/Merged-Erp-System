@@ -258,6 +258,12 @@ input.nospin-num::-webkit-outer-spin-button,input.nospin-num::-webkit-inner-spin
 .selx-pan .selx-mopt span{flex:1;text-align:left}
 .selx-pan .selx-mopt.on span{font-weight:600}
 .selx-grp{padding:9px 13px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);background:var(--bg);position:sticky;top:0}
+.selx-free{padding:9px 13px;font-size:12px;color:var(--faint);border-bottom:1px solid var(--line)}
+.selx-free.go{color:var(--brand);font-weight:700;font-size:13.5px;cursor:pointer;background:#FFF5F6}
+.ltabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ltab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:600;color:var(--soft,#667085);cursor:pointer}
+.ltab b{font-size:11px;background:#F2F4F7;border-radius:999px;padding:2px 8px;margin-left:4px}
+.ltab.on{background:var(--brand);border-color:var(--brand);color:#fff}.ltab.on b{background:rgba(255,255,255,.22)}
 .selx-none{padding:12px 13px;color:var(--faint);font-size:13px}
 
 .actions{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
@@ -408,19 +414,10 @@ table:has(.nc-acts) th,table:has(.nc-acts) td{padding-left:8px;padding-right:8px
 .nc-err{display:none;color:#B42318;background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-top:12px}
 .nc-ro .del,.nc-ro .dropzone,.nc-ro input[type=file]{display:none}
 @media(max-width:760px){.nc-kv,.nc-fus,#ncrmodal .fgrid{grid-template-columns:1fr}}
-#ncrsendmodal{z-index:110}#ncralert{z-index:105}
-#ncrsendmodal .box,#ncralert .box{max-width:560px;width:94%;padding:0;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
-#ncrsendmodal .rk-head,#ncralert .rk-head{padding:20px 24px 18px}
-#ncrsendmodal .rk-title,#ncralert .rk-title{font-size:20px;margin-bottom:4px}
-.nc-hsub{font-size:12.5px;opacity:.9;position:relative;z-index:1}
-.nc-pq{margin:16px 20px 8px;display:block}.nc-pq input{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:13.5px}
-.nc-people{overflow:auto;padding:2px 12px 12px;max-height:44vh;min-height:140px}
-.nc-p{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:1.5px solid transparent;border-radius:12px;padding:9px 10px;cursor:pointer;font:inherit;color:var(--ink)}
-.nc-p:hover{background:#F7F7FA}.nc-p.on{border-color:var(--brand);background:#FFF5F6}
-.nc-p[disabled]{opacity:.5;cursor:not-allowed}
-.nc-p .av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
-.nc-p b{display:block;font-size:13.5px}.nc-p small{color:var(--soft,#667085);font-size:11.5px}.nc-p em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:#B45309}
-.nc-p .tk{margin-left:auto;color:var(--brand);font-weight:800}
+#ncralert{z-index:105}
+#ncralert .box{max-width:560px;width:94%;padding:0;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+#ncralert .rk-head{padding:20px 24px 18px}
+#ncralert .rk-title{font-size:20px;margin-bottom:4px}
 .nc-list{display:grid;gap:12px}
 .nc-item{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid #D0D5DD;border-radius:14px;padding:13px 16px}
 .nc-item.hot{border-left-color:#E11D2E;background:#FFFBFB}
@@ -1885,7 +1882,8 @@ trainings:{g:'Human Resources',ic:'✎',name:'Training & Competence',cols:2,att:
     {n:d.filter(r=>trainingStatus(r)==='Expiring').length,l:'Expiring within 30 days',warn:1},
     {n:d.filter(r=>trainingStatus(r)==='Planned').length,l:'Not yet completed'}]},
 /* ---------------- COMPLIANCE ---------------- */
-docs:{g:'Compliance',ic:'§',name:'Controlled Documents',fields:[T('docno','Doc no.','QMS-PR-01'),T('title','Title'),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','Other']),S('dtype','Type',['Manual','Procedure','Work instruction','Form','Policy','Plan']),T('rev','Revision','0'),D('effdate','Effective date'),D('review','Next review'),T('owner','Owner'),S('status','Status',['Draft','Under review','Approved','Obsolete'])],list:['docno','title','std','dtype','rev','review','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Approved').length,l:'Approved documents'}]},
+docs:{g:'Compliance',ic:'§',name:'Controlled Documents',fields:[T('docno','Doc no.','IMS-POL-001'),T('title','Title'),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','Other']),S('dtype','Type',['Manual','Procedure','Work instruction','Form','Policy','Plan']),T('rev','Revision','0'),D('effdate','Effective date'),D('review','Next review'),T('owner','Owner'),S('status','Status',['Draft','Under review','Approved','Obsolete'])],list:['sno','docno','title','std','dtype','rev','review','status'],list_presorted:1,sort:docOrder,
+  tabs:[{id:'all',name:'All'},{id:'pol',name:'Policy',test:r=>docKind(r)===0},{id:'pro',name:'Procedure',test:r=>docKind(r)===1},{id:'form',name:'Forms',test:r=>docKind(r)===2}],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Approved').length,l:'Approved documents'}]},
 audits:{g:'Compliance',ic:'☑',name:'Audits',fields:[T('no','Audit no.','AUD-2026-01'),S('atype','Type',['Internal','External / CB','Client','Supplier']),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001']),D('date','Date'),T('auditor','Auditor(s)'),T('scope','Scope / area'),N('findings','Findings count'),S('status','Status',['Planned','In progress','Report issued','Closed']),A('summary','Summary')],list:['no','atype','std','date','auditor','findings','status'],badge:r=>r.status},
 /* The fields are those of FM-002-01, in its order. The `noform` ones are not
    asked for on the new form: the approver fills them, or the server keeps
@@ -1895,8 +1893,8 @@ ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',rowActs:'ncrActs',onPick:{rpname
   {...REF('rpname','Name of Reporting Personnel','employees','name'),req:1,auto:1,fn:()=>SESSION?SESSION.name:'',optLabel:n=>ncrPersonLabel(n)},
   {...REF('rpdept','Department of Reporting Personnel','shared_departments','name'),req:1,auto:1,fn:()=>ncrDeptOf(SESSION?SESSION.name:'')},
   {...D('date','Reporting Date'),req:1,auto:1,fn:()=>today()},
-  {...REF('cdept','Concerned Department','shared_departments','name'),req:1},
-  {...REF('cperson','Name of Concerned Dept. Personnel','employees','name'),optLabel:n=>ncrPersonLabel(n)},
+  {...REF('cdept','Concerned Department','shared_departments','name'),req:1,free:1},
+  {...REF('cperson','Name of Concerned Dept. Personnel','employees','name'),req:1,free:1,optLabel:n=>ncrPersonLabel(n)},
   SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','N/A']),
   {...R1('nctype','Type of Non-Conformance',['a) Service/Product non-conformance','b) Internal Audit','c) Customer Complaint','d) Regulatory Finding','e) System/Process non-conformance','f) Vendor / Sub contracting','g) Others :']),req:1},{...A('desc','Details of Non-Conformity'),req:1},
   S('category','Category of Non-Conformance',['Minor','Major','Needs Improvement']),
@@ -1905,6 +1903,7 @@ ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',rowActs:'ncrActs',onPick:{rpname
   ...[A('rootcause','Root Cause'),A('correction','Correction to be Taken'),A('ca','Corrective Action'),D('due','Target Date'),A('pa','Preventive Action'),T('ownerName','Raised by'),T('approverName','Belongs to'),T('status','Status')].map(f=>({...f,noform:1}))],
   list:['no','date','nctype','desc','ownerName','approverName','due','status'],
   cellHtml:{no:r=>'<b style="white-space:nowrap">'+(ncrHot(r.id)?'<span class="nc-dot sm"></span> ':'')+esc(r.no||'')+'</b>',date:r=>'<span style="white-space:nowrap">'+esc(ncrDate(r.date))+'</span>',nctype:r=>r.nctype?'<div class="rk-desc" style="min-width:110px;max-width:170px" title="'+esc(r.nctype)+'">'+esc(r.nctype)+'</div>':'<span class="hint">—</span>',desc:r=>r.desc?'<div class="rk-desc" title="'+esc(r.desc)+'">'+esc(r.desc)+'</div>':'<span class="hint">—</span>',
+    approverName:r=>r.approverId?esc(ncrTo(r))+(r.viaOwner==='outside'?'<div class="nc-sub">Not an employee</div>':r.viaOwner==='nologin'?'<div class="nc-sub">No ERP login</div>':''):'<span class="hint">—</span>',
     due:r=>ncrDueCell(r),status:r=>ncrStatusCell(r)},
   badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status!=='Closed').length,l:'Open NCRs',warn:1},{n:d.filter(r=>r.approverId&&!r.respondedAt&&r.status!=='Closed').length,l:'Waiting for response'},{n:d.filter(r=>r.approverId&&r._wait&&r._wait.due).length,l:'Follow-up due',warn:1}]},
 risks:{g:'Compliance',ic:'◮',name:'Risk & Opportunity',customView:'riskViewOpen',customEdit:'riskEditOpen',
@@ -2055,7 +2054,7 @@ if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access req
    button, the sidebar, a jump to another module. After the checks above,
    so a refused move does not clear the form the person is still on. */
 if(route==='insp_report'&&r!=='insp_report'&&typeof irFormLeave==='function')irFormLeave();
-route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
+if(r!==route)NCR_STAGE=[];route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
 
 /* ============ generic module screens ============ */
 let editId=null,filterQ='';
@@ -9114,6 +9113,8 @@ const SELX_CB={};
 /* id -> fn(value) giving the words shown for a value, where they are more than
    the value itself (a person's name with the designation). Set by selx(). */
 const SELX_LAB={};
+/* ids whose box also accepts a name that is not in the list (a REF field with `free`). */
+const SELX_FREE=new Set();
 function selxLab(id,v){return SELX_LAB[id]&&v?SELX_LAB[id](v):v;}
 function selx(id,value,options,onpick,placeholder,noClear,lab){
   if(onpick)SELX_CB[id]=onpick;
@@ -9315,6 +9316,14 @@ function selxFilter(id){
   });
   const none=w.querySelector('.selx-none');
   if(none)none.remove();
+  if(SELX_FREE.has(id)){
+    const typed=w.querySelector('.selx-q').value.trim().replace(/\s+/g,' '),same=[...w.querySelectorAll('.selx-list .selx-opt')].some(o=>(o.dataset.v||'').toLowerCase()===typed.toLowerCase());
+    let row=w.querySelector('.selx-free');
+    if(!row){row=document.createElement('div');w.querySelector('.selx-q').after(row);}
+    row.className='selx-free'+(typed&&!same?' go':'');row.dataset.v=typed;row.onclick=()=>{if(row.classList.contains('go'))selxPick(id,row.dataset.v);};
+    row.textContent=typed&&!same?'\u270e Use \u201c'+typed+'\u201d':'Not in the list? Type the name above.';
+    if(!shown)return;
+  }
   if(!shown)w.querySelector('.selx-list').insertAdjacentHTML('beforeend','<div class="selx-none">Nothing matches that.</div>');
 }
 function selxKey(id,ev){
@@ -9323,6 +9332,7 @@ function selxKey(id,ev){
   ev.preventDefault();
   const first=[...document.getElementById('selx-'+id).querySelectorAll('.selx-opt')].find(o=>!o.hidden&&o.dataset.v);
   if(first)selxPick(id,first.dataset.v);
+  else{const w=document.querySelector('#selx-'+id+' .selx-free.go');if(w)selxPick(id,w.dataset.v);}
 }
 function selxPick(id,v){
   const w=document.getElementById('selx-'+id),h=document.getElementById(id);
@@ -9453,7 +9463,8 @@ function fieldInput(f,v,idPrefix,onSelectChange){
       if(pv)rows=rows.filter(r=>String(r[f.narrowBy]||'').trim().toLowerCase()===pv);
     }
     const opts=[...new Set(rows.map(r=>r[f.dk]).filter(Boolean))];
-    return selx(idPrefix+f.k,v,opts,onSelectChange||null,'\u2014 choose \u2014',false,f.optLabel);
+    if(f.free)SELX_FREE.add(idPrefix+f.k);
+    return selx(idPrefix+f.k,v,opts,onSelectChange||null,f.free?'\u2014 choose or type \u2014':'\u2014 choose \u2014',false,f.optLabel);
   }
   if(f.t==='radio1')return radio1Html(idPrefix+f.k,v,f.o);
   if(f.t==='selectm')return selxMulti(idPrefix+f.k,v,f.o,onSelectChange||null,'— choose —');
@@ -9612,7 +9623,7 @@ function renderModule(){
     (m.smlines?'<div id="sm-zone">'+smGrid(rec)+'</div>':'')+
     (m.grnlines?'<div id="grn-zone">'+grnGrid(rec)+'</div>':'')+
     (m.vblines?'<div id="vb-zone">'+vbGrid(rec)+'</div>':'')+
-    '<div class="actions"><button class="btn" onclick="saveRec()">'+(editId?'Update record':'Save record')+'</button>'+(editId?'<button class="btn ghost" onclick="editId=null;closeModal(\''+(MODAL_EDIT_ID[k]||'grnmodal')+'\');render()">Cancel</button>':(m.newScreen?'<button class="btn ghost" onclick="ADD_SCREEN=false;renderModule._lk=false;render()">← Back to list</button>':'<button class="btn ghost" onclick="renderModule._lk=false;render()">Clear</button>'))+
+    '<div class="actions"><button class="btn" onclick="saveRec()">'+(editId?'Update record':'Save record')+'</button>'+(editId?'<button class="btn ghost" onclick="editId=null;closeModal(\''+(MODAL_EDIT_ID[k]||'grnmodal')+'\');render()">Cancel</button>':(m.newScreen?'<button class="btn ghost" onclick="ADD_SCREEN=false;renderModule._lk=false;render()">← Back to list</button>':'<button class="btn ghost" onclick="renderModule._lk=false;NCR_STAGE=[];render()">Clear</button>'))+
     (m.lines&&editId?'<span class="sp"></span><button class="btn ghost" onclick="quotePreview(\''+editId+'\')">⌘ Preview / Print</button><button class="btn ghost" onclick="quotePdf(\''+editId+'\')">↓ Download PDF</button><button class="btn ghost" onclick="quoteEmail(\''+editId+'\')">✉ Send by email</button>':'')+
     (DOCPDF[k]&&editId?'<span class="sp"></span><button class="btn ghost" onclick="docPdf(\''+k+'\',\''+editId+'\')">↓ Download PDF — '+DOCPDF[k].title.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+'</button>':'')+
     '</div></div></div>'+
@@ -9622,9 +9633,9 @@ function renderModule(){
     // their Edit modal shows the real attach/photo panel instead (and a
     // brand new record's modal opens automatically right after saving, see
     // saveRec() below, so there's still a button to attach to right away).
-    (m.actionsCol?'':(m.photo?photoPanel(k,editId):'')+((m.g==='Compliance'||m.att)?attPanel(k,editId):''));
+    (m.actionsCol?'':(m.photo?photoPanel(k,editId):'')+(k==='ncrs'&&!editId?ncrStagePanel():(m.g==='Compliance'||m.att)?attPanel(k,editId):''));
   const q=filterQ.toLowerCase();
-  const rows=data.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));
+  const rows=listTabRows(m,k,data.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)));
   if(m.sort)rows.sort(m.sort);
   const list=m.nolist?'':'<div class="card"><div class="card-h">'+m.name+' <span class="pill b">'+data.length+'</span><span class="sp"></span>'+
     (m.newScreen?'<button class="btn" onclick="ADD_SCREEN=true;render()">+ New Record</button> ':'')+
@@ -9633,6 +9644,7 @@ function renderModule(){
     // grouped, expand-on-click markup isn't that, so it gets its own
     // bespoke report button (m.customReport) instead.
     (m.customReport?'<button class="btn ghost small" title="Download PDF" onclick="'+m.customReport+'()">↓ Download PDF</button>':expBtns('list-zone',k))+'</div><div class="card-b">'+
+    (m.tabs?'<div class="ltabs no-print" id="list-tabs">'+listTabsHtml(m,k)+'</div>':'')+
     '<div class="searchrow no-print"><input type="search" placeholder="Filter…" value="'+esc(filterQ)+'" oninput="filterQ=this.value;renderListOnly()"></div>'+
     '<div class="tblwrap" id="list-zone">'+(m.customList?window[m.customList](rows,k):listTable(m,rows,k))+'</div></div></div>';
   // GRN specifically: editing an EXISTING record (not creating a new one)
@@ -9665,18 +9677,19 @@ function renderModule(){
   else if(k==='stockmoves'||k==='workorders')jobLocPull().catch(()=>{}); // fresh for the next form
 }
 function listTable(m,rows,k){
-  if(!rows.length)return '<div class="empty">No records yet — add the first one above.</div>';
+  if(!rows.length)return '<div class="empty">'+(m.tabs&&coll(k).length?'Nothing here for this tab or filter.':'No records yet — add the first one above.')+'</div>';
   const cols=m.list;
-  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return f?f.l:({amount:'Amount',attachment:'Attachment',itemcode:'Item Code',itemdesc:'Item Description'}[k2]||k2);};
+  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return f?f.l:({amount:'Amount',attachment:'Attachment',itemcode:'Item Code',itemdesc:'Item Description',sno:'S.No'}[k2]||k2);};
   const isNumCol=c=>{const f=m.fields.find(f=>f.k===c);return (f&&f.t==='number')||(!f&&c==='amount');};
   const ac=m.actionsCol;
   const customAct=m.customView||m.customEdit||m.rowActs;
   const fsum=FILE_SUMMARY[k];
   return '<table><thead><tr>'+cols.map(c=>'<th'+(isNumCol(c)?' class="num"':'')+'>'+esc(label(c))+'</th>').join('')+'<th class="no-print">'+((ac||customAct)?'Actions':'')+'</th></tr></thead><tbody>'+
-    (m.list_presorted?rows.slice():rows.slice().reverse()).map(r=>'<tr'+((ac||customAct)?'':' class="rowlink" onclick="editRec(\''+r.id+'\')"')+'>'+cols.map(c=>{
+    (m.list_presorted?rows.slice():rows.slice().reverse()).map((r,ri)=>'<tr'+((ac||customAct)?'':' class="rowlink" onclick="editRec(\''+r.id+'\')"')+'>'+cols.map(c=>{
       // Virtual column — the file itself lives in erp_record_files, never
       // as a plain value on the record (see FILE_SUMMARY/fileSummaryLoad).
       if(c==='attachment'){const has=!!(fsum&&fsum[r.id]);return '<td><span class="pill '+(has?'g':'')+'">'+(fsum?(has?'Yes':'No'):'…')+'</span></td>';}
+      if(c==='sno')return '<td>'+(ri+1)+'</td>';
       // Virtual column — the contract's price-list Item Description(s).
       if(c==='itemcode')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.code).filter(Boolean).join(', '))+'</td>';
       if(c==='itemdesc')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.desc).filter(Boolean).join(', '))+'</td>';
@@ -9861,22 +9874,32 @@ async function riskDelete(){
 }
 /* ---------------- Compliance > NCR / CAPA: the Corrective Action Request ----------------
    The form is the company's FM-002-01, section by section. Whoever raises it
-   (the owner) fills Section A and says who it belongs to; that employee (the
-   approver) is alerted and fills the root cause, the correction, the corrective
+   (the owner) fills Section A; saving sends it to the concerned person named
+   there (the approver; the owner, when that person is outside the ERP), who
+   is alerted and fills the root cause, the correction, the corrective
    action and the target date; the owner then records up to three follow-ups.
    What each person may do comes with the record (r._can) and is decided by
    the server (backend/routes/ncr.js) - this only shows it. */
 const NCR_ORD=['First','Second','Third'];
-let NCR_CUR=null,NCR_MODE='view',NCR_FU=0,NCR_BOX={items:[],notices:[],count:0},NCR_PEOPLE=null,NCR_SEND=null;
+let NCR_CUR=null,NCR_MODE='view',NCR_FU=0,NCR_BOX={items:[],notices:[],count:0};
+let NCR_STAGE=[];   // documents chosen on a new form, sent up once it has been saved
 function ncrDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+'-'+m[1]:'';}
 function ncrDeptOf(name){const e=coll('employees').find(x=>x.name===name);return e?e.dept||'':'';}
 function ncrPersonLabel(n){const e=coll('employees').find(x=>x.name===n);return n+(e&&e.jobtitle?' — '+e.jobtitle:'');}
 function ncrReporterPicked(p){const n=document.getElementById(p+'rpname'),d=n&&ncrDeptOf(n.value);if(d&&document.getElementById('selx-'+p+'rpdept'))selxPick(p+'rpdept',d);}
+/* The form came back to whoever raised it: the concerned person cannot fill it in the ERP. */
+function ncrSelf(r){return !!r.approverId&&r.approverId===r.ownerId;}
+function ncrTo(r){return ncrSelf(r)?r.cperson||r.approverName:r.approverName;}
+function ncrSelfWhy(r){return r.viaOwner==='outside'?r.cperson+' is not an employee in the ERP':r.viaOwner==='nologin'?r.cperson+' has no ERP login that could fill it':(r._role==='owner'?'You are':r.ownerName+' is')+' the concerned person';}
+function ncrSavedText(r,before){
+  if(before&&before===r.approverId)return 'Saved.';
+  return ncrSelf(r)?'Saved. '+ncrSelfWhy(r)+(r._role==='owner'?', so Section B is yours to fill.':', so Section B goes to '+r.ownerName+'.'):'Saved and sent to '+r.approverName+'.';
+}
 /* One line on where a form stands, for the list, the Home page and the modal. */
 function ncrStage(r){
   const w=r._wait,fu=r.fu||[],last=fu[fu.length-1];
   if(r.status==='Closed')return {t:last&&last.newCar?'Continued in '+last.newCar:'Closed'+(r.closed?' on '+ncrDate(r.closed):'')};
-  if(r.approverId&&!r.respondedAt)return {t:'Waiting for response'};
+  if(r.approverId&&!r.respondedAt)return ncrSelf(r)&&r._role==='owner'?{t:'Section B is yours to fill',warn:1}:{t:'Waiting for response'};
   if(!r.approverId)return {t:'Not sent to anyone yet',warn:1};
   if(w&&w.due)return {t:NCR_ORD[w.n-1]+' follow-up is due',warn:1};
   if(w)return {t:(w.n===1?'Target date ':'Next follow-up ')+ncrDate(w.date)};
@@ -9886,7 +9909,7 @@ function ncrStatusCell(r){const s=ncrStage(r);return '<span class="pill '+pillCl
 function ncrDueCell(r){return r.due?'<span style="white-space:nowrap">'+esc(ncrDate(r.due))+'</span>'+(r._wait&&r._wait.due&&r._wait.n===1?' <span class="rk-due over">Passed</span>':''):'<span class="hint">—</span>';}
 function ncrActs(r){
   const c=r._can||{},id='\''+esc(r.id)+'\'',b=(t,i,f)=>'<button class="btn ghost small" title="'+t+'" onclick="event.stopPropagation();'+f+'">'+i+'</button> ';
-  return (c.send&&!r.approverId?b('Choose who it belongs to','➤ Send','ncrSendOpen('+id+')'):'')+
+  return (c.edit&&c.respond?b('Fill Section B','✍<span class="tx"> Section B</span>','ncrOpen('+id+',\'respond\')'):'')+
     (c.follow?b('Follow-ups: add or edit','📅<span class="tx"> Follow-up</span>','ncrOpen('+id+',\'follow\')'):'')+
     b('View','👁','ncrOpen('+id+',\'view\')')+
     (c.edit?b('Edit','✎','ncrOpen('+id+',\'edit\')'):c.respond?b('Fill your part','✎','ncrOpen('+id+',\'respond\')'):'')+
@@ -9936,7 +9959,7 @@ function ncrSteps(r){
   const fu=r.fu||[],w=r._wait,closed=r.status==='Closed',st=[];
   const add=(l,s,c)=>st.push('<div class="nc-step '+c+'"><i>'+(c==='done'?'✓':c==='late'?'!':st.length+1)+'</i>'+esc(l)+'<small>'+esc(s||'')+'</small></div>');
   add('Raised',r.ownerName,'done');
-  add('Sent',r.approverName||'Not yet',r.approverId?'done':closed?'':'now');
+  add('Sent',ncrTo(r)||'Not yet',r.approverId?'done':closed?'':'now');
   add('Response',r.respondedAt?'Target '+ncrDate(r.due):'',r.respondedAt?'done':r.approverId&&!closed?'now':'');
   for(let i=0;i<3;i++){
     const f=fu[i],mine=!f&&w&&w.n===i+1;
@@ -9947,17 +9970,19 @@ function ncrSteps(r){
   return '<div class="nc-steps">'+st.join('')+'</div>';
 }
 function ncrBanner(r){
-  const c=r._can||{},w=r._wait,id='\''+esc(r.id)+'\'',bar=(k,i,t,b)=>'<div class="nc-warn '+k+'"><span>'+i+'</span><div>'+t+'</div>'+(b||'')+'</div>';
+  const c=r._can||{},w=r._wait,bar=(k,i,t,b)=>'<div class="nc-warn '+k+'"><span>'+i+'</span><div>'+t+'</div>'+(b||'')+'</div>';
+  if(NCR_MODE==='respond'&&ncrSelf(r))return bar('info','✍',esc(ncrSelfWhy(r))+', so you fill the four fields in <b>Section B</b>.');
   if(NCR_MODE==='respond')return bar('info','✍','<b>'+esc(r.ownerName)+'</b> sent you this form. Please fill the four fields in <b>Section B</b>. Everything else is for reading only.');
   if(NCR_MODE!=='view')return '';
   if(r.status==='Closed'){const l=(r.fu||[])[(r.fu||[]).length-1];return bar('ok','✓',l&&l.newCar?'All three follow-ups are used. This continues in <b>'+esc(l.newCar)+'</b>.':'This form is closed.');}
-  if(c.send&&!r.approverId)return bar('','➤','This form has not been sent to anyone yet.','<button class="btn small" onclick="ncrSendOpen('+id+')">Choose who it belongs to</button>');
+  if(c.edit&&!r.approverId)return bar('','➤','This form has not been sent to anyone yet. Fill <b>Name of Concerned Dept. Personnel</b> and save, and it goes to them.','<button class="btn small" onclick="ncrMode(\'edit\')">Edit</button>');
   if(w&&w.due&&r.approverId){
     const nth=NCR_ORD[w.n-1].toLowerCase();
     return bar('','⚠','<b>'+(w.n===1?'The target date':'The next follow-up date')+' ('+ncrDate(w.date)+') '+(w.late===0?'is today':'passed '+w.late+' day'+(w.late===1?'':'s')+' ago')+'.</b> '+
       (c.follow?'Record the '+nth+' follow-up'+(w.n<3?', with the next follow-up date if it is still pending.':'.'):esc(r.ownerName)+' has to record the '+nth+' follow-up.'),
       c.follow?'<button class="btn small" onclick="ncrMode(\'follow\')">Record follow-up</button>':'');
   }
+  if(c.respond&&!r.respondedAt&&ncrSelf(r))return bar('info','✍',esc(ncrSelfWhy(r))+', so Section B is yours to fill.','<button class="btn small" onclick="ncrMode(\'respond\')">Fill Section B</button>');
   if(c.respond&&!r.respondedAt)return bar('info','✍','<b>'+esc(r.ownerName)+'</b> sent you this form.','<button class="btn small" onclick="ncrMode(\'respond\')">Fill your part</button>');
   return '';
 }
@@ -9976,25 +10001,24 @@ function ncrDraw(){
   // Section B is the other person's. Whoever raised the form is not asked for it, and reads it once it has been answered.
   const showB=md==='respond'||(md!=='edit'&&(c.respond||r.respondedAt||NCR_APP.concat('pa').some(k=>r[k])));
   const btn=(t,f,ghost)=>'<button class="btn'+(ghost?' ghost':'')+'" onclick="'+f+'">'+t+'</button>';
-  const save={edit:['ncrSaveOwner','Save changes'],respond:['ncrSaveResponse','Save &amp; notify '+esc(r.ownerName||'owner')],follow:['ncrSaveFollow','Save follow-up']}[md];
+  const save={edit:['ncrSaveOwner','Save changes'],respond:['ncrSaveResponse',ncrSelf(r)?'Save':'Save &amp; notify '+esc(r.ownerName||'owner')],follow:['ncrSaveFollow','Save follow-up']}[md];
   box.innerHTML='<div class="rk-head"><button class="rk-x" title="Close" onclick="ncrClose()">✕</button>'+
-      '<div class="rk-eyebrow">Corrective Action Request · FM-002-01'+({edit:' · Editing',respond:' · Your response',follow:' · '+NCR_ORD[NCR_FU-1]+' follow-up'}[md]||'')+'</div>'+
+      '<div class="rk-eyebrow">Corrective Action Request · FM-002-01'+({edit:' · Editing',respond:ncrSelf(r)?' · Section B':' · Your response',follow:' · '+NCR_ORD[NCR_FU-1]+' follow-up'}[md]||'')+'</div>'+
       '<div class="rk-title">'+esc(r.no||'No number')+'</div><div class="rk-chips"><span class="rk-chip">Status <b>'+esc(r.status||'Open')+'</b></span><span class="rk-chip">Raised by <b>'+esc(r.ownerName||'—')+'</b></span>'+
-      '<span class="rk-chip">Belongs to <b>'+esc(r.approverName||'Not sent')+'</b></span>'+(r.due?'<span class="rk-chip">Target date <b>'+ncrDate(r.due)+'</b></span>':'')+'</div></div>'+
+      '<span class="rk-chip">Belongs to <b>'+esc(ncrTo(r)||'Not sent')+'</b></span>'+(r.due?'<span class="rk-chip">Target date <b>'+ncrDate(r.due)+'</b></span>':'')+'</div></div>'+
     ncrSteps(r)+
     '<div class="rk-body">'+ncrBanner(r)+
       (md==='follow'?ncrFollowForm(r):'')+
       sec('A','Reporting Personnel','To be filled in by the initiator',block(NCR_OWN.slice(0,7))+block(['nctype','desc'])+block(['category','qmsres','qmsby','qmsdate'])+(old?'<div class="nc-kv">'+old+'</div>':''))+
       (showB?sec('B','Concerned HOD or Personnel','To be filled in by the concerned functional head',block(NCR_APP,1)+(r.pa?'<div class="nc-kv">'+ro('pa')+'</div>':'')):'')+
       (md==='follow'||md==='edit'?'':sec('C','Follow-up','For use of QHSE Executive / Internal Auditor',ncrFollowCards(r)))+
-      (md==='view'?'<div class="'+(c.edit?'':'nc-ro')+'">'+attPanelSrv('ncrs',r.id)+'</div>':'<div class="nc-err" id="nc-err"></div>')+'</div>'+
+      '<div class="'+(c.attach?'':'nc-ro')+'">'+attPanelSrv('ncrs',r.id)+'</div>'+(md==='view'?'':'<div class="nc-err" id="nc-err"></div>')+'</div>'+
     '<div class="rk-foot">'+(md==='view'
       ?(c.del?'<button class="rk-del" onclick="ncrDelete('+id+')">🗑 Delete</button>':'')+'<span class="sp"></span>'+
-        (c.send&&r.approverId?btn('Change person','ncrSendOpen('+id+')',1):'')+
         btn('⬇ Download PDF','ncrPdf('+id+')',1)+
         (c.follow?btn('📅 '+NCR_ORD[(r.fu||[]).length]+' follow-up','ncrMode(\'follow\')',1):'')+
         (c.edit?btn('✎ Edit','ncrMode(\'edit\')'):'')+
-        (c.respond?btn('✎ '+(r.respondedAt?'Edit your response':'Fill your part'),'ncrMode(\'respond\')'):'')
+        (c.respond?btn('✎ '+(ncrSelf(r)?'Section B':r.respondedAt?'Edit your response':'Fill your part'),'ncrMode(\'respond\')'):'')
       :btn('← Back to view','ncrMode(\'view\')',1)+'<span class="sp"></span><button class="btn" id="nc-save" onclick="'+save[0]+'()">'+save[1]+'</button>')+'</div>';
   if(md==='respond')box.querySelector('.nc-fill').scrollIntoView({block:'center'});
   if(md==='follow')ncrFollowLive();
@@ -10029,7 +10053,7 @@ async function ncrSubmit(path,method,body,done){
   try{
     const r=await api(path,{method,body:JSON.stringify(body)});
     if(NCR_CUR&&NCR_CUR.id===r.id){NCR_CUR=r;ncrMode('view');}
-    toast(done,'ok');ncrTake(r);
+    toast(typeof done==='function'?done(r):done,'ok');ncrTake(r);
   }catch(e){
     ncrErr(e.offline?'There is no connection. Nothing was saved; please try again when you are online.':e.message);
     btn.disabled=false;btn.textContent=txt;
@@ -10042,47 +10066,32 @@ function ncrSaveOwner(){
   if(m)return ncrErr(m+' is required.');
   const rec=JSON.parse(JSON.stringify(NCR_CUR));
   NCR_OWN.forEach(k=>{const el=document.getElementById('nc-'+k);if(el)rec[k]=el.value;});
-  ncrSubmit('/api/records/ncrs/'+encodeURIComponent(rec.id),'PUT',rec,'Saved.');
+  ncrSubmit('/api/records/ncrs/'+encodeURIComponent(rec.id),'PUT',rec,r=>ncrSavedText(r,rec.approverId));
 }
-function ncrSaveResponse(){ncrSubmit(ncrPath('/respond'),'PUT',{rootcause:ncrVal('rootcause'),correction:ncrVal('correction'),ca:ncrVal('ca'),due:ncrVal('due')},'Saved — '+(NCR_CUR.ownerName||'the owner')+' has been notified.');}
+function ncrSaveResponse(){ncrSubmit(ncrPath('/respond'),'PUT',{rootcause:ncrVal('rootcause'),correction:ncrVal('correction'),ca:ncrVal('ca'),due:ncrVal('due')},ncrSelf(NCR_CUR)?'Saved.':'Saved — '+(NCR_CUR.ownerName||'the owner')+' has been notified.');}
 function ncrSaveFollow(){ncrSubmit(ncrPath('/followup/'+NCR_FU),'PUT',{result:ncrVal('fures'),date:ncrVal('fudate'),remarks:ncrVal('furem'),verified:ncrVal('fuver'),next:ncrVal('funext'),newCar:ncrVal('funew')},'Follow-up saved.');}
 
-/* ---- "Belongs to": who the form goes to ---- */
-async function ncrSendOpen(id){
-  const r=(NCR_CUR&&NCR_CUR.id===id&&NCR_CUR)||coll('ncrs').find(x=>x.id===id)||NCR_BOX.items.find(x=>x.id===id)||{id};
-  const mine=NCR_SEND={id,to:r.approverId||null,q:'',owner:r.ownerId};
-  ncrEl('ncrsendmodal').firstElementChild.innerHTML='<div class="rk-head"><button class="rk-x" title="Close" onclick="ncrSendClose()">✕</button><div class="rk-eyebrow">NCR / CAPA'+(r.no?' · '+esc(r.no):'')+'</div><div class="rk-title">Belongs to</div>'+
-    '<div class="nc-hsub">Choose the employee this form is sent to. They fill the root cause, correction, corrective action and target date.</div></div>'+
-    '<label class="nc-pq"><input id="nc-pq" placeholder="Search by name, designation or department…" oninput="NCR_SEND.q=this.value;ncrPeopleDraw()"></label>'+
-    '<div class="nc-people" id="nc-people"><div class="empty">Loading…</div></div><div class="nc-err" id="nc-serr" style="margin:0 20px 12px"></div>'+
-    '<div class="rk-foot"><button class="btn ghost" onclick="ncrSendClose()">Later</button><span class="sp"></span><button class="btn" id="nc-sendbtn" onclick="ncrSend()" disabled>Save &amp; send</button></div>';
-  openModal('ncrsendmodal');
-  try{
-    NCR_PEOPLE=await api('/api/ncr/people');
-    if(NCR_SEND!==mine)return;
-    if(!mine.to&&r.cperson){const p=NCR_PEOPLE.find(x=>x.name===r.cperson&&!x.blocked&&x.id!==mine.owner);if(p)mine.to=p.id;}
-    ncrPeopleDraw();
-    const on=document.querySelector('#nc-people .nc-p.on');if(on)on.scrollIntoView({block:'nearest'});
-  }catch(e){const z=document.getElementById('nc-people');if(z)z.innerHTML='<div class="empty">The employees could not be loaded. '+esc(e.message)+'</div>';}
+/* ---- documents on a form that has not been saved yet ---- */
+function ncrStagePanel(){return '<div class="card no-print"><div class="card-h">Attached documents <span class="pill b" id="nc-stc">'+NCR_STAGE.length+'</span></div><div class="card-b">'+
+  '<div class="dropzone" onclick="document.getElementById(\'nc-stf\').click()"><b>Click to attach documents</b> — photos, reports, evidence (max 15 MB each). They go up when you save the form.</div>'+
+  '<input type="file" id="nc-stf" multiple style="display:none" onchange="ncrStageAdd(this)"><div class="tblwrap" id="nc-stz">'+ncrStageRows()+'</div></div></div>';}
+function ncrStageRows(){return NCR_STAGE.length?'<table><tbody>'+NCR_STAGE.map((f,i)=>'<tr><td><b>'+esc(f.name)+'</b></td><td class="num">'+attSize(f.size)+'</td><td style="text-align:right"><button class="del" title="Remove" onclick="NCR_STAGE.splice('+i+',1);ncrStageDraw()">✕</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No documents chosen yet.</div>';}
+function ncrStageDraw(){const z=document.getElementById('nc-stz'),c=document.getElementById('nc-stc');if(z)z.innerHTML=ncrStageRows();if(c)c.textContent=NCR_STAGE.length;}
+function ncrStageAdd(inp){
+  const files=[...inp.files],big=files.filter(f=>f.size>15*1048576);
+  if(big.length)toast(big.map(f=>f.name).join(', ')+' is larger than 15 MB — attach a compressed copy instead.','err');
+  NCR_STAGE.push(...files.filter(f=>f.size<=15*1048576));inp.value='';ncrStageDraw();
 }
-function ncrSendClose(){closeModal('ncrsendmodal');NCR_SEND=null;}
-function ncrPeopleDraw(){
-  const z=document.getElementById('nc-people');if(!z||!NCR_SEND||!NCR_PEOPLE)return;
-  const q=NCR_SEND.q.trim().toLowerCase();
-  const hit=NCR_PEOPLE.filter(p=>p.id!==NCR_SEND.owner&&(!q||(p.name+' '+p.designation+' '+p.dept+' '+p.code).toLowerCase().includes(q)));
-  hit.sort((a,b)=>(a.blocked?1:0)-(b.blocked?1:0));
-  z.innerHTML=hit.map(p=>'<button type="button" class="nc-p'+(p.id===NCR_SEND.to?' on':'')+'"'+(p.blocked?' disabled':'')+' onclick="NCR_SEND.to='+p.id+';ncrPeopleDraw()"><span class="av">'+esc(attInitials(p.name))+'</span><span><b>'+esc(p.name)+'</b><small>'+esc([p.designation,p.dept].filter(Boolean).join(' · ')||p.code)+'</small></span>'+(p.blocked?'<em>'+esc(p.blocked)+'</em>':p.id===NCR_SEND.to?'<span class="tk">✓</span>':'')+'</button>').join('')||'<div class="empty">Nobody matches.</div>';
-  document.getElementById('nc-sendbtn').disabled=!NCR_SEND.to;
-}
-async function ncrSend(){
-  const btn=document.getElementById('nc-sendbtn'),err=document.getElementById('nc-serr'),{id,to}=NCR_SEND;
-  btn.disabled=true;err.style.display='none';
-  try{
-    const r=await api('/api/ncr/'+encodeURIComponent(id)+'/send',{method:'POST',body:JSON.stringify({approverId:to})});
-    ncrSendClose();toast('Sent to '+r.approverName+'. They have been notified.','ok');
-    if(NCR_CUR&&NCR_CUR.id===id){NCR_CUR=r;ncrMode('view');}
-    ncrTake(r);
-  }catch(e){err.textContent=e.message;err.style.display='block';btn.disabled=false;}
+/* A new form is on the server: its documents follow, and the person is told where it went. */
+async function ncrAfterSave(r){
+  toast(ncrSavedText(r),'ok');
+  const files=NCR_STAGE;NCR_STAGE=[];ncrStageDraw();
+  for(let i=0;i<files.length;i+=10){   // the server takes ten at a time
+    const fd=new FormData();files.slice(i,i+10).forEach(f=>fd.append('files',f,f.name));
+    try{ATT_SRV[r.id]=await api('/api/records/ncrs/'+encodeURIComponent(r.id)+'/files',{method:'POST',body:fd});}
+    catch(e){toast('The form is saved, but '+files.slice(i).map(f=>f.name).join(', ')+' could not be attached — '+e.message+' Open the form and attach again.','err');break;}
+  }
+  ncrPoll();
 }
 
 /* ---- what is waiting for this person: the red dot, the alert, the Home page ----
@@ -10496,11 +10505,26 @@ function pillCls(v){
   if(/(progress|review|due|expiring|mitigat|verification|partial|under)/.test(v))return 'a';
   return 'v';
 }
+/* Controlled Documents are told apart by their number: IMS-POL-001 is a
+   policy, IMS-PRO-001 a procedure, FM-001-01 a form. The list runs in that
+   order and by number, 1 onwards; anything numbered otherwise comes last. */
+const DOC_KINDS=[/^IMS-POL-\d/,/^IMS-PRO-\d/,/^FM-\d/];
+function docNo(r){return String(r.docno||'').toUpperCase().replace(/[\u2010-\u2015_]/g,'-').replace(/\s+/g,'');}
+function docKind(r){const i=DOC_KINDS.findIndex(x=>x.test(docNo(r)));return i<0?DOC_KINDS.length:i;}
+function docOrder(a,b){return docKind(a)-docKind(b)||docNo(a).localeCompare(docNo(b),'en',{numeric:true});}
+/* Tabs above a list (m.tabs): each shows the records its test accepts. */
+const LIST_TAB={};
+function listTabRows(m,k,rows){const t=(m.tabs||[]).find(x=>x.id===LIST_TAB[k]);return t&&t.test?rows.filter(t.test):rows;}
+function listTabsHtml(m,k){
+  const all=coll(k),on=LIST_TAB[k]||m.tabs[0].id;
+  return m.tabs.map(t=>'<button type="button" class="ltab'+(t.id===on?' on':'')+'" onclick="LIST_TAB[\''+k+'\']=\''+t.id+'\';renderListOnly()">'+esc(t.name)+' <b>'+(t.test?all.filter(t.test).length:all.length)+'</b></button>').join('');
+}
 function renderListOnly(){
   const k=modKey(),m=MODULES[k];
   const q=filterQ.toLowerCase();
-  const rows=coll(k).filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));
+  const rows=listTabRows(m,k,coll(k).filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)));
   if(m.sort)rows.sort(m.sort);
+  const tz=document.getElementById('list-tabs');if(tz)tz.innerHTML=listTabsHtml(m,k);
   const z=document.getElementById('list-zone');if(z)z.innerHTML=m.customList?window[m.customList](rows,k):listTable(m,rows,k);
 }
 async function saveRec(){
@@ -10604,8 +10628,8 @@ async function saveRec(){
       await Promise.all(m.fields.filter(f=>f.t==='file').map(f=>fileFieldApplyStaged(k,saved.id,'f-'+f.k)));
       const cur=coll(k);const i=cur.findIndex(r=>r.id===saved.id);
       if(i>=0)cur[i]=saved;else cur.push(saved);
-      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);render();toast('Saved.','ok');
-      if(k==='ncrs'&&wasNew)ncrSendOpen(saved.id);   // who does it belong to?
+      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);render();if(!(k==='ncrs'&&wasNew))toast('Saved.','ok');
+      if(k==='ncrs'&&wasNew)ncrAfterSave(saved);
       // grnSyncPoStatus's PUT lands AFTER the render() above, so without a
       // follow-up refresh the PO's new receiving status (Partially received
       // / Received) — which both the GRN list's own Status column AND any
@@ -10740,9 +10764,9 @@ function attRowsSrv(k,id){
   const files=ATT_SRV[id];
   if(!files)return '<div class="empty">Loading…</div>';
   if(!files.length)return '<div class="empty">No documents attached yet.</div>';
-  return '<table><thead><tr><th>File</th><th>Type</th><th class="num">Size</th><th>Attached</th><th class="no-print"></th></tr></thead><tbody>'+
-    files.map(f=>'<tr><td><b>'+esc(f.name)+'</b></td><td>'+esc((f.type||'').split('/').pop()||'file')+'</td><td class="num">'+attSize(f.size)+'</td><td>'+esc(String(f.at||'').slice(0,10))+'</td>'+
-    '<td class="no-print"><button class="btn ghost small" onclick="attViewSrv(\''+k+'\',\''+id+'\','+f.id+')">⬈ View</button> <button class="btn ghost small" onclick="attDlSrv(\''+k+'\',\''+id+'\','+f.id+')">↓ Download</button> <button class="del" onclick="attDelSrv(\''+k+'\',\''+id+'\','+f.id+')">✕</button></td></tr>').join('')+'</tbody></table>';
+  return '<table><thead><tr><th>File</th><th>Type</th><th class="num">Size</th>'+(files.some(f=>f.by!==undefined)?'<th>By</th>':'')+'<th>Attached</th><th class="no-print"></th></tr></thead><tbody>'+
+    files.map(f=>'<tr><td><b>'+esc(f.name)+'</b></td><td>'+esc((f.type||'').split('/').pop()||'file')+'</td><td class="num">'+attSize(f.size)+'</td>'+(f.by!==undefined?'<td>'+esc(f.by)+'</td>':'')+'<td>'+esc(String(f.at||'').slice(0,10))+'</td>'+
+    '<td class="no-print"><button class="btn ghost small" onclick="attViewSrv(\''+k+'\',\''+id+'\','+f.id+')">⬈ View</button> <button class="btn ghost small" onclick="attDlSrv(\''+k+'\',\''+id+'\','+f.id+')">↓ Download</button>'+(f.mine===false?'':' <button class="del" onclick="attDelSrv(\''+k+'\',\''+id+'\','+f.id+')">✕</button>')+'</td></tr>').join('')+'</tbody></table>';
 }
 function attRefreshSrv(k,id){
   const z=document.getElementById('att-zone'),c=document.getElementById('att-count');

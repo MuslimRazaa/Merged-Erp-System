@@ -129,9 +129,10 @@ router.param('module', async (req, res, next, mod) => {
   const group = MODULE_GROUP[mod];
   if (!group) return res.status(404).json({ error: `Unknown module "${mod}".` });
   const readOnlyOk = req.method === 'GET' && (ALSO_READ_BY[mod] || []).some((g) => canAccess(req.erpUser.role, g));
-  // An NCR / CAPA form is also open to the employee it was sent to, documents included.
+  // An NCR / CAPA form is also open to the employee it was sent to, who may attach documents to it too.
   let mine = false;
-  if (mod === 'ncrs' && req.method === 'GET' && req.params.id && !canAccess(req.erpUser.role, group)) {
+  const filing = /^\/ncrs\/[^/]+\/files(\/|$)/.test(req.path);
+  if (mod === 'ncrs' && (req.method === 'GET' || filing) && req.params.id && !canAccess(req.erpUser.role, group)) {
     try { mine = await ncr.mayReadId(req, req.params.id); } catch (e) { return next(e); }
   }
   if (!canAccess(req.erpUser.role, group) && !readOnlyOk && !mine) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to ${group}.` });
@@ -370,7 +371,7 @@ router.post('/:module/import', requireWrite, async (req, res) => {
   for (const r of list) {
     if (!r || !validId(r.id)) continue;
     // who a form was sent to, and what came back, is never taken from an upload
-    if (req.params.module === 'ncrs') ['approverId', 'approverName', 'sentAt', 'respondedAt', 'fu'].forEach((k) => delete r[k]);
+    if (req.params.module === 'ncrs') ['approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'fu'].forEach((k) => delete r[k]);
     const [result] = await pool.query(
       'INSERT IGNORE INTO erp_records (module, id, data, created_by, updated_by) VALUES (?,?,?,?,?)',
       [req.params.module, r.id, JSON.stringify(r), req.erpUser.employeeId, req.erpUser.employeeId]
@@ -485,6 +486,23 @@ router.delete('/:module/:id', requireWrite, async (req, res) => {
 });
 
 /* ---------------- attached documents ---------------- */
+// Two people attach to an NCR / CAPA form, so there who added what matters (routes/ncr.js).
+async function ncrFileGuard(req, res, next) {
+  if (req.params.module !== 'ncrs') return next();
+  try { await ncr.guardFile(req, req.params.id, req.params.fid); next(); } catch (e) {
+    if (e instanceof ncr.Refused) return res.status(e.status).json({ error: e.message });
+    next(e);
+  }
+}
+async function filesOf(req) {
+  const [rows] = await pool.query(
+    `SELECT f.id, f.file_name, f.mime_type, f.file_size, f.uploaded_at, f.uploaded_by, e.full_name AS by_name FROM erp_record_files f
+       LEFT JOIN employees e ON e.employee_id = f.uploaded_by WHERE f.module = ? AND f.record_id = ? ORDER BY f.id`,
+    [req.params.module, req.params.id]
+  );
+  if (req.params.module !== 'ncrs') return rows.map(fileMeta);
+  return rows.map((f) => ({ ...fileMeta(f), by: f.by_name || f.uploaded_by || '', mine: f.uploaded_by === req.erpUser.employeeId || isAdminTier(req.erpUser.role) }));
+}
 const fileMeta = (f) => ({ id: f.id, name: f.file_name, type: f.mime_type, size: f.file_size, at: f.uploaded_at });
 
 // GET /api/records/:module/files-summary — { recordId: fileCount, ... } for
@@ -502,14 +520,10 @@ router.get('/:module/files-summary', async (req, res) => {
 });
 
 router.get('/:module/:id/files', async (req, res) => {
-  const [rows] = await pool.query(
-    'SELECT id, file_name, mime_type, file_size, uploaded_at FROM erp_record_files WHERE module = ? AND record_id = ? ORDER BY id',
-    [req.params.module, req.params.id]
-  );
-  res.json(rows.map(fileMeta));
+  res.json(await filesOf(req));
 });
 
-router.post('/:module/:id/files', requireWrite, upload.array('files', 10), handleUploadErrors, async (req, res) => {
+router.post('/:module/:id/files', requireWrite, ncrFileGuard, upload.array('files', 10), handleUploadErrors, async (req, res) => {
   const files = req.files || [];
   if (!files.length) return res.status(400).json({ error: 'No file received.' });
 for (const f of files) {
@@ -532,11 +546,7 @@ for (const f of files) {
     );
   }
   await audit(req.erpUser.employeeId, 'record-file-add', `${req.params.module}/${req.params.id}: ${files.length} file(s)`);
-  const [rows] = await pool.query(
-    'SELECT id, file_name, mime_type, file_size, uploaded_at FROM erp_record_files WHERE module = ? AND record_id = ? ORDER BY id',
-    [req.params.module, req.params.id]
-  );
-  res.status(201).json(rows.map(fileMeta));
+  res.status(201).json(await filesOf(req));
 });
 
 router.get('/:module/:id/files/:fid/download', async (req, res) => {
@@ -551,7 +561,7 @@ router.get('/:module/:id/files/:fid/download', async (req, res) => {
   res.send(f.file_data);
 });
 
-router.delete('/:module/:id/files/:fid', requireWrite, async (req, res) => {
+router.delete('/:module/:id/files/:fid', requireWrite, ncrFileGuard, async (req, res) => {
   const [result] = await pool.query(
     'DELETE FROM erp_record_files WHERE id = ? AND module = ? AND record_id = ?',
     [req.params.fid, req.params.module, req.params.id]
