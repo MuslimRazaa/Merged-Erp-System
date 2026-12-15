@@ -426,7 +426,8 @@ async function upsert(req, res, id) {
   );
   // A numbered register (Stock Transactions): the document number is settled and written under one
   // lock, so two saves at the same moment can never end up with the same number (see ../docNumbers.js).
-  if (docNumbers.hasSeries(module)) {
+  // NCR / CAPA numbers are typed by hand; it takes the lock so that its own routes and a save never overwrite each other.
+  if (docNumbers.hasSeries(module) || module === 'ncrs') {
     try {
       await docNumbers.withLock(module, async (conn) => {
         if (module === 'ncrs') await ncr.guardSave(conn, req, id, rec);

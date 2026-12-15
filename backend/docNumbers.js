@@ -39,9 +39,6 @@ const SERIES = {
     prefixOf: (rec) => SM_TYPE_PREFIX[rec && rec.type] || 'ST',
     legacy: /^GRN\d{4}\/\d+$/,
   },
-  // Corrective Action Requests. Their numbers used to be typed by hand, so
-  // whatever an existing one is called it keeps, and none are renumbered.
-  ncrs: { field: 'no', prefix: 'CAR', keepStored: true },
 };
 const prefixesOf = (s) => s.prefixes || [s.prefix];
 const prefixFor = (s, rec) => (s.prefixOf ? s.prefixOf(rec || {}) : s.prefix);
@@ -92,7 +89,7 @@ async function ensureDocNo(db, module, id, rec) {
   const taken = new Set(others.map((r) => r.no));
   const prefix = prefixFor(s, rec);
   const stored = (all.find((r) => r.id === id) || {}).no;
-  if (stored && (s.keepStored || (shapeAny(s).test(stored) && !taken.has(stored)))) { rec[s.field] = stored; return; }
+  if (stored && shapeAny(s).test(stored) && !taken.has(stored)) { rec[s.field] = stored; return; }
   const asked = rec[s.field];
   if (asked && shapeOf(prefix).test(asked) && !taken.has(asked)) return;
   const fy = fyLabel(new Date());
@@ -102,7 +99,7 @@ async function ensureDocNo(db, module, id, rec) {
 /* Numbers the records that have none (or share one with an earlier record). */
 async function backfill(module) {
   const s = SERIES[module];
-  if (!s || s.keepStored) return 0;
+  if (!s) return 0;
   return withLock(module, async (conn) => {
     const [rows] = await conn.query('SELECT id, data, created_at, deleted_at FROM erp_records WHERE module = ?', [module]);
     const shape = shapeAny(s);

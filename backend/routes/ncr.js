@@ -8,8 +8,8 @@
      owner     the employee who raised it. Fills Section A, says who it
                belongs to (the approver), and later records the follow-ups.
      approver  the employee it was sent to. Sees the whole form, and may
-               write four things on it: root cause, corrective action,
-               preventive action and the target date.
+               write four things on it: root cause, correction to be
+               taken, corrective action and the target date.
 
      raised -> sent to the approver -> approver responds -> target date
      passes -> 1st follow-up -> its next date comes -> 2nd -> 3rd.
@@ -32,9 +32,10 @@ const docNumbers = require('../docNumbers');
 
 const MOD = 'ncrs';
 const MAX_FOLLOWUPS = 3;
-const APPROVER_FIELDS = ['rootcause', 'ca', 'pa', 'due'];
+const APPROVER_FIELDS = ['rootcause', 'correction', 'ca', 'due'];
 // Written only by the routes below - an ordinary save of the form can neither set nor lose them.
-const FLOW_FIELDS = [...APPROVER_FIELDS, 'approverId', 'approverName', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
+// (`pa`, preventive action, is no longer asked for; what was written in it stays.)
+const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
 
 const isAdminTier = (role) => role === 'Administrator' || role === 'Sub Admin';
 const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(s));
@@ -125,8 +126,13 @@ async function guardSave(db, req, id, rec) {
   if (rows[0]) {
     const owner = rows[0].created_by === req.erpUser.employeeId;
     if (!owner && !isAdminTier(req.erpUser.role)) throw new Refused(403, 'Only the person who raised this form, or an administrator, can edit it.');
-    if (!owner && was.approverId === req.erpUser.id) throw new Refused(403, 'This form was sent to you: you fill the root cause, corrective action, preventive action and target date only.');
+    if (!owner && was.approverId === req.erpUser.id) throw new Refused(403, 'This form was sent to you: you fill the root cause, correction, corrective action and target date only.');
     if (was.status === 'Closed' && !isAdminTier(req.erpUser.role)) throw new Refused(409, 'This form is closed and can no longer be edited.');
+  }
+  rec.no = text(rec.no).slice(0, 60);
+  if (rec.no && rec.no !== (was && was.no)) {
+    const [same] = await db.query(`SELECT id FROM erp_records WHERE module = '${MOD}' AND id <> ? AND deleted_at IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.no')) = ? LIMIT 1`, [id, rec.no]);
+    if (same.length) throw new Refused(409, `CAR No. ${rec.no} is already used on another form.`);
   }
   FLOW_FIELDS.forEach((k) => {
     if (was && was[k] !== undefined) rec[k] = was[k]; else delete rec[k];
@@ -260,7 +266,7 @@ router.post('/:id/send', handle(async (req, res) => {
     if (r.approverId && r.approverId !== p.id) await clearNotices(db, req.params.id, 'ncr-%', r.approverId);
     r.approverId = p.id; r.approverName = p.full_name; r.sentAt = new Date().toISOString();
     await notify(db, p.id, req.erpUser.id, 'ncr-assigned', req.params.id, `${carName(r)} has been sent to you`,
-      `${req.erpUser.name} raised it. Fill the root cause, corrective action, preventive action and target date.`);
+      `${req.erpUser.name} raised it. Fill the root cause, correction to be taken, corrective action and target date.`);
   });
   await audit(req.erpUser.employeeId, 'ncr-sent', `${rec.no || rec.id} -> ${p.full_name}`);
   res.json(rec);
@@ -272,8 +278,9 @@ router.put('/:id/respond', handle(async (req, res) => {
   const rec = await change(req, req.params.id, async (r, d, db, row) => {
     if (d._role !== 'approver') throw new Refused(403, 'Only the employee this form was sent to can fill these fields.');
     if (!d._can.respond) throw new Refused(409, r.fu.length ? 'A follow-up has already been recorded, so the response can no longer be changed.' : 'This form can no longer be changed.');
-    const v = { rootcause: text(b.rootcause), ca: text(b.ca), pa: text(b.pa), due: text(b.due) };
+    const v = { rootcause: text(b.rootcause), correction: text(b.correction), ca: text(b.ca), due: text(b.due) };
     if (!v.rootcause) throw new Refused(400, 'Root Cause is required.');
+    if (!v.correction) throw new Refused(400, 'Correction to be Taken is required.');
     if (!v.ca) throw new Refused(400, 'Corrective Action is required.');
     if (!isYmd(v.due)) throw new Refused(400, 'Target Date is required.');
     if (v.due !== r.due && v.due < todayYmd()) throw new Refused(400, 'Target Date cannot be in the past.');
@@ -289,17 +296,18 @@ router.put('/:id/respond', handle(async (req, res) => {
   res.json(rec);
 }));
 
-/* Section C, one follow-up at a time. :n is the next one, or the last one again to correct it. */
+/* Section C, one follow-up at a time, before or after its date. :n is the next one, or an earlier one again to correct it. */
 router.put('/:id/followup/:n', handle(async (req, res) => {
   const n = +req.params.n; const b = req.body || {};
   const rec = await change(req, req.params.id, async (r, d, db) => {
     const isNew = n === r.fu.length + 1;
-    if (!(isNew ? d._can.follow : (n === r.fu.length && d._can.refollow))) {
+    if (!(isNew ? d._can.follow : (n >= 1 && n <= r.fu.length && d._can.refollow))) {
       if (d._role === 'approver') throw new Refused(403, 'The follow-ups are recorded by the person who raised this form.');
       throw new Refused(409, r.status === 'Closed' ? 'This form is already closed.' : 'This follow-up cannot be recorded now. Reload the form and try again.');
     }
     const f = { result: text(b.result), remarks: text(b.remarks), verified: text(b.verified), date: text(b.date) || todayYmd(), next: text(b.next), newCar: text(b.newCar).slice(0, 60) };
     if (!['Closed', 'Pending'].includes(f.result)) throw new Refused(400, 'Choose Closed or Pending.');
+    if (n < r.fu.length && f.result !== 'Pending') throw new Refused(400, 'A later follow-up has been recorded, so this one stays Pending.');
     if (!f.verified) throw new Refused(400, 'Verified by is required.');
     if (!isYmd(f.date) || f.date > todayYmd()) throw new Refused(400, 'The follow-up date cannot be in the future.');
     if (f.result === 'Closed') { f.next = ''; f.newCar = ''; }
