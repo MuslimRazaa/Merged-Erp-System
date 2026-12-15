@@ -9579,13 +9579,10 @@ function listTable(m,rows,k){
       // Virtual column — the file itself lives in erp_record_files, never
       // as a plain value on the record (see FILE_SUMMARY/fileSummaryLoad).
       if(c==='attachment'){const has=!!(fsum&&fsum[r.id]);return '<td><span class="pill '+(has?'g':'')+'">'+(fsum?(has?'Yes':'No'):'…')+'</span></td>';}
-<<<<<<< HEAD
       // Virtual column — the contract's price-list Item Description(s).
       if(c==='itemcode')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.code).filter(Boolean).join(', '))+'</td>';
       if(c==='itemdesc')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.desc).filter(Boolean).join(', '))+'</td>';
-=======
       if(m.cellHtml&&m.cellHtml[c])return '<td>'+m.cellHtml[c](r)+'</td>';
->>>>>>> ac9e65e2dd42f78607736ccfe72f733963e6dfb7
       const f=m.fields.find(f=>f.k===c);let v=r[c];
       if(f&&f.t==='computed')v=f.fn(r);
       if(m.badge&&v!=null&&v!==''&&String(v)===String(m.badge(r))){
