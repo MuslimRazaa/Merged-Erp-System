@@ -602,6 +602,27 @@ async function migrate() {
     SET q.customer_id = r.customer_id WHERE q.customer_id IS NULL
   `);
 
+  // Quotation revisions: "Revise" freezes the quotation as it stands (header,
+  // priced lines, totals, terms) here under its current Rev number, then the
+  // quotation moves on to Rev + 1 - same quotation_no, one row in the list,
+  // every earlier version still viewable / printable exactly as it was sent.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS erp_crm_quotation_revisions (
+      id              INT AUTO_INCREMENT PRIMARY KEY,
+      quotation_id    INT NOT NULL,
+      revision        INT NOT NULL,
+      quotation_date  DATE NULL,
+      status          VARCHAR(20) NULL,
+      currency        VARCHAR(10) NULL,
+      grand_total     DECIMAL(16,2) NULL,
+      snapshot        LONGTEXT NOT NULL,
+      revised_by      INT NULL,
+      revised_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_qtnrev (quotation_id, revision),
+      CONSTRAINT fk_qtnrev_qtn FOREIGN KEY (quotation_id) REFERENCES erp_crm_quotations(id) ON DELETE CASCADE
+    )
+  `);
+
   // One-row CRM config: the running Client Reference No. counter (auto
   // numbering like FOT-100926-1190 -> 1191 -> ...) and the single shared
   // Quotation terms block (rich HTML, edited once, used on every
@@ -876,9 +897,10 @@ async function migrate() {
       console.log(`[absent-wfh] ${code} ${name}: ${r.affectedRows ? 'set' : 'no such employee here'}`);
     }
   } catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
-  // Employee form's Basic tab: Driving License (JLR's Driver list is everyone who has one)
-  // and the Field Employee box.
-  for (const col of ['driving_license VARCHAR(30) NULL', 'field_employee TINYINT(1) NULL DEFAULT 0']) {
+  // Employee form's Basic tab: Driving License (JLR's Driver list is everyone who has one),
+  // its expiry date (shown red on the form, the Employees list and the JLR Driver
+  // dropdown once passed) and the Field Employee box.
+  for (const col of ['driving_license VARCHAR(30) NULL', 'driving_license_expiry DATE NULL', 'field_employee TINYINT(1) NULL DEFAULT 0']) {
     try { await pool.query(`ALTER TABLE erp_employee_profile ADD COLUMN ${col}`); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }
@@ -929,11 +951,116 @@ async function migrate() {
   // backend creates and reads the very same table (see sso.js).
   await require('./sso').ensureTable();
 
+  // Goods Receipts moved into Stock Transactions (type "Goods Receipt (GRN)"),
+  // and the Receipt / Issue types were renamed Goods Receipt (GRN) / Issue
+  // (GIN). Both done once, safely again on every start:
+  //  - a Stock Transaction still typed Receipt / Issue gets the new name;
+  //  - every Goods Receipt made on the old Goods Receipts page is copied in
+  //    as a Stock Transaction with id "grn-<its id>", keeping its GRN number,
+  //    PO, vendor, date and lines (Receive / Rejected Qty, the stock it put
+  //    in = received − rejected). The old rows are left exactly as they
+  //    were, as a backup; nothing reads them any more.
+  try {
+    await pool.query(`UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Goods Receipt (GRN)')
+      WHERE module = 'stockmoves' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Receipt'`);
+    await pool.query(`UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Issue (GIN)')
+      WHERE module = 'stockmoves' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Issue'`);
+    const [grns] = await pool.query(`SELECT id, data, created_by, updated_by, created_at, deleted_at FROM erp_records WHERE module = 'grns'`);
+    let moved = 0;
+    for (const g of grns) {
+      let d; try { d = JSON.parse(g.data); } catch (e) { continue; }
+      if (!d || typeof d !== 'object') continue;
+      const newId = ('grn-' + g.id).slice(0, 64);
+      const smlines = (Array.isArray(d.grnlines) ? d.grnlines : []).map((l, i) => {
+        const recv = +(l && l.recvQty) || 0, rej = +(l && l.rejQty) || 0;
+        return { item: (l && l.item) || '', qty: String(Math.max(0, recv - rej)), poQty: +(l && l.poQty) || 0, recvQty: recv, rejQty: rej, poIdx: i };
+      }).filter((l) => l.item);
+      const rec = {
+        id: newId, no: d.no || '', date: d.date || '', type: 'Goods Receipt (GRN)', po: d.po || '', vendor: d.vendor || '',
+        from: '', to: '', ref: d.po ? 'PO ' + d.po : '', who: d.who || '', notes: d.items || '',
+        smlines, itemsSummary: smlines.map((l) => l.item + (+l.qty ? ' x' + l.qty : '')).join(', '),
+        createdon: d.createdon || '', createdAt: d.createdAt || undefined, movedFrom: 'grns/' + g.id,
+      };
+      const [r] = await pool.query(
+        `INSERT IGNORE INTO erp_records (module, id, data, created_by, updated_by, created_at, deleted_at) VALUES ('stockmoves', ?, ?, ?, ?, ?, ?)`,
+        [newId, JSON.stringify(rec), g.created_by, g.updated_by, g.created_at, g.deleted_at]);
+      moved += r.affectedRows;
+    }
+    if (moved) console.log(`[erp-migrate] ${moved} Goods Receipt(s) moved into Stock Transactions.`);
+  } catch (e) { console.error('[erp-migrate] Goods Receipts -> Stock Transactions skipped:', e.message); }
+
   // Document numbers for records saved before numbering existed (Stock Transactions: ST-2026-27/001).
   // Only records without a number (or sharing one) are touched; non-fatal.
+  // Locations (job_log_locations) are now one list managed from the ERP
+  // (Inspection -> Add Location) and read by the JLR page, Stock Transactions
+  // and Work Orders. Once, the first time this runs, every name any of them
+  // could offer before goes into it: the names the JLR page carried in its
+  // own code, the locations already on JLR jobs, the old fixed Stock
+  // Transaction locations and the ones already used on them. Only once
+  // (erp_migrations), so a name an administrator deletes stays deleted.
+  try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS erp_migrations (
+      name   VARCHAR(100) PRIMARY KEY,
+      ran_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+    const [done] = await pool.query(`SELECT 1 FROM erp_migrations WHERE name = 'job-locations-seed-v1'`);
+    if (!done.length) {
+      // Same table the ISO backend makes (models/JobLogLookup.js), in case the ERP starts first.
+      await pool.query(`CREATE TABLE IF NOT EXISTS job_log_locations (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        name       VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_jl_location (name)
+      )`);
+      const names = new Set();
+      const add = (n) => { n = String(n == null ? '' : n).trim(); if (n && n.length <= 255) names.add(n); };
+      require('./jobLocationsSeed').forEach(add);
+      ['Karachi', 'Islamabad', 'Dubai', 'Abu Dhabi', 'Kuwait', 'Oman'].forEach(add);
+      const [hasEntries] = await pool.query(`SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'job_log_entries'`);
+      if (hasEntries[0].c) {
+        const [rows] = await pool.query(`SELECT DISTINCT TRIM(location) AS n FROM job_log_entries WHERE location IS NOT NULL AND TRIM(location) <> ''`);
+        rows.forEach((r) => add(r.n));
+      }
+      const [moves] = await pool.query(`SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.from')) AS f, JSON_UNQUOTE(JSON_EXTRACT(data, '$.to')) AS t FROM erp_records WHERE module = 'stockmoves' AND deleted_at IS NULL`);
+      moves.forEach((r) => { if (r.f !== 'null') add(r.f); if (r.t !== 'null') add(r.t); });
+      const list = [...names];
+      let added = 0;
+      for (let i = 0; i < list.length; i += 500) {
+        const part = list.slice(i, i + 500);
+        const [r] = await pool.query(`INSERT IGNORE INTO job_log_locations (name) VALUES ${part.map(() => '(?)').join(',')}`, part);
+        added += r.affectedRows;
+      }
+      await pool.query(`INSERT IGNORE INTO erp_migrations (name) VALUES ('job-locations-seed-v1')`);
+      console.log(`[erp-migrate] Locations list: ${added} name(s) added from the JLR page, JLR jobs and Stock Transactions.`);
+    }
+  } catch (e) { console.error('[erp-migrate] Locations list seed skipped:', e.message); }
+
+  // Risk & Opportunity: the third Type was first called 'Both'; it reads
+  // 'Risk & Opportunity' now. Renames any saved that way (idempotent).
+  try {
+    const [r] = await pool.query(
+      `UPDATE erp_records SET data = JSON_SET(data, '$.type', 'Risk & Opportunity')
+        WHERE module = 'risks' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.type')) = 'Both'`);
+    if (r.affectedRows) console.log(`[erp-migrate] Risk & Opportunity: ${r.affectedRows} record(s) of type 'Both' renamed.`);
+  } catch (e) { console.error('[erp-migrate] Risk type rename skipped:', e.message); }
+
+  // Risk & Opportunity: Severity uses the company's 5+5 names (1 Minor, 2 Moderate,
+  // 3 Serious, 4 Major, 5 Critical). A saved value keeps its number, takes the new name.
+  try {
+    let n = 0;
+    for (const [k, name] of [[1, 'Minor'], [2, 'Moderate'], [3, 'Serious'], [4, 'Major'], [5, 'Critical']]) {
+      const [r] = await pool.query(
+        `UPDATE erp_records SET data = JSON_SET(data, '$.sev', ?)
+          WHERE module = 'risks' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.sev')) LIKE ? AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.sev')) <> ?`,
+        [`${k} - ${name}`, `${k} -%`, `${k} - ${name}`]);
+      n += r.affectedRows;
+    }
+    if (n) console.log(`[erp-migrate] Risk & Opportunity: ${n} Severity value(s) moved to the 5+5 names.`);
+  } catch (e) { console.error('[erp-migrate] Risk severity rename skipped:', e.message); }
+
   await require('./docNumbers').backfillAll();
 
-  console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');
+  console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_quotation_revisions, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');
 }
 
 module.exports = migrate;
