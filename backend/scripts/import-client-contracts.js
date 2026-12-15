@@ -3,7 +3,7 @@
    Run from the backend folder:
      node scripts/import-client-contracts.js            -> dry run: prints what it WOULD add, writes nothing
      node scripts/import-client-contracts.js --apply    -> adds it, all in one transaction
-     optional: --by=<employee code>  whose name the contracts are saved under (default 1879, Hiba Nadeem)
+     optional: --by=<employee code>  whose name the contracts are saved under (default 1878)
 
    It only ever ADDS. Nothing that is already on the database is updated,
    replaced or deleted, so it is safe to run on live, and safe to run twice:
@@ -30,7 +30,7 @@ require(path.join(BACKEND, 'node_modules', 'dotenv')).config({ path: path.join(B
 const pool = require(path.join(BACKEND, 'db'));
 
 const APPLY = process.argv.includes('--apply');
-const BY = (process.argv.find((a) => a.startsWith('--by=')) || '--by=1879').slice(5);
+const BY = (process.argv.find((a) => a.startsWith('--by=')) || '--by=1878').slice(5);
 const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'client-contracts.json'), 'utf8'));
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
