@@ -1779,13 +1779,13 @@ insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
-contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-off contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','quote','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
+contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-off contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
    (see woPdf() — every field below prints, and nothing prints that isn't
    entered here). `contract`/`status` are the only two ERP-only extras:
    they drive the contract map + KPIs and stay off the printed sheet. */
 /* nolist: the saved-records table lives on its own screen (View Work
    Orders — renderWoView), so this one only shows the entry form. */
-workorders:{g:'Inspection',ic:'✎',name:'Work Orders',att:1,wlist:true,cols:2,nolist:true,fields:[D('date','Work Order Date'),LOCF('loc','Location'),REF('client','Bill To Customer','customers','name'),REFIN('subloc','Sub Location','insplocs','subloc','loc','loc'),REF('contract','Contract No','contracts','no'),T('attntype','Attention Type','Accounts Payable'),S('status','Current Status',['Draft','InProcess','Completed','Invoiced','Closed','Cancelled','On Hold']),S('approval','Approval',APPROVALS),{...T('no','User wise Work Order No.','8921'),t:'woalloc',req:1},A2('remarks','Remarks'),D('from','From Date'),D('to','To Date'),RECNO('workorders')],list:['recno','no','date','client','loc','from','to','status','approval'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='InProcess').length,l:'In process'},{n:d.filter(r=>!['Closed','Cancelled','Invoiced','Completed'].includes(r.status)&&r.to&&new Date(r.to)<new Date()).length,l:'Past To Date, still open',warn:d.some(r=>!['Closed','Cancelled','Invoiced','Completed'].includes(r.status)&&r.to&&new Date(r.to)<new Date())}],
+workorders:{g:'Inspection',ic:'✎',name:'Work Orders',att:1,wlist:true,onPick:{contract:()=>wlRefresh()},cols:2,nolist:true,fields:[D('date','Work Order Date'),LOCF('loc','Location'),REF('client','Bill To Customer','customers','name'),REFIN('subloc','Sub Location','insplocs','subloc','loc','loc'),REFIN('contract','Contract No','contracts','no','client','client'),T('attntype','Attention Type'),S('status','Current Status',['Draft','InProcess','Completed','Invoiced','Closed','Cancelled','On Hold']),S('approval','Approval',APPROVALS),{...T('no','User wise Work Order No.'),t:'woalloc',req:1},A2('remarks','Remarks'),D('from','From Date'),D('to','To Date'),RECNO('workorders')],list:['recno','no','date','client','loc','from','to','status','approval'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='InProcess').length,l:'In process'},{n:d.filter(r=>!['Closed','Cancelled','Invoiced','Completed'].includes(r.status)&&r.to&&new Date(r.to)<new Date()).length,l:'Past To Date, still open',warn:d.some(r=>!['Closed','Cancelled','Invoiced','Completed'].includes(r.status)&&r.to&&new Date(r.to)<new Date())}],
   /* The number has to be one allocated to whoever is filling this in.
 
      A work order that already exists is the exception, and has to be: its
@@ -9248,7 +9248,7 @@ function selxId(id,value,items,onpick,placeholder){
   return '<div class="selx" id="selx-'+id+'">'+
     '<input type="hidden" id="'+id+'" value="'+esc(cur)+'">'+
     '<div class="selx-btn" onclick="selxOpen(\''+id+'\',event)"><span>'+
-      (found?esc(found.label):'<span style="opacity:.45">'+esc(placeholder||'')+'</span>')+'</span><span class="cv">▾</span></div>'+
+      (found?esc(found.short||found.label):'<span style="opacity:.45">'+esc(placeholder||'')+'</span>')+'</span><span class="cv">▾</span></div>'+
     '<div class="selx-pan">'+
       '<input class="selx-q" placeholder="Search…" oninput="selxFilter(\''+id+'\')" onkeydown="selxIdKey(\''+id+'\',event)">'+
       '<div class="selx-list">'+selxIdOptsHtml(id,items||[],cur)+'</div>'+
@@ -9322,8 +9322,7 @@ function fieldInput(f,v,idPrefix,onSelectChange){
   if(f.t==='woalloc'){
     const opts=woAllocFree(v);
     if(!opts.length)
-      return '<input id=\"'+idPrefix+f.k+'\" value=\"'+esc(v)+'\" disabled>'+
-        '<div class=\"hint\" style=\"margin-top:4px\">'+esc(woAllocWhy())+'</div>';
+      return '<input id=\"'+idPrefix+f.k+'\" value=\"'+esc(v)+'\" disabled>';
     return selx(idPrefix+f.k,String(v),opts,onSelectChange||null,'\\u2014 choose \\u2014',true);
   }
   if(f.t==='locref'){
@@ -9422,7 +9421,7 @@ function applyConditionalFields(m,idPrefix){
     const cur=document.getElementById(idPrefix+f.k);
     const keep=cur?cur.value:'';
     const lab=wrap.querySelector('label');
-    wrap.innerHTML=(lab?lab.outerHTML:'')+fieldInput(f,keep,idPrefix,null);
+    wrap.innerHTML=(lab?lab.outerHTML:'')+fieldInput(f,keep,idPrefix,(m.onPick&&m.onPick[f.k])?()=>m.onPick[f.k](idPrefix):null);
     /* A value that the narrowed list no longer offers is dropped: it
        belonged to the location that was just changed away from. */
     const now=document.getElementById(idPrefix+f.k);
@@ -9445,6 +9444,9 @@ function applyConditionalFields(m,idPrefix){
       }
     }
   });
+  /* Work order lines draw their Line No list from the contract, which
+     the line above may just have narrowed or filled in. */
+  if(m.wlist&&m.fields.some(f=>f.narrowOn)&&document.getElementById('wl-zone'))wlRefresh();
   m.fields.forEach(f=>{
     if(!f.showIf)return;
     const watchEl=document.getElementById(idPrefix+f.showIf.field);
@@ -9567,7 +9569,7 @@ function renderModule(){
 function listTable(m,rows,k){
   if(!rows.length)return '<div class="empty">No records yet — add the first one above.</div>';
   const cols=m.list;
-  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return f?f.l:({amount:'Amount',attachment:'Attachment'}[k2]||k2);};
+  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return f?f.l:({amount:'Amount',attachment:'Attachment',itemcode:'Item Code',itemdesc:'Item Description'}[k2]||k2);};
   const isNumCol=c=>{const f=m.fields.find(f=>f.k===c);return (f&&f.t==='number')||(!f&&c==='amount');};
   const ac=m.actionsCol;
   const customAct=m.customView||m.customEdit;
@@ -9577,7 +9579,13 @@ function listTable(m,rows,k){
       // Virtual column — the file itself lives in erp_record_files, never
       // as a plain value on the record (see FILE_SUMMARY/fileSummaryLoad).
       if(c==='attachment'){const has=!!(fsum&&fsum[r.id]);return '<td><span class="pill '+(has?'g':'')+'">'+(fsum?(has?'Yes':'No'):'…')+'</span></td>';}
+<<<<<<< HEAD
+      // Virtual column — the contract's price-list Item Description(s).
+      if(c==='itemcode')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.code).filter(Boolean).join(', '))+'</td>';
+      if(c==='itemdesc')return '<td>'+esc((r.pricelist||[]).map(l=>l&&l.desc).filter(Boolean).join(', '))+'</td>';
+=======
       if(m.cellHtml&&m.cellHtml[c])return '<td>'+m.cellHtml[c](r)+'</td>';
+>>>>>>> ac9e65e2dd42f78607736ccfe72f733963e6dfb7
       const f=m.fields.find(f=>f.k===c);let v=r[c];
       if(f&&f.t==='computed')v=f.fn(r);
       if(m.badge&&v!=null&&v!==''&&String(v)===String(m.badge(r))){
@@ -10469,7 +10477,7 @@ function plRecalc(){
 function plRefresh(){renderModule._lk=true;const z=document.getElementById('pl-zone');if(z)z.innerHTML=plGrid(null);}
 /* ============ work order line grid ============================
    Same columns as the work-order entry screen:
-     SNo | Line No | Customer Line.No | Equipment | Equipment
+     SNo | Line No | Equipment | Equipment
      Description | Category | Cost Center | Services | UOM | Size |
      Quantity
    On the printed sheet (woPdf) one row becomes one numbered block
@@ -10483,30 +10491,47 @@ const WO_UOM=['','End','Joint','Each','AU','Set','Lot','Trip','Day','Hour','Mete
 function wlGrid(rec){
   const eqOpts=[...new Set(coll('services').map(x=>x.name).concat(coll('items').map(x=>x.name)).filter(Boolean))]
     .map(n=>'<option value="'+esc(n)+'">').join('');
-  const lineNoOpts=(sel)=>{let o='<option value=""></option>';for(let n=1;n<=50;n++)o+='<option'+(String(sel)===String(n)?' selected':'')+'>'+n+'</option>';return o;};
-  const uomOpts=(sel)=>WO_UOM.map(u=>'<option'+(u===(sel||'')?' selected':'')+'>'+u+'</option>').join('');
+  const CL=woContractLines();
+  const uomOpts=(sel)=>(sel&&!WO_UOM.includes(sel)?WO_UOM.concat([sel]):WO_UOM).map(u=>'<option'+(u===(sel||'')?' selected':'')+'>'+u+'</option>').join('');
   return '<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Work order lines <button class="btn ghost small" style="margin-left:8px" onclick="WL.push({});wlRefresh()">+ Add line</button><span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Category, Equipment Description and Services print as the three description lines</span></div>'+
   '<div class="tblwrap"><table><thead><tr>'+
-   '<th style="width:34px">SNo</th><th style="width:80px">Line No</th><th style="width:100px">Customer Line.No</th>'+
+   '<th style="width:34px">SNo</th><th style="width:110px">Line No</th>'+
    '<th style="width:130px">Equipment</th><th style="width:150px">Equipment Description</th><th style="width:150px">Category</th>'+
    '<th style="width:120px">Cost Center</th><th style="width:170px">Services</th><th style="width:80px">UOM</th>'+
    '<th style="width:60px">Size</th><th style="width:80px" class="num">Quantity</th><th style="width:30px"></th>'+
   '</tr></thead><tbody>'+
   WL.map((l,i)=>'<tr>'+
    '<td class="num">'+(i+1)+'</td>'+
-   '<td><select onchange="WL['+i+'].lineno=this.value">'+lineNoOpts(l.lineno)+'</select></td>'+
-   '<td><input value="'+esc(l.custlineno||'')+'" oninput="WL['+i+'].custlineno=this.value"></td>'+
-   '<td><input list="dl-wlequip" value="'+esc(l.equip||'')+'" oninput="WL['+i+'].equip=this.value" placeholder="Transportation"></td>'+
-   '<td><textarea rows="2" oninput="WL['+i+'].eqdesc=this.value" placeholder="(01 Round Trip Covered in 840 KM)">'+esc(l.eqdesc||'')+'</textarea></td>'+
-   '<td><input value="'+esc(l.cat||'')+'" oninput="WL['+i+'].cat=this.value" placeholder="Labour (At Actual)"></td>'+
-   '<td><input value="'+esc(l.cc||'')+'" oninput="WL['+i+'].cc=this.value" placeholder="Labour"></td>'+
-   '<td><textarea rows="2" oninput="WL['+i+'].svc=this.value" placeholder="Labour">'+esc(l.svc||'')+'</textarea></td>'+
+   '<td>'+(CL?selxId('wl-line-'+i,l.lineno||'',CL.map(x=>({id:String(x.code),label:x.code+' — '+(x.desc||''),short:String(x.code)})),v=>wlLinePick(i,v),'—')
+     :'<input value="'+esc(l.lineno||'')+'" readonly title="Choose a Contract No first" style="background:var(--card2,#f3f4f6);cursor:default">')+'</td>'+
+   '<td><input list="dl-wlequip" value="'+esc(l.equip||'')+'" oninput="WL['+i+'].equip=this.value"></td>'+
+   '<td><textarea rows="2" oninput="WL['+i+'].eqdesc=this.value">'+esc(l.eqdesc||'')+'</textarea></td>'+
+   '<td><input value="'+esc(l.cat||'')+'" oninput="WL['+i+'].cat=this.value"></td>'+
+   '<td><input value="'+esc(l.cc||'')+'" oninput="WL['+i+'].cc=this.value"></td>'+
+   '<td><textarea rows="2" oninput="WL['+i+'].svc=this.value">'+esc(l.svc||'')+'</textarea></td>'+
    '<td><select onchange="WL['+i+'].uom=this.value">'+uomOpts(l.uom)+'</select></td>'+
-   '<td><input value="'+esc(l.size||'')+'" oninput="WL['+i+'].size=this.value" placeholder="-"></td>'+
+   '<td><input value="'+esc(l.size||'')+'" oninput="WL['+i+'].size=this.value"></td>'+
    '<td><input type="number" step="0.01" class="num" value="'+esc(l.qty||'')+'" oninput="WL['+i+'].qty=this.value"></td>'+
    '<td><button class="del" onclick="WL.splice('+i+',1);wlRefresh()">✕</button></td></tr>').join('')+
   '</tbody></table></div><datalist id="dl-wlequip">'+eqOpts+'</datalist>'+
   '<div class="hint" style="margin-top:6px">'+WL.filter(l=>l.cat||l.svc||l.qty).length+' line(s). Saved with the work order — use "Update record" to store changes.</div>';
+}
+/* Line No comes from the chosen contract's price list: the list shows
+   "Item code — Item Description", the cell keeps just the code, and the
+   pick fills Equipment, Category (the Item Description), Services (the
+   Standard) and UOM from that contract line. With no contract chosen it
+   stays the plain 1-50 number it always was. */
+function woContractLines(){
+  const ce=document.getElementById('f-contract');const no=ce?String(ce.value||''):'';
+  if(!no)return null;
+  const c=coll('contracts').find(r=>String(r.no)===no);
+  return c?(c.pricelist||[]).filter(l=>l&&l.code):null;
+}
+function wlLinePick(i,code){
+  const l=(woContractLines()||[]).find(x=>String(x.code)===String(code));
+  WL[i].lineno=code||'';
+  if(l){WL[i].equip=l.eqName||'';WL[i].cat=l.desc||'';WL[i].svc=l.stdName||'';WL[i].uom=l.unit||'';}
+  wlRefresh();
 }
 function wlRefresh(){renderModule._lk=true;const z=document.getElementById('wl-zone');if(z)z.innerHTML=wlGrid(null);}
 /* ============ purchase order line grid ============================
