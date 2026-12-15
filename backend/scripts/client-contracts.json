@@ -3157,5 +3157,139 @@
     "rate": "0"
    }
   ]
+ },
+ {
+  "file": "Sprint_Contract.xlsx",
+  "client": "Sprint Oil & Gas Services",
+  "cur": "USD",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Day",
+    "rate": "90"
+   },
+   {
+    "code": "2",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "0.35"
+   },
+   {
+    "code": "3",
+    "type": "Pressure Test Witness",
+    "cat": "Calibration",
+    "unit": "Day",
+    "rate": "90"
+   },
+   {
+    "code": "4",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "90"
+   },
+   {
+    "code": "5",
+    "type": "Dye Penetrant Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "110"
+   },
+   {
+    "code": "6",
+    "type": "Tubular Dimensional Inspection",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "1.05"
+   },
+   {
+    "code": "7",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "12"
+   },
+   {
+    "code": "8",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "18"
+   },
+   {
+    "code": "9",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "10"
+   },
+   {
+    "code": "10",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "10"
+   },
+   {
+    "code": "11",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "7"
+   },
+   {
+    "code": "12",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "45"
+   },
+   {
+    "code": "13",
+    "type": "Inspector Boarding Lodging",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "21.87"
+   },
+   {
+    "code": "14",
+    "type": "Two Labour Boarding Lodging",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "21.87"
+   },
+   {
+    "code": "15",
+    "type": "Rental Pickup at site",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "16",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "17",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "18",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
  }
 ]

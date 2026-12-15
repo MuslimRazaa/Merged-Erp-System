@@ -190,7 +190,9 @@ body.embed .top,body.embed #roster,body.embed #notice,body.embed #removePerson,
 body.embed section[aria-label="Wallet passes"]{display:none!important}
 body.embed main{padding:4px 0 8px;max-width:none}
 body.embed .lower{grid-template-columns:1fr}
-body.embed-self #t-person,body.embed-self #t-company{display:none!important}
+body.embed-self #t-person,body.embed-self #t-company,body.embed-self #t-design,body.embed-self #p-design{display:none!important}
+body.embed-self .grid>section.panel{display:none}
+body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -256,7 +258,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
         <div class="lbl">Accent colour</div>
         <div class="accs" id="sigAccs"></div>
         <label class="chk"><input type="checkbox" id="sigAr" checked> <span>Add an Arabic line (right-to-left)</span></label>
-        <label class="chk"><input type="checkbox" id="sigDisc"> <span>Add a confidentiality notice</span></label>
+        <label class="chk"><input type="checkbox" id="sigDisc" checked> <span>Add a confidentiality notice</span></label>
         <div class="f"><label for="logoUrl">Public logo URL <span style="font-weight:400;color:var(--mute)">(needed for Gmail)</span></label><input id="logoUrl" placeholder="https://yourdomain.com/ptis-logo.png" autocomplete="off"></div>
         <p class="hint">Gmail blocks embedded images. Download the logo, upload it to your website, then paste its address here. Outlook and Apple Mail work with the built-in logo.</p>
       </div>
@@ -601,6 +603,18 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
     });
   }
 
+  /* a long name gets a smaller font instead of being cut off */
+  function shrinkToFit(el, max, min){
+    el.style.fontSize = max + 'px';
+    for (let s = max; s > min && el.scrollWidth > el.clientWidth; s--) el.style.fontSize = (s - 1) + 'px';
+  }
+  function fitNames(){ shrinkToFit($('fName'), 38, 18); shrinkToFit($('aName'), 30, 16); }
+  function fitFont(ctx, t, weight, max, min, family, w){
+    let s = max; ctx.font = weight + ' ' + s + 'px ' + family;
+    while (s > min && ctx.measureText(t || '').width > w){ s--; ctx.font = weight + ' ' + s + 'px ' + family; }
+    return ctx.font;
+  }
+
   /* ---------- render ---------- */
   let M = null;
   function render(){
@@ -625,6 +639,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
     const A = arData();
     $('aCo').textContent = A.co; $('aName').textContent = A.name; $('aRole').textContent = A.role;
     renderContactData($('backData'), p, true, A);
+    fitNames();
     $('aCap').textContent = state.mode === 'link' ? 'امسح للزيارة' : 'امسح للحفظ';
     $('nameAr').placeholder = trName(p.name); $('roleAr').placeholder = trRole(p.role); $('locationAr').placeholder = trLoc(p.location); $('companyAr').placeholder = trCompany(co.company);
     document.querySelectorAll('#faceSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === state.face));
@@ -756,7 +771,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
     const cl = wrap(ctx, (co.company||'').toUpperCase(), 196).slice(0,3); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     const cy = 24 + 87/2 - cl.length*21/2 + 16;
     cl.forEach((l,i) => txt(ctx, l, 186, cy + i*21, '700 18px "Barlow Condensed"', th.fg, 200, '1.8px'));
-    txt(ctx, p.name, 34, 152, '700 38px "Barlow Condensed"', th.fg, 340);
+    txt(ctx, p.name, 34, 152, fitFont(ctx, p.name, '700', 38, 18, '"Barlow Condensed"', 340), th.fg, 340);
     txt(ctx, p.role, 34, 176, '500 15px "Barlow"', th.sub, 340);
     ctx.fillStyle = th.acc; ctx.fillRect(34,192,38,3);
     const rows = [
@@ -785,7 +800,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
     ctx.font = '700 16px "Cairo"';
     const cl = wrap(ctx, A.co, 196).slice(0,3), cy = 67.5 - cl.length*22.4/2 + 16.8;
     cl.forEach((l,i) => R(l, 374, cy + i*22.4, '700 16px "Cairo"', th.fg, 200));
-    R(A.name, 526, 144, '700 30px "Cairo"', th.fg, 340);
+    R(A.name, 526, 144, fitFont(ctx, A.name, '700', 30, 16, '"Cairo"', 340), th.fg, 340);
     R(A.role, 526, 173, '500 14px "Cairo"', th.sub, 340);
     ctx.fillStyle = th.acc; ctx.fillRect(488,192,38,3);
     const rows = [
@@ -858,7 +873,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
 
   /* ---------- email signature ---------- */
   const SIGACC = {red:'#d9161a', amber:'#e49b25', charcoal:'#3d3d3d'};
-  const sig = {layout:'side', accent:'red', ar:true, disc:false, logoUrl:'', view:'card'};
+  const sig = {layout:'side', accent:'red', ar:true, disc:true, logoUrl:'', view:'card'};
   const hx = v => String(v||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function sigHtml(logoSrc){
     const p = person(), A = SIGACC[sig.accent], F = 'font-family:Arial,Helvetica,sans-serif;';
@@ -874,7 +889,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
       return row(label, x.value, tel ? 'tel:' + tel : '');
     }).join('');
     const details = '<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:8px">'+
-      row('E', p.email, p.email ? 'mailto:'+p.email : '') + phoneRows + row('W', co.website, url(co.website)) + row('A', p.location, '') + '</table>';
+      row('Email', p.email, p.email ? 'mailto:'+p.email : '') + phoneRows + row('Website', co.website, url(co.website)) + row('Address', p.location, '') + '</table>';
     const id = '<div style="'+F+'font-size:19px;line-height:22px;font-weight:bold;color:#3d3d3d">'+hx(p.name)+'</div>'+
       (p.role ? '<div style="'+F+'font-size:13px;line-height:19px;color:#6b6b6b;margin-top:2px">'+hx(p.role)+'</div>' : '')+
       '<div style="'+F+'font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:'+A+';margin-top:4px">'+hx(co.company)+'</div>';
@@ -996,7 +1011,7 @@ body.embed-self #t-person,body.embed-self #t-company{display:none!important}
     parent.postMessage({type:'ptis-card-ready'}, location.origin);
   }
   if (!EMBED){ load(); render(); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); fitNames(); });
 })();
 </script>
 </body>
