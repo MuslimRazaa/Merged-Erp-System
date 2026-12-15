@@ -5960,7 +5960,6 @@ async function empSave(){
       otherAllowances:EMP_ALLOW.filter(a=>a.title||a.amount).map(a=>({title:a.title||'',amount:+a.amount||0,cur:a.cur||'PKR',validTill:a.validTill||null})),
       otherDeductions:EMP_DEDUCT.filter(d=>d.title||d.amount).map(d=>({title:d.title||'',amount:+d.amount||0,validTill:d.validTill||null})),
       lateDeductionWaived:document.getElementById('ef-latewaived').checked,
-      absentWfhFrom:wfhFrom||null,absentWfhTo:wfhTo||null,
       drivingLicense:v('ef-driving')||null,fieldEmployee:document.getElementById('ef-fieldemp').checked,
       ...(EMP_CARD?{businessCard:EMP_CARD}:{}),
       drivingLicenseExpiry:v('ef-dlexpiry')||null
