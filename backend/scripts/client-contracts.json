@@ -1,0 +1,3161 @@
+[
+ {
+  "file": "Anton Contract.xlsx",
+  "client": "Anton",
+  "cur": "USD",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "MAST COUNTER WEIGHT",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "15.21"
+   },
+   {
+    "code": "2",
+    "type": "Fall Arrestor Holding Eyes",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "15.21"
+   },
+   {
+    "code": "3",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "285.18"
+   },
+   {
+    "code": "4",
+    "type": "SUB STRUCTURE (Base)",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "455.70"
+   },
+   {
+    "code": "5",
+    "type": "A-FRAME",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "455.70"
+   },
+   {
+    "code": "6",
+    "type": "MONKEY BOARD Mound",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "152.10"
+   },
+   {
+    "code": "7",
+    "type": "STAND PIPE",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "8",
+    "type": "HIGH PRESSURE Stand pipe",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "9",
+    "type": "TRAVELLING BLOCK CAT 4",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "76.05"
+   },
+   {
+    "code": "10",
+    "type": "KELLY SWIVEL",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "60.84"
+   },
+   {
+    "code": "11",
+    "type": "ELEVATOR LINKS",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "60.84"
+   },
+   {
+    "code": "12",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "142.59"
+   },
+   {
+    "code": "13",
+    "type": "MAKE UP MANUAL TONG CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "28.52"
+   },
+   {
+    "code": "14",
+    "type": "BREAK OUT MANUAL TONG CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "28.52"
+   },
+   {
+    "code": "15",
+    "type": "MANUAL TONG JAWS",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "57.04"
+   },
+   {
+    "code": "16",
+    "type": "5\" DRILL PIPE HAND SLIP",
+    "cat": "Non Destructive Testing",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "17",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "18",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "19",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "20",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "21",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "22",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "30.42"
+   },
+   {
+    "code": "23",
+    "type": "DS-I CAT III",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "4.52"
+   },
+   {
+    "code": "24",
+    "type": "DS-I CAT III",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "4.52"
+   },
+   {
+    "code": "25",
+    "type": "DS-I CAT III",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.60"
+   },
+   {
+    "code": "26",
+    "type": "DS-I CAT III",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.60"
+   },
+   {
+    "code": "27",
+    "type": "DS-I CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "6.42"
+   },
+   {
+    "code": "28",
+    "type": "DS-I CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "6.42"
+   },
+   {
+    "code": "29",
+    "type": "DS-I CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.60"
+   },
+   {
+    "code": "30",
+    "type": "DS-I CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "6.42"
+   },
+   {
+    "code": "31",
+    "type": "DS-I CAT V",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.56"
+   },
+   {
+    "code": "32",
+    "type": "DS-I CAT V",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.56"
+   },
+   {
+    "code": "33",
+    "type": "DS-I CAT V",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.60"
+   },
+   {
+    "code": "34",
+    "type": "DS-I CAT V",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "7.60"
+   },
+   {
+    "code": "35",
+    "type": "Pressure Gauge",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "36",
+    "type": "Stretcher",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "15.21"
+   },
+   {
+    "code": "37",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "45.44"
+   },
+   {
+    "code": "38",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "60.84"
+   },
+   {
+    "code": "39",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "60.84"
+   },
+   {
+    "code": "40",
+    "type": "THOROUGH EXAMINATION",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "39.93"
+   },
+   {
+    "code": "41",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "39.93"
+   },
+   {
+    "code": "42",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "76.05"
+   },
+   {
+    "code": "43",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "76.05"
+   },
+   {
+    "code": "44",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "45.44"
+   },
+   {
+    "code": "45",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "30.42"
+   },
+   {
+    "code": "46",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "15.21"
+   },
+   {
+    "code": "47",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "109.80"
+   },
+   {
+    "code": "48",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "45.63"
+   },
+   {
+    "code": "49",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "30.42"
+   },
+   {
+    "code": "50",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "45.44"
+   },
+   {
+    "code": "51",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "76.05"
+   },
+   {
+    "code": "52",
+    "type": "Visual inspection",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "15.21"
+   },
+   {
+    "code": "53",
+    "type": "CAT IV",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "45.63"
+   },
+   {
+    "code": "54",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "76.05"
+   },
+   {
+    "code": "55",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "76.05"
+   },
+   {
+    "code": "56",
+    "type": "Visual inspection",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "15.21"
+   },
+   {
+    "code": "57",
+    "type": "Visual inspection",
+    "cat": "Tubular",
+    "unit": "AU",
+    "rate": "5.21"
+   },
+   {
+    "code": "58",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "60.84"
+   },
+   {
+    "code": "59",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "60",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "61",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "62",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "63",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "64",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "65",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "66",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "67",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "68",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "69",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "70",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "71",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "0.72"
+   },
+   {
+    "code": "72",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "73",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "74",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "75",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "76",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "13.79"
+   },
+   {
+    "code": "77",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "45.44"
+   },
+   {
+    "code": "78",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "45.44"
+   },
+   {
+    "code": "79",
+    "type": "Boroscopic Inspection",
+    "cat": "Inspection",
+    "unit": "Ea",
+    "rate": "18.06"
+   },
+   {
+    "code": "80",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "144.18"
+   },
+   {
+    "code": "81",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "144.18"
+   },
+   {
+    "code": "82",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "78.40"
+   },
+   {
+    "code": "83",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "9.80"
+   },
+   {
+    "code": "84",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "24.50"
+   },
+   {
+    "code": "85",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "24.50"
+   },
+   {
+    "code": "86",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "29.40"
+   },
+   {
+    "code": "87",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "32.34"
+   },
+   {
+    "code": "88",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "39.20"
+   },
+   {
+    "code": "89",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "45.08"
+   },
+   {
+    "code": "90",
+    "type": "Solvents, Kerosene, Paint",
+    "cat": "Solvents, Kerosene, Paint.",
+    "unit": "Ea",
+    "rate": "102.90"
+   },
+   {
+    "code": "91",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "175.00"
+   },
+   {
+    "code": "92",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "Coreline Engineering Services Contract.xlsx",
+  "client": "Coreline Engineering Services",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "DS-1 CAT 5",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "780"
+   },
+   {
+    "code": "2",
+    "type": "DS-1 CAT 4",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "687"
+   },
+   {
+    "code": "3",
+    "type": "DS-1 CAT 3",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "595"
+   },
+   {
+    "code": "4",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "5",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Drill Collar",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "6",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "7",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Non-Magnetic BHA",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "8",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "688"
+   },
+   {
+    "code": "9",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "95"
+   },
+   {
+    "code": "10",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "260"
+   },
+   {
+    "code": "11",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Collar",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "12",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "13",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "14",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Non-Magnetic BHA",
+    "unit": "End",
+    "rate": "390"
+   },
+   {
+    "code": "15",
+    "type": "External Cleaning By Buffing",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "387.75"
+   },
+   {
+    "code": "16",
+    "type": "Internal Cleaning By Rotary Brush",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "340"
+   },
+   {
+    "code": "17",
+    "type": "Segregation",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "55"
+   },
+   {
+    "code": "18",
+    "type": "Stenciling of Serial Numbers",
+    "cat": "Tubular",
+    "unit": "Tool",
+    "rate": "27.50"
+   },
+   {
+    "code": "19",
+    "type": "Cleaning of Rusted Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "68.75"
+   },
+   {
+    "code": "20",
+    "type": "API RP 4G - CAT 3",
+    "cat": "Rig Parts",
+    "unit": "Hours",
+    "rate": "2150"
+   },
+   {
+    "code": "21",
+    "type": "API RP 4G Cat IV",
+    "cat": "Rig Parts",
+    "unit": "Hours",
+    "rate": "2150"
+   },
+   {
+    "code": "22",
+    "type": "API RP 8B - CAT 4",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "1800"
+   },
+   {
+    "code": "23",
+    "type": "API RP 8B - CAT 3",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "1800"
+   },
+   {
+    "code": "24",
+    "type": "Applicable BSEN Standard",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1850"
+   },
+   {
+    "code": "25",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1850"
+   },
+   {
+    "code": "26",
+    "type": "ASTM-E-165",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1950"
+   },
+   {
+    "code": "27",
+    "type": "ASTM-E-309",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "2500"
+   },
+   {
+    "code": "28",
+    "type": "ASTM-E-164",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1800"
+   },
+   {
+    "code": "29",
+    "type": "ASTM-E-797",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "35"
+   },
+   {
+    "code": "30",
+    "type": "ASTM-E-10",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "371.25"
+   },
+   {
+    "code": "31",
+    "type": "Drops Survey",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "19500"
+   },
+   {
+    "code": "32",
+    "type": "Boroscopic Inspection",
+    "cat": "Inspection",
+    "unit": "Day",
+    "rate": "14000"
+   },
+   {
+    "code": "33",
+    "type": "S.I.2307, LEEA",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "340"
+   },
+   {
+    "code": "34",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2950"
+   },
+   {
+    "code": "35",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "4125"
+   },
+   {
+    "code": "36",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2950"
+   },
+   {
+    "code": "37",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "38",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2950"
+   },
+   {
+    "code": "39",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3375"
+   },
+   {
+    "code": "40",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "41",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "42",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "43",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "44",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "45",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "46",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "47",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "48",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "49",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "50",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "7385"
+   },
+   {
+    "code": "51",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "7385"
+   },
+   {
+    "code": "52",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "7385"
+   },
+   {
+    "code": "53",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "54",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "5150"
+   },
+   {
+    "code": "55",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "5250"
+   },
+   {
+    "code": "56",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2185"
+   },
+   {
+    "code": "57",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "58",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "59",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "60",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2550"
+   },
+   {
+    "code": "61",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3195"
+   },
+   {
+    "code": "62",
+    "type": "Lifting Machine",
+    "cat": "Lifting Machine",
+    "unit": "Ea",
+    "rate": "30000"
+   },
+   {
+    "code": "63",
+    "type": "Lifting Machine",
+    "cat": "Lifting Machine",
+    "unit": "Ea",
+    "rate": "13500"
+   },
+   {
+    "code": "64",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "9500"
+   },
+   {
+    "code": "65",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "1300"
+   },
+   {
+    "code": "66",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "67",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "68",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "69",
+    "type": "Internal Cleaning by Soft Brush/Cloth",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "210"
+   },
+   {
+    "code": "70",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "Seal",
+    "rate": "1450"
+   },
+   {
+    "code": "71",
+    "type": "Rattling",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "1580"
+   },
+   {
+    "code": "72",
+    "type": "Drifting",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "299"
+   }
+  ]
+ },
+ {
+  "file": "Cougar Drilling Services TAQA Contract.xlsx",
+  "client": "Cougar Drilling Services (TAQA)",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "Day",
+    "rate": "33900"
+   },
+   {
+    "code": "2",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "3",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "4",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "Giant Well Development Company Ltd Contract.xlsx",
+  "client": "Giant Well Development Company Ltd",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "Ultrasonic Wall Thickness Check",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "24.50"
+   },
+   {
+    "code": "2",
+    "type": "Magnetic Particle Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "340"
+   },
+   {
+    "code": "3",
+    "type": "Magnetic Particle Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "18500"
+   },
+   {
+    "code": "4",
+    "type": "Dye Penetrant Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Ea",
+    "rate": "350"
+   },
+   {
+    "code": "5",
+    "type": "Dye Penetrant Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "19500"
+   },
+   {
+    "code": "6",
+    "type": "Pressure Test Witness",
+    "cat": "Pressure Test Witness",
+    "unit": "Ea",
+    "rate": "700"
+   },
+   {
+    "code": "7",
+    "type": "Pressure Test Witness",
+    "cat": "Pressure Test Witness",
+    "unit": "Ea",
+    "rate": "800"
+   },
+   {
+    "code": "8",
+    "type": "Pressure Test Witness",
+    "cat": "Pressure Test Witness",
+    "unit": "Ea",
+    "rate": "2710"
+   },
+   {
+    "code": "9",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2790"
+   },
+   {
+    "code": "10",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "1800"
+   },
+   {
+    "code": "11",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3700"
+   },
+   {
+    "code": "12",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "7100"
+   },
+   {
+    "code": "13",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "580"
+   },
+   {
+    "code": "14",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "550"
+   },
+   {
+    "code": "15",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Day",
+    "rate": "18500"
+   },
+   {
+    "code": "16",
+    "type": "Vehicle Inspection",
+    "cat": "Other Services",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "17",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3600"
+   },
+   {
+    "code": "18",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3850"
+   },
+   {
+    "code": "19",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "20",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "21",
+    "type": "Mobilization & Demobilization",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "3500"
+   },
+   {
+    "code": "22",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "23",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "23",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "Integrated Well Services And Solution Contract.xlsx",
+  "client": "Integrated Well Services And Solution",
+  "cur": "USD",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "84.65"
+   },
+   {
+    "code": "2",
+    "type": "ASTM-E-165",
+    "cat": "Non Destructive Testing",
+    "unit": "Day",
+    "rate": "103.25"
+   },
+   {
+    "code": "3",
+    "type": "ASTM-E-797",
+    "cat": "Non Destructive Testing",
+    "unit": "Spot",
+    "rate": "0.35"
+   },
+   {
+    "code": "4",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "8.50"
+   },
+   {
+    "code": "5",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "12.50"
+   },
+   {
+    "code": "6",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "16.75"
+   },
+   {
+    "code": "7",
+    "type": "Pressure Test Witness",
+    "cat": "Calibration",
+    "unit": "Day",
+    "rate": "74.65"
+   },
+   {
+    "code": "8",
+    "type": "Emission Test",
+    "cat": "Other Services",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "9",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "10",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "7"
+   },
+   {
+    "code": "11",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "45"
+   },
+   {
+    "code": "12",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "20"
+   },
+   {
+    "code": "13",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "14",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "15",
+    "type": "Rental Pickup at site",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "27"
+   }
+  ]
+ },
+ {
+  "file": "Pakistan Oil Field Limited Contract.xlsx",
+  "client": "Pakistan Oil Field Limited",
+  "cur": "PKR",
+  "groupBySection": true,
+  "rows": [
+   {
+    "code": "1.1",
+    "type": "Ovality Check",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "21.55"
+   },
+   {
+    "code": "1.2",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "64.65"
+   },
+   {
+    "code": "1.3",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "77.58"
+   },
+   {
+    "code": "1.4",
+    "type": "Profile Gauging",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "29.31"
+   },
+   {
+    "code": "1.5",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "76.72"
+   },
+   {
+    "code": "1.6",
+    "type": "External Cleaning",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "107.75"
+   },
+   {
+    "code": "1.7",
+    "type": "Internal Cleaning",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "107.75"
+   },
+   {
+    "code": "2.1",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "64.65"
+   },
+   {
+    "code": "2.2",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "67.24"
+   },
+   {
+    "code": "2.3",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "76.72"
+   },
+   {
+    "code": "2.4",
+    "type": "External Cleaning",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "86.20"
+   },
+   {
+    "code": "2.5",
+    "type": "Internal Cleaning",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "86.20"
+   },
+   {
+    "code": "3.1",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "575"
+   },
+   {
+    "code": "3.2",
+    "type": "Visual & Dimensional Inspection of Tools Joint",
+    "cat": "Drill Pipe",
+    "unit": "Joint",
+    "rate": "122.41"
+   },
+   {
+    "code": "3.3",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "25"
+   },
+   {
+    "code": "3.4",
+    "type": "Visual Body Inspection",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "168.96"
+   },
+   {
+    "code": "3.5",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "71.55"
+   },
+   {
+    "code": "3.6",
+    "type": "External Cleaning",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "160.34"
+   },
+   {
+    "code": "3.7",
+    "type": "Internal Cleaning",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "147.41"
+   },
+   {
+    "code": "3.8",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "83.62"
+   },
+   {
+    "code": "3.9",
+    "type": "DS-1 CAT 5",
+    "cat": "Drill Pipe",
+    "unit": "Joint",
+    "rate": "632.75"
+   },
+   {
+    "code": "3.10",
+    "type": "DS-1 CAT 4",
+    "cat": "Drill Pipe",
+    "unit": "Joint",
+    "rate": "568.96"
+   },
+   {
+    "code": "3.11",
+    "type": "DS-1 CAT 3",
+    "cat": "Drill Pipe",
+    "unit": "Joint",
+    "rate": "512.06"
+   },
+   {
+    "code": "4.1",
+    "type": "Non Magnetic Drill Collar Inspection of End Areas Only",
+    "cat": "Drill Collar",
+    "unit": "End",
+    "rate": "172.41"
+   },
+   {
+    "code": "4.2",
+    "type": "Visual Body Inspection",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "422.41"
+   },
+   {
+    "code": "4.3",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "68.96"
+   },
+   {
+    "code": "4.4",
+    "type": "Boroscopic Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Joint",
+    "rate": "301.72"
+   },
+   {
+    "code": "4.5",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Drill Collar",
+    "unit": "Joint",
+    "rate": "380.17"
+   },
+   {
+    "code": "5.1",
+    "type": "M.P.I HWDP Inclusive Of Wear Pads Inspection By AC Yoke",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "Joint",
+    "rate": "337.93"
+   },
+   {
+    "code": "5.2",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "Joint",
+    "rate": "380.17"
+   },
+   {
+    "code": "6.1",
+    "type": "Visual Inspection",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "430.17"
+   },
+   {
+    "code": "6.2",
+    "type": "Magnetic Particle Inspection Of Floor Tools",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "7.1",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "430.17"
+   },
+   {
+    "code": "7.2",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "172.41"
+   },
+   {
+    "code": "7.3",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "68.96"
+   },
+   {
+    "code": "7.4",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "299.56"
+   },
+   {
+    "code": "8.1",
+    "type": "Magnetic Particle Inspection Of Floor Tools",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "9.1",
+    "type": "Rig Mast & Substructure Inspection",
+    "cat": "Mast And Substructure",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "9.2",
+    "type": "CAT - IV Inspection",
+    "cat": "Mast And Substructure",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "9.3",
+    "type": "Mast A Frams Inspection",
+    "cat": "Mast And Substructure",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "9.4",
+    "type": "All Mast Pins",
+    "cat": "Mast And Substructure",
+    "unit": "Ea",
+    "rate": "337.93"
+   },
+   {
+    "code": "9.5",
+    "type": "King Pin (MPI)",
+    "cat": "Mast And Substructure",
+    "unit": "Ea",
+    "rate": "337.93"
+   },
+   {
+    "code": "9.6",
+    "type": "Sub Base Critical Welding Areas",
+    "cat": "Mast And Substructure",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "9.7",
+    "type": "Sub Base Pad Eyes",
+    "cat": "Mast And Substructure",
+    "unit": "Ea",
+    "rate": "340.51"
+   },
+   {
+    "code": "9.8",
+    "type": "Rotatory Beams",
+    "cat": "Mast And Substructure",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "10.1",
+    "type": "Rotary Table",
+    "cat": "Rotary Equipments",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "10.2",
+    "type": "Master Bushing",
+    "cat": "Rotary Equipments",
+    "unit": "Hours",
+    "rate": "633.62"
+   },
+   {
+    "code": "10.3",
+    "type": "Bushing Inserts",
+    "cat": "Rotary Equipments",
+    "unit": "Set",
+    "rate": "685.34"
+   },
+   {
+    "code": "11.1",
+    "type": "Mud Pumps Vibrating Hoses",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "1293.10"
+   },
+   {
+    "code": "11.2",
+    "type": "HP Surface Lines (UT)",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "43.10"
+   },
+   {
+    "code": "11.3",
+    "type": "Stand Pipe (UT)",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "43.10"
+   },
+   {
+    "code": "11.4",
+    "type": "Pulsation Pipe (UT)",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "43.10"
+   },
+   {
+    "code": "11.5",
+    "type": "Rotary Hoses - Welding Area Witness Of Hydro Test",
+    "cat": "Surface Equipment's",
+    "unit": "Set",
+    "rate": "1293.10"
+   },
+   {
+    "code": "11.6",
+    "type": "Relief Valve",
+    "cat": "Surface Equipment's",
+    "unit": "Set",
+    "rate": "1293.10"
+   },
+   {
+    "code": "11.7",
+    "type": "Poor Boy Degasser (UT)",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "43.10"
+   },
+   {
+    "code": "11.8",
+    "type": "Mud Tanks (UT)",
+    "cat": "Surface Equipment's",
+    "unit": "Spot",
+    "rate": "135.34"
+   },
+   {
+    "code": "12.1",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1293.10"
+   },
+   {
+    "code": "12.2",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Ea",
+    "rate": "1293.10"
+   },
+   {
+    "code": "13.1",
+    "type": "Straightening Of Drill Pipes",
+    "cat": "Drill Pipe",
+    "unit": "Joint",
+    "rate": "168.96"
+   },
+   {
+    "code": "13.2",
+    "type": "Straightening Of Tubular",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "675.86"
+   },
+   {
+    "code": "13.3",
+    "type": "Straightening Of Kelly",
+    "cat": "Kelly",
+    "unit": "Length",
+    "rate": "844.82"
+   },
+   {
+    "code": "14.1",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "43.10"
+   },
+   {
+    "code": "14.2",
+    "type": "Lifting Gear Inspection",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1293.10"
+   },
+   {
+    "code": "14.3",
+    "type": "Re-doping of Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "38.79"
+   },
+   {
+    "code": "14.4",
+    "type": "Cement Cutting From Plugged Drill Pipe",
+    "cat": "Other Services",
+    "unit": "Joint",
+    "rate": "1267.24"
+   },
+   {
+    "code": "14.5",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1293.10"
+   },
+   {
+    "code": "14.6",
+    "type": "Dye Penetrant Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1293.10"
+   },
+   {
+    "code": "14.7",
+    "type": "Proof Load Testing",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1293.10"
+   },
+   {
+    "code": "14.8",
+    "type": "Eddy Current Testing",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1520.68"
+   },
+   {
+    "code": "14.9",
+    "type": "Hardness Testing",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "301.72"
+   },
+   {
+    "code": "14.10",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "14.11",
+    "type": "External Cleaning By Buffing",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "107.75"
+   },
+   {
+    "code": "14.12",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2155.17"
+   },
+   {
+    "code": "14.13",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "1603.44"
+   },
+   {
+    "code": "14.14",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2155.17"
+   },
+   {
+    "code": "14.15",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2413.79"
+   },
+   {
+    "code": "14.16",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "8836.20"
+   },
+   {
+    "code": "15.1",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "3017.24"
+   },
+   {
+    "code": "15.2",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "52155.17"
+   },
+   {
+    "code": "15.3",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "43534.48"
+   },
+   {
+    "code": "15.4",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "51293.10"
+   },
+   {
+    "code": "82",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "83",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "84",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "United Energy Pakistan Limited Contract.xlsx",
+  "client": "United Energy Pakistan Limited",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "Drill Pipe (Tool Joint and Pipe Tube) Inspection, Category # 1",
+    "cat": "Drill Pipe",
+    "unit": "Ea",
+    "rate": "161"
+   },
+   {
+    "code": "2",
+    "type": "Drill Pipe (Tool Joint and Pipe Tube) Inspection, Category # 2",
+    "cat": "Drill Pipe",
+    "unit": "Ea",
+    "rate": "161"
+   },
+   {
+    "code": "3",
+    "type": "Drill Pipe (Tool Joint and Pipe Tube) Inspection, Category # 3",
+    "cat": "Drill Pipe",
+    "unit": "Ea",
+    "rate": "385"
+   },
+   {
+    "code": "4",
+    "type": "Drill Pipe (Tool Joint and Pipe Tube) Inspection, Category # 4",
+    "cat": "Drill Pipe",
+    "unit": "Ea",
+    "rate": "385"
+   },
+   {
+    "code": "5",
+    "type": "Drill Collars And Heavy Weight Drill Pipe Inspection, Category # 1",
+    "cat": "Drill Collar",
+    "unit": "Ea",
+    "rate": "342"
+   },
+   {
+    "code": "6",
+    "type": "Drill Collars And Heavy Weight Drill Pipe Inspection, Category # 2",
+    "cat": "Drill Collar",
+    "unit": "Ea",
+    "rate": "342"
+   },
+   {
+    "code": "7",
+    "type": "Drill Collars And Heavy Weight Drill Pipe Inspection, Category # 3",
+    "cat": "Drill Collar",
+    "unit": "Length",
+    "rate": "342"
+   },
+   {
+    "code": "8",
+    "type": "Drill Collars And Heavy Weight Drill Pipe Inspection, Category # 4",
+    "cat": "Drill Collar",
+    "unit": "Ea",
+    "rate": "342"
+   },
+   {
+    "code": "9",
+    "type": "Refacing Of Drill Pipes, Subs & Stabilizers, Etc.",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "65"
+   },
+   {
+    "code": "10",
+    "type": "Rig Part Inspection",
+    "cat": "Rig Parts",
+    "unit": "Hours",
+    "rate": "0"
+   },
+   {
+    "code": "11",
+    "type": "Straightening Of Drill Pipes",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "318"
+   },
+   {
+    "code": "12",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "115"
+   },
+   {
+    "code": "13",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "85"
+   },
+   {
+    "code": "14",
+    "type": "Special End Area",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "263"
+   },
+   {
+    "code": "15",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "128"
+   },
+   {
+    "code": "16",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "119"
+   },
+   {
+    "code": "17",
+    "type": "Electronic Magnetic Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Length",
+    "rate": "371"
+   },
+   {
+    "code": "18",
+    "type": "Liquid Penetration Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "End",
+    "rate": "392"
+   },
+   {
+    "code": "19",
+    "type": "Maintenance- Brush, Roll And Spray",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "335"
+   },
+   {
+    "code": "20",
+    "type": "Maintenance- Brush, Roll And Spray",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "265"
+   },
+   {
+    "code": "21",
+    "type": "Maintenance- ID Clean And Spray",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "257"
+   },
+   {
+    "code": "22",
+    "type": "Maintenance- ID Clean And Spray",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "179"
+   },
+   {
+    "code": "23",
+    "type": "Restencil",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "75"
+   },
+   {
+    "code": "24",
+    "type": "Clean Threads And Re-Dope",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "112"
+   },
+   {
+    "code": "25",
+    "type": "Clean Threads And Re-Dope",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "85"
+   },
+   {
+    "code": "26",
+    "type": "Clean Threads And Apply Storage Compound",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "219"
+   },
+   {
+    "code": "27",
+    "type": "Clean Threads And Apply Storage Compound",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "175"
+   },
+   {
+    "code": "28",
+    "type": "Rattling",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "295"
+   },
+   {
+    "code": "29",
+    "type": "Rattling Of Tubing With Rattler And Air Compressor",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "365"
+   },
+   {
+    "code": "30",
+    "type": "Rattling",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "365"
+   },
+   {
+    "code": "31",
+    "type": "Segregation",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "75"
+   },
+   {
+    "code": "32",
+    "type": "Segregation",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "75"
+   },
+   {
+    "code": "33",
+    "type": "Scrapper",
+    "cat": "Tubular",
+    "unit": "Trip",
+    "rate": "9650"
+   },
+   {
+    "code": "34",
+    "type": "Scrapper",
+    "cat": "Tubular",
+    "unit": "Day",
+    "rate": "998"
+   },
+   {
+    "code": "35",
+    "type": "Scrapper",
+    "cat": "Tubular",
+    "unit": "Lump Sum",
+    "rate": "4000"
+   },
+   {
+    "code": "36",
+    "type": "Scrapper",
+    "cat": "Tubular",
+    "unit": "Lump Sum",
+    "rate": "160000"
+   },
+   {
+    "code": "37",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "10250"
+   },
+   {
+    "code": "38",
+    "type": "Drill Collars 6-1/4''",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "15000"
+   },
+   {
+    "code": "39",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "1100"
+   },
+   {
+    "code": "40",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "1300"
+   },
+   {
+    "code": "41",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "42",
+    "type": "Rental Pickup at site",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "43",
+    "type": "Kerosene Oil",
+    "cat": "Transportation",
+    "unit": "Litre",
+    "rate": "0"
+   },
+   {
+    "code": "44",
+    "type": "Visual Body Inspection",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "55"
+   },
+   {
+    "code": "45",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "119"
+   },
+   {
+    "code": "46",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "71"
+   },
+   {
+    "code": "47",
+    "type": "Internal Cleaning",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "158"
+   },
+   {
+    "code": "48",
+    "type": "External Cleaning",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "149"
+   },
+   {
+    "code": "49",
+    "type": "Electronic Magnetic Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Length",
+    "rate": "255"
+   },
+   {
+    "code": "50",
+    "type": "External Coating",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "277"
+   },
+   {
+    "code": "51",
+    "type": "Internal Coating",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "253"
+   },
+   {
+    "code": "52",
+    "type": "Clean Threads And Re-Dope",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "75"
+   },
+   {
+    "code": "53",
+    "type": "Ultrasonic Wall Thickness",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "30"
+   },
+   {
+    "code": "54",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "10250"
+   },
+   {
+    "code": "55",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "766.50"
+   },
+   {
+    "code": "56",
+    "type": "MPI",
+    "cat": "Tubular",
+    "unit": "Ea",
+    "rate": "1200"
+   },
+   {
+    "code": "57",
+    "type": "Other Services",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "United Energy Technical DMCC Contract.xlsx",
+  "client": "United Energy Technical DMCC",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "DS-1 CAT 5",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "465.0"
+   },
+   {
+    "code": "2",
+    "type": "DS-1 CAT 4",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "385.00"
+   },
+   {
+    "code": "3",
+    "type": "DS-1 CAT 3",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "385.00"
+   },
+   {
+    "code": "4",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "5",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Drill Collar",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "6",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "7",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Non-Magnetic BHA",
+    "unit": "End",
+    "rate": "225.00"
+   },
+   {
+    "code": "8",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "385"
+   },
+   {
+    "code": "9",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "70.00"
+   },
+   {
+    "code": "10",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "185.00"
+   },
+   {
+    "code": "11",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Drill Pipe",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "12",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "13",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "171.00"
+   },
+   {
+    "code": "14",
+    "type": "API RP 7G-2 Standard",
+    "cat": "Non-Magnetic BHA",
+    "unit": "End",
+    "rate": "225.00"
+   },
+   {
+    "code": "15",
+    "type": "External Cleaning By Buffing",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "149.00"
+   },
+   {
+    "code": "16",
+    "type": "Internal Cleaning By Rotary Brush",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "158.00"
+   },
+   {
+    "code": "17",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "Seal",
+    "rate": "65.00"
+   },
+   {
+    "code": "18",
+    "type": "Segregation",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "75.00"
+   },
+   {
+    "code": "19",
+    "type": "Stenciling of Serial Numbers",
+    "cat": "Tubular",
+    "unit": "Tool",
+    "rate": "75.00"
+   },
+   {
+    "code": "20",
+    "type": "Cleaning of Rusted Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "112.00"
+   },
+   {
+    "code": "21",
+    "type": "Re-doping of Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "75"
+   },
+   {
+    "code": "22",
+    "type": "API RP 4G - CAT 3",
+    "cat": "Rig Parts",
+    "unit": "Hours",
+    "rate": "970"
+   },
+   {
+    "code": "23",
+    "type": "API RP 8B - CAT 4",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "970.00"
+   },
+   {
+    "code": "24",
+    "type": "API RP 8B - CAT 3",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "970"
+   },
+   {
+    "code": "25",
+    "type": "Applicable BSEN Standard",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1200.00"
+   },
+   {
+    "code": "26",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "970.00"
+   },
+   {
+    "code": "27",
+    "type": "ASTM-E-165",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1300"
+   },
+   {
+    "code": "28",
+    "type": "ASTM-E-309",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1020"
+   },
+   {
+    "code": "29",
+    "type": "ASTM-E-164",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1020"
+   },
+   {
+    "code": "30",
+    "type": "ASTM-E-797",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "30"
+   },
+   {
+    "code": "31",
+    "type": "ASTM-E-10",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "125"
+   },
+   {
+    "code": "32",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2100"
+   },
+   {
+    "code": "33",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2500"
+   },
+   {
+    "code": "34",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2100"
+   },
+   {
+    "code": "35",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2365"
+   },
+   {
+    "code": "36",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2200"
+   },
+   {
+    "code": "37",
+    "type": "Labour",
+    "cat": "Building & Land",
+    "unit": "Day",
+    "rate": "1300"
+   },
+   {
+    "code": "38",
+    "type": "Rental Pickup at site",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "39",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "40",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "41",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "10250"
+   },
+   {
+    "code": "42",
+    "type": "Straightening Of Drill Pipes",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "318"
+   },
+   {
+    "code": "43",
+    "type": "Rattling",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "365"
+   },
+   {
+    "code": "44",
+    "type": "Boroscopic Inspection",
+    "cat": "Non Destructive Testing",
+    "unit": "Joint",
+    "rate": "199"
+   },
+   {
+    "code": "45",
+    "type": "Kerosene Oil",
+    "cat": "Transportation",
+    "unit": "Litre",
+    "rate": "236"
+   },
+   {
+    "code": "46",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3950"
+   },
+   {
+    "code": "47",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "3100"
+   },
+   {
+    "code": "48",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "2750"
+   },
+   {
+    "code": "49",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "50",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Ea",
+    "rate": "0"
+   },
+   {
+    "code": "51",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   },
+   {
+    "code": "52",
+    "type": "Mobilization & Demobilization",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   }
+  ]
+ },
+ {
+  "file": "Well Serve Contract.xlsx",
+  "client": "Well Serve",
+  "cur": "PKR",
+  "groupBySection": false,
+  "rows": [
+   {
+    "code": "1",
+    "type": "DS-1 CAT 5",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "850"
+   },
+   {
+    "code": "2",
+    "type": "DS-1 CAT 4",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "780"
+   },
+   {
+    "code": "3",
+    "type": "DS-1 CAT 3",
+    "cat": "Drill Pipe",
+    "unit": "Length",
+    "rate": "624"
+   },
+   {
+    "code": "4",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Heavy Weight Drill Pipe",
+    "unit": "End",
+    "rate": "560"
+   },
+   {
+    "code": "5",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Drill Collar",
+    "unit": "End",
+    "rate": "465"
+   },
+   {
+    "code": "6",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Miscellaneous (BHA, X-Over, Subs, Stabilizer)",
+    "unit": "End",
+    "rate": "465"
+   },
+   {
+    "code": "7",
+    "type": "DS-1 CAT 3-5",
+    "cat": "Non-Magnetic BHA",
+    "unit": "End",
+    "rate": "600"
+   },
+   {
+    "code": "8",
+    "type": "External Cleaning By Buffing",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "440"
+   },
+   {
+    "code": "9",
+    "type": "Internal Cleaning By Rotary Brush",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "465"
+   },
+   {
+    "code": "10",
+    "type": "Refacing of Damaged Seal",
+    "cat": "Tubular",
+    "unit": "Seal",
+    "rate": "153"
+   },
+   {
+    "code": "11",
+    "type": "Segregation",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "90"
+   },
+   {
+    "code": "12",
+    "type": "Stenciling of Serial Numbers",
+    "cat": "Tubular",
+    "unit": "PCs",
+    "rate": "60"
+   },
+   {
+    "code": "13",
+    "type": "Cleaning of Rusted Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "83"
+   },
+   {
+    "code": "14",
+    "type": "Re-doping of Threads",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "0"
+   },
+   {
+    "code": "15",
+    "type": "EMI",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "550"
+   },
+   {
+    "code": "16",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "147.50"
+   },
+   {
+    "code": "17",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "195"
+   },
+   {
+    "code": "18",
+    "type": "Visual Body Inspection",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "95"
+   },
+   {
+    "code": "19",
+    "type": "Wet Fluorescent MPI",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "147.50"
+   },
+   {
+    "code": "20",
+    "type": "Rattling",
+    "cat": "Tubular",
+    "unit": "Length",
+    "rate": "865"
+   },
+   {
+    "code": "21",
+    "type": "API RP 8B - CAT 4",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "22",
+    "type": "API RP 8B - CAT 3",
+    "cat": "Handling & Hoisting Tools",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "23",
+    "type": "Applicable BSEN Standard",
+    "cat": "Lifting Gear",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "24",
+    "type": "ASTM-E-709",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "25",
+    "type": "ASTM-E-165",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "26",
+    "type": "ASTM-E-164",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "2480"
+   },
+   {
+    "code": "27",
+    "type": "ASTM-E-213",
+    "cat": "Non Destructive Testing",
+    "unit": "Hours",
+    "rate": "1820"
+   },
+   {
+    "code": "28",
+    "type": "ASTM-E-797",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "35.40"
+   },
+   {
+    "code": "29",
+    "type": "ASTM-E-10",
+    "cat": "Non Destructive Testing",
+    "unit": "Reading",
+    "rate": "150"
+   },
+   {
+    "code": "30",
+    "type": "Calibration",
+    "cat": "Calibration",
+    "unit": "Gauge",
+    "rate": "2452"
+   },
+   {
+    "code": "31",
+    "type": "Full Length API Drift",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "165"
+   },
+   {
+    "code": "32",
+    "type": "Visual Thread Inspection",
+    "cat": "Tubular",
+    "unit": "Joint",
+    "rate": "135"
+   },
+   {
+    "code": "33",
+    "type": "Wet Fluorescent MPI",
+    "cat": "Tubular",
+    "unit": "End",
+    "rate": "465"
+   },
+   {
+    "code": "34",
+    "type": "Core Barrel/Jar Inspection",
+    "cat": "Core Barrel/Jar Inspection",
+    "unit": "End",
+    "rate": "465"
+   },
+   {
+    "code": "35",
+    "type": "Inspector Standby At Site",
+    "cat": "Personnel",
+    "unit": "Day",
+    "rate": "9500"
+   },
+   {
+    "code": "36",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "1300"
+   },
+   {
+    "code": "37",
+    "type": "Over Time Hours",
+    "cat": "Tubular",
+    "unit": "Hours",
+    "rate": "1950"
+   },
+   {
+    "code": "38",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "39",
+    "type": "Mobilization & Demobilization (Actual)",
+    "cat": "Transportation",
+    "unit": "R. Trip",
+    "rate": "0"
+   },
+   {
+    "code": "40",
+    "type": "Kerosene Oil",
+    "cat": "Transportation",
+    "unit": "Litre",
+    "rate": "0"
+   },
+   {
+    "code": "41",
+    "type": "Labour (At Actual)",
+    "cat": "Transportation",
+    "unit": "Day",
+    "rate": "0"
+   }
+  ]
+ }
+]
