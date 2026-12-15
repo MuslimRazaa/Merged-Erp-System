@@ -1,0 +1,325 @@
+/* ============================================================
+   NCR / CAPA — the life of a Corrective Action Request (FM-002-01).
+
+   The record itself is an ordinary erp_records row (module 'ncrs',
+   routes/records.js). This file is everything that happens to it after
+   it is written, and who may do which part:
+
+     owner     the employee who raised it. Fills Section A, says who it
+               belongs to (the approver), and later records the follow-ups.
+     approver  the employee it was sent to. Sees the whole form, and may
+               write four things on it: root cause, corrective action,
+               preventive action and the target date.
+
+     raised -> sent to the approver -> approver responds -> target date
+     passes -> 1st follow-up -> its next date comes -> 2nd -> 3rd.
+     A follow-up marked Closed closes the request; a third one still
+     Pending is carried on in a new CAR, as the paper form has it.
+
+   The approver often has no Compliance access at all, so these routes ask
+   "is this one yours?" rather than which modules a role carries.
+
+   Warnings come from the dates, not from a timer: each person's own page
+   asks /inbox every minute, and a date that has come writes that person's
+   notice then. Nothing has to be running overnight for it to be there.
+   ============================================================ */
+'use strict';
+const express = require('express');
+const pool = require('../db');
+const { requireAuth, audit } = require('./auth');
+const { canAccess } = require('../roles');
+const docNumbers = require('../docNumbers');
+
+const MOD = 'ncrs';
+const MAX_FOLLOWUPS = 3;
+const APPROVER_FIELDS = ['rootcause', 'ca', 'pa', 'due'];
+// Written only by the routes below - an ordinary save of the form can neither set nor lose them.
+const FLOW_FIELDS = [...APPROVER_FIELDS, 'approverId', 'approverName', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
+
+const isAdminTier = (role) => role === 'Administrator' || role === 'Sub Admin';
+const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(s));
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const todayYmd = () => ymd(new Date());
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const text = (v) => String(v == null ? '' : v).trim().slice(0, 8000);
+const followups = (rec) => (Array.isArray(rec.fu) ? rec.fu : []);
+const ORDINAL = ['First', 'Second', 'Third'];
+
+/* A refusal, carried out of a locked section to the response. */
+class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
+
+/* The date now being waited for, and whether it has come. The target date
+   is the approver's to use up, so it counts from the day after; a
+   follow-up is due on its own day. */
+function waitingFor(rec) {
+  const done = followups(rec);
+  if (rec.status === 'Closed' || done.length >= MAX_FOLLOWUPS) return null;
+  const date = done.length ? done[done.length - 1].next : rec.due;
+  if (!isYmd(date)) return null;
+  const late = daysBetween(date, todayYmd());
+  return { n: done.length + 1, date, late, due: done.length ? late >= 0 : late > 0 };
+}
+function statusOf(rec) {
+  const done = followups(rec);
+  const last = done[done.length - 1];
+  if (last && (last.result === 'Closed' || (done.length >= MAX_FOLLOWUPS && last.newCar))) return 'Closed';
+  if (done.length) return 'Verification';
+  if (rec.respondedAt) return 'CA in progress';
+  return rec.approverId ? 'Open' : (rec.status || 'Open');
+}
+
+const ROW_SQL = `SELECT r.id, r.data, r.created_by, r.created_at, e.id AS owner_id, e.full_name AS owner_name
+  FROM erp_records r LEFT JOIN employees e ON e.employee_id = r.created_by`;
+async function loadRow(db, id) {
+  const [rows] = await db.query(`${ROW_SQL} WHERE r.module = '${MOD}' AND r.id = ? AND r.deleted_at IS NULL LIMIT 1`, [id]);
+  return rows[0] || null;
+}
+function dataOf(row) { try { return JSON.parse(row.data) || {}; } catch (e) { return {}; } }
+
+/* The record as the browser gets it: who raised it, what it is waiting
+   for, and what THIS person may do with it. `_` keys are never stored. */
+function decorate(req, row) {
+  const me = req.erpUser;
+  const rec = { ...dataOf(row), id: row.id };
+  rec.ownerId = row.owner_id || null;
+  rec.ownerName = row.owner_name || row.created_by || '';
+  rec.fu = followups(rec);
+  const writes = me.role !== 'Viewer';
+  const admin = isAdminTier(me.role);
+  const owner = !!row.created_by && row.created_by === me.employeeId;
+  const approver = !!rec.approverId && rec.approverId === me.id;
+  const closed = rec.status === 'Closed';
+  // an administrator stands in for the owner - except on a request that is addressed to them
+  const keeper = owner || (admin && !approver);
+  const compliance = canAccess(me.role, 'Compliance');
+  rec._role = owner ? 'owner' : approver ? 'approver' : 'reader';
+  rec._wait = waitingFor(rec);
+  rec._can = {
+    edit: writes && compliance && keeper && (!closed || admin),
+    del: writes && compliance && keeper,
+    send: writes && keeper && !rec.respondedAt && !closed,
+    respond: writes && approver && !closed && !rec.fu.length,
+    follow: writes && keeper && !closed && isYmd(rec.due) && rec.fu.length < MAX_FOLLOWUPS,
+    refollow: writes && keeper && !closed && rec.fu.length > 0,
+  };
+  return rec;
+}
+/* May this person open this one at all? */
+function mayRead(req, row) {
+  return canAccess(req.erpUser.role, 'Compliance') || row.created_by === req.erpUser.employeeId
+    || dataOf(row).approverId === req.erpUser.id;
+}
+async function mayReadId(req, id) {
+  const row = await loadRow(pool, id);
+  return !!row && mayRead(req, row);
+}
+
+/* ---------------- what records.js asks before it writes ----------------
+   Called inside the numbering lock with the record about to be stored;
+   puts back whatever an ordinary save may not change. */
+async function guardSave(db, req, id, rec) {
+  const [rows] = await db.query(`SELECT data, created_by FROM erp_records WHERE module = '${MOD}' AND id = ? LIMIT 1`, [id]);
+  const was = rows[0] ? dataOf(rows[0]) : null;
+  Object.keys(rec).forEach((k) => { if (k[0] === '_') delete rec[k]; });
+  delete rec.ownerId; delete rec.ownerName;
+  if (rows[0]) {
+    const owner = rows[0].created_by === req.erpUser.employeeId;
+    if (!owner && !isAdminTier(req.erpUser.role)) throw new Refused(403, 'Only the person who raised this form, or an administrator, can edit it.');
+    if (!owner && was.approverId === req.erpUser.id) throw new Refused(403, 'This form was sent to you: you fill the root cause, corrective action, preventive action and target date only.');
+    if (was.status === 'Closed' && !isAdminTier(req.erpUser.role)) throw new Refused(409, 'This form is closed and can no longer be edited.');
+  }
+  FLOW_FIELDS.forEach((k) => {
+    if (was && was[k] !== undefined) rec[k] = was[k]; else delete rec[k];
+  });
+  if (!rec.status) rec.status = 'Open';
+}
+async function guardDelete(req, id) {
+  const row = await loadRow(pool, id);
+  if (!row) return;
+  if (!decorate(req, row)._can.del) throw new Refused(403, 'Only the person who raised this form, or an administrator, can delete it.');
+}
+async function afterDelete(id) {
+  await pool.query(`DELETE FROM erp_notifications WHERE module = '${MOD}' AND record_id = ?`, [id]);
+}
+
+/* ---------------- notices ---------------- */
+async function notify(db, to, from, kind, id, title, body) {
+  if (!to || to === from) return;
+  await db.query(
+    `INSERT INTO erp_notifications (recipient_id, actor_id, kind, module, record_id, title, body) VALUES (?,?,?,'${MOD}',?,?,?)
+     ON DUPLICATE KEY UPDATE actor_id = VALUES(actor_id), title = VALUES(title), body = VALUES(body), created_at = NOW(), read_at = NULL`,
+    [to, from || null, kind, id, title.slice(0, 255), body || null]
+  );
+}
+const clearNotices = (db, id, kindLike, to) => db.query(
+  `DELETE FROM erp_notifications WHERE module = '${MOD}' AND record_id = ? AND kind LIKE ?${to ? ' AND recipient_id = ?' : ''}`,
+  to ? [id, kindLike, to] : [id, kindLike]
+);
+const carName = (rec) => rec.no || 'A CAR with no number';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sayDate = (ymd) => `${ymd.slice(8, 10)}-${MONTHS[+ymd.slice(5, 7) - 1]}-${ymd.slice(0, 4)}`;
+
+/* ---------------- routes ---------------- */
+const router = express.Router();
+router.use(requireAuth);
+// Express 4 does not catch what an async handler throws.
+const handle = (fn) => async (req, res) => {
+  try { await fn(req, res); } catch (e) {
+    if (e instanceof Refused) return res.status(e.status).json({ error: e.message });
+    console.error('[ncr]', e);
+    if (!res.headersSent) res.status(500).json({ error: 'Could not complete that. Please try again.' });
+  }
+};
+
+/* Change one record under the same lock an ordinary save takes, so the
+   owner saving and the approver responding at one moment lose neither. */
+async function change(req, id, fn) {
+  return docNumbers.withLock(MOD, async (db) => {
+    const row = await loadRow(db, id);
+    if (!row || !mayRead(req, row)) throw new Refused(404, 'That form is no longer there.');
+    const rec = dataOf(row);
+    rec.fu = followups(rec);
+    await fn(rec, decorate(req, row), db, row);
+    rec.status = statusOf(rec);
+    if (rec.status === 'Closed') { if (!rec.closed) rec.closed = todayYmd(); } else rec.closed = '';
+    const data = JSON.stringify({ ...rec, id });
+    await db.query(`UPDATE erp_records SET data = ?, updated_by = ? WHERE module = '${MOD}' AND id = ?`, [data, req.erpUser.employeeId, id]);
+    return decorate(req, { ...row, data });
+  });
+}
+
+/* Who a form can be sent to: everybody active, marked when they could not open it. */
+router.get('/people', handle(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT e.id, e.employee_id AS code, e.full_name AS name, e.department AS dept, p.designation, r.role, r.active
+       FROM employees e LEFT JOIN erp_employee_profile p ON p.employee_id = e.id LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
+      WHERE COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.full_name`);
+  res.json(rows.map((r) => ({
+    id: r.id, code: r.code, name: r.name, dept: r.dept || '', designation: r.designation || '',
+    blocked: !r.role || r.active === 0 ? 'No ERP login' : r.role === 'Viewer' ? 'Read-only account' : '',
+  })));
+}));
+
+/* Everything that is this person's: sent to them, or raised by them. */
+router.get('/inbox', handle(async (req, res) => {
+  const me = req.erpUser;
+  const [rows] = await pool.query(
+    `${ROW_SQL} WHERE r.module = '${MOD}' AND r.deleted_at IS NULL
+       AND (r.created_by = ? OR JSON_EXTRACT(r.data, '$.approverId') = ?)
+     ORDER BY r.created_at DESC LIMIT 300`, [me.employeeId, me.id]);
+  const items = rows.map((r) => decorate(req, r));
+  for (const r of items) {
+    if (!r.approverId || !r._wait || !r._wait.due) continue;
+    const w = r._wait;
+    const what = w.n === 1 ? 'The target date' : `The ${ORDINAL[w.n - 2].toLowerCase()} follow-up's next date`;
+    await pool.query(
+      `INSERT IGNORE INTO erp_notifications (recipient_id, kind, module, record_id, title, body) VALUES (?,?,'${MOD}',?,?,?)`,
+      [me.id, 'ncr-due-' + w.n, r.id, `${carName(r)}: ${w.n === 1 ? 'target date has passed' : 'follow-up is due'}`,
+        `${what} was ${sayDate(w.date)}. ` + (r._role === 'owner' ? `Record the ${ORDINAL[w.n - 1].toLowerCase()} follow-up.` : `${r.ownerName} has to record the ${ORDINAL[w.n - 1].toLowerCase()} follow-up.`)]);
+  }
+  const [notes] = await pool.query(
+    `SELECT n.id, n.kind, n.record_id, n.title, n.body, n.created_at FROM erp_notifications n
+       JOIN erp_records r ON r.module = n.module AND r.id = n.record_id AND r.deleted_at IS NULL
+      WHERE n.recipient_id = ? AND n.module = '${MOD}' AND n.read_at IS NULL ORDER BY n.created_at DESC, n.id DESC LIMIT 50`, [me.id]);
+  const unread = new Set(notes.map((n) => n.record_id));
+  items.forEach((r) => {
+    r._unread = unread.has(r.id);
+    r._attention = r._unread || (r._can.respond && !r.respondedAt) || !!(r.approverId && r._wait && r._wait.due);
+  });
+  res.json({
+    items, count: items.filter((r) => r._attention).length,
+    notices: notes.map((n) => ({ id: n.id, kind: n.kind, recordId: n.record_id, title: n.title, body: n.body, at: n.created_at })),
+  });
+}));
+
+router.get('/:id', handle(async (req, res) => {
+  const row = await loadRow(pool, req.params.id);
+  if (!row || !mayRead(req, row)) return res.status(404).json({ error: 'That form is no longer there.' });
+  res.json(decorate(req, row));
+}));
+
+/* Opened: this person has seen what they were told about it. */
+router.post('/:id/seen', handle(async (req, res) => {
+  await pool.query(
+    `UPDATE erp_notifications SET read_at = NOW() WHERE recipient_id = ? AND module = '${MOD}' AND record_id = ? AND read_at IS NULL`,
+    [req.erpUser.id, req.params.id]);
+  res.json({ ok: true });
+}));
+
+/* "Belongs to": the owner names the approver. */
+router.post('/:id/send', handle(async (req, res) => {
+  const approverId = +(req.body && req.body.approverId);
+  const [[p]] = await pool.query(
+    `SELECT e.id, e.full_name, e.status, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id WHERE e.id = ?`, [approverId || 0]);
+  if (!p || p.status === 'Inactive') throw new Refused(400, 'Choose the employee this form belongs to.');
+  if (!p.role || p.active === 0) throw new Refused(400, `${p.full_name} has no ERP login, so the form could not be opened. HR can grant it on the Employees form.`);
+  if (p.role === 'Viewer') throw new Refused(400, `${p.full_name} has a read-only account and could not fill the form.`);
+  const rec = await change(req, req.params.id, async (r, d, db, row) => {
+    if (!d._can.send) throw new Refused(r.respondedAt ? 409 : 403, r.respondedAt ? `${r.approverName} has already responded, so it cannot be sent to somebody else.` : 'Only the person who raised this form can send it.');
+    if (p.id === row.owner_id) throw new Refused(400, 'The form cannot be sent to the person who raised it. Choose somebody else.');
+    if (r.approverId && r.approverId !== p.id) await clearNotices(db, req.params.id, 'ncr-%', r.approverId);
+    r.approverId = p.id; r.approverName = p.full_name; r.sentAt = new Date().toISOString();
+    await notify(db, p.id, req.erpUser.id, 'ncr-assigned', req.params.id, `${carName(r)} has been sent to you`,
+      `${req.erpUser.name} raised it. Fill the root cause, corrective action, preventive action and target date.`);
+  });
+  await audit(req.erpUser.employeeId, 'ncr-sent', `${rec.no || rec.id} -> ${p.full_name}`);
+  res.json(rec);
+}));
+
+/* The approver's four fields. */
+router.put('/:id/respond', handle(async (req, res) => {
+  const b = req.body || {};
+  const rec = await change(req, req.params.id, async (r, d, db, row) => {
+    if (d._role !== 'approver') throw new Refused(403, 'Only the employee this form was sent to can fill these fields.');
+    if (!d._can.respond) throw new Refused(409, r.fu.length ? 'A follow-up has already been recorded, so the response can no longer be changed.' : 'This form can no longer be changed.');
+    const v = { rootcause: text(b.rootcause), ca: text(b.ca), pa: text(b.pa), due: text(b.due) };
+    if (!v.rootcause) throw new Refused(400, 'Root Cause is required.');
+    if (!v.ca) throw new Refused(400, 'Corrective Action is required.');
+    if (!isYmd(v.due)) throw new Refused(400, 'Target Date is required.');
+    if (v.due !== r.due && v.due < todayYmd()) throw new Refused(400, 'Target Date cannot be in the past.');
+    const again = !!r.respondedAt;
+    Object.assign(r, v);
+    r.respondedAt = new Date().toISOString();
+    await clearNotices(db, req.params.id, 'ncr-due-%');
+    await db.query(`UPDATE erp_notifications SET read_at = NOW() WHERE recipient_id = ? AND module = '${MOD}' AND record_id = ? AND read_at IS NULL`, [req.erpUser.id, req.params.id]);
+    await notify(db, row.owner_id, req.erpUser.id, 'ncr-response', req.params.id, `${carName(r)}: ${req.erpUser.name} has ${again ? 'updated the' : 'sent a'} response`,
+      `Target date ${sayDate(v.due)}. Open the form to read the root cause and actions.`);
+  });
+  await audit(req.erpUser.employeeId, 'ncr-responded', rec.no || rec.id);
+  res.json(rec);
+}));
+
+/* Section C, one follow-up at a time. :n is the next one, or the last one again to correct it. */
+router.put('/:id/followup/:n', handle(async (req, res) => {
+  const n = +req.params.n; const b = req.body || {};
+  const rec = await change(req, req.params.id, async (r, d, db) => {
+    const isNew = n === r.fu.length + 1;
+    if (!(isNew ? d._can.follow : (n === r.fu.length && d._can.refollow))) {
+      if (d._role === 'approver') throw new Refused(403, 'The follow-ups are recorded by the person who raised this form.');
+      throw new Refused(409, r.status === 'Closed' ? 'This form is already closed.' : 'This follow-up cannot be recorded now. Reload the form and try again.');
+    }
+    const f = { result: text(b.result), remarks: text(b.remarks), verified: text(b.verified), date: text(b.date) || todayYmd(), next: text(b.next), newCar: text(b.newCar).slice(0, 60) };
+    if (!['Closed', 'Pending'].includes(f.result)) throw new Refused(400, 'Choose Closed or Pending.');
+    if (!f.verified) throw new Refused(400, 'Verified by is required.');
+    if (!isYmd(f.date) || f.date > todayYmd()) throw new Refused(400, 'The follow-up date cannot be in the future.');
+    if (f.result === 'Closed') { f.next = ''; f.newCar = ''; }
+    else if (n < MAX_FOLLOWUPS) {
+      f.newCar = '';
+      if (!isYmd(f.next)) throw new Refused(400, 'Next Follow-up Date is required while it is Pending.');
+      if (f.next <= f.date) throw new Refused(400, 'Next Follow-up Date has to be after this follow-up.');
+    } else {
+      f.next = '';
+      if (!f.newCar) throw new Refused(400, 'This is the last follow-up. Raise a new CAR and enter its number here.');
+    }
+    f.byId = req.erpUser.id; f.byName = req.erpUser.name; f.at = new Date().toISOString();
+    r.fu[n - 1] = f;
+    await clearNotices(db, req.params.id, 'ncr-due-%');
+    await notify(db, r.approverId, req.erpUser.id, 'ncr-followup', req.params.id,
+      `${carName(r)}: ${ORDINAL[n - 1].toLowerCase()} follow-up is ${f.result.toLowerCase()}`,
+      f.result === 'Closed' ? 'The form is closed.' : f.next ? `Next follow-up on ${sayDate(f.next)}.` : `It continues in ${f.newCar}.`);
+  });
+  await audit(req.erpUser.employeeId, 'ncr-followup', `${rec.no || rec.id} #${n}`);
+  res.json(rec);
+}));
+
+module.exports = { router, guardSave, guardDelete, afterDelete, decorate, mayReadId, loadRow, Refused, ROW_SQL, FLOW_FIELDS };

@@ -18,6 +18,7 @@ const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
 const { canAccess } = require('../roles');
 const docNumbers = require('../docNumbers');
+const ncr = require('./ncr');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -124,11 +125,16 @@ const ALSO_READ_BY = {
   // Transaction) and its lines are Item Master items.
   stockmoves: ['Procurement'], items: ['Procurement'],
 };
-router.param('module', (req, res, next, mod) => {
+router.param('module', async (req, res, next, mod) => {
   const group = MODULE_GROUP[mod];
   if (!group) return res.status(404).json({ error: `Unknown module "${mod}".` });
   const readOnlyOk = req.method === 'GET' && (ALSO_READ_BY[mod] || []).some((g) => canAccess(req.erpUser.role, g));
-  if (!canAccess(req.erpUser.role, group) && !readOnlyOk) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to ${group}.` });
+  // An NCR / CAPA form is also open to the employee it was sent to, documents included.
+  let mine = false;
+  if (mod === 'ncrs' && req.method === 'GET' && req.params.id && !canAccess(req.erpUser.role, group)) {
+    try { mine = await ncr.mayReadId(req, req.params.id); } catch (e) { return next(e); }
+  }
+  if (!canAccess(req.erpUser.role, group) && !readOnlyOk && !mine) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to ${group}.` });
   req.recGroup = group;
   next();
 });
@@ -342,6 +348,10 @@ router.get('/approvals/pending', async (req, res) => {
 // GET /api/records/:module — every live (non-deleted) record, oldest first
 // (the screens reverse it themselves to show newest on top).
 router.get('/:module', async (req, res) => {
+  if (req.params.module === 'ncrs') {
+    const [own] = await pool.query(`${ncr.ROW_SQL} WHERE r.module = 'ncrs' AND r.deleted_at IS NULL ORDER BY r.created_at ASC, r.id ASC`);
+    return res.json(own.map((r) => ncr.decorate(req, r)));
+  }
   const [rows] = await pool.query(
     'SELECT id, data FROM erp_records WHERE module = ? AND deleted_at IS NULL ORDER BY created_at ASC, id ASC',
     [req.params.module]
@@ -359,6 +369,8 @@ router.post('/:module/import', requireWrite, async (req, res) => {
   let added = 0;
   for (const r of list) {
     if (!r || !validId(r.id)) continue;
+    // who a form was sent to, and what came back, is never taken from an upload
+    if (req.params.module === 'ncrs') ['approverId', 'approverName', 'sentAt', 'respondedAt', 'fu'].forEach((k) => delete r[k]);
     const [result] = await pool.query(
       'INSERT IGNORE INTO erp_records (module, id, data, created_by, updated_by) VALUES (?,?,?,?,?)',
       [req.params.module, r.id, JSON.stringify(r), req.erpUser.employeeId, req.erpUser.employeeId]
@@ -415,7 +427,16 @@ async function upsert(req, res, id) {
   // A numbered register (Stock Transactions): the document number is settled and written under one
   // lock, so two saves at the same moment can never end up with the same number (see ../docNumbers.js).
   if (docNumbers.hasSeries(module)) {
-    await docNumbers.withLock(module, async (conn) => { await docNumbers.ensureDocNo(conn, module, id, rec); await write(conn); });
+    try {
+      await docNumbers.withLock(module, async (conn) => {
+        if (module === 'ncrs') await ncr.guardSave(conn, req, id, rec);
+        await docNumbers.ensureDocNo(conn, module, id, rec);
+        await write(conn);
+      });
+    } catch (e) {
+      if (e instanceof ncr.Refused) return res.status(e.status).json({ error: e.message });
+      throw e;
+    }
   } else {
     await write(pool);
   }
@@ -434,6 +455,7 @@ async function upsert(req, res, id) {
         (req.erpUser.name || req.erpUser.employeeId) + ' released it for your approval.');
     } catch (e) { console.warn('[records] notify failed:', e.message); }
   }
+  if (module === 'ncrs') return res.json(ncr.decorate(req, await ncr.loadRow(pool, id)));
   res.json(rec);
 }
 
@@ -447,6 +469,9 @@ router.put('/:module/:id', requireWrite, (req, res) => upsert(req, res, req.para
 // (and its files stay attached) so an accidental delete is recoverable by
 // clearing deleted_at, but it no longer appears in any list.
 router.delete('/:module/:id', requireWrite, async (req, res) => {
+  if (req.params.module === 'ncrs') {
+    try { await ncr.guardDelete(req, req.params.id); } catch (e) { return res.status(e.status || 500).json({ error: e.message }); }
+  }
   const [result] = await pool.query(
     'UPDATE erp_records SET deleted_at = NOW(), updated_by = ? WHERE module = ? AND id = ? AND deleted_at IS NULL',
     [req.erpUser.employeeId, req.params.module, req.params.id]
@@ -454,6 +479,7 @@ router.delete('/:module/:id', requireWrite, async (req, res) => {
   if (!result.affectedRows) return res.status(404).json({ error: 'Record not found.' });
   await audit(req.erpUser.employeeId, 'record-delete', `${req.params.module}/${req.params.id}`);
   if (req.params.module === 'stockmoves') await syncPoStatuses([await stockmovePo(req.params.id, true)]);
+  if (req.params.module === 'ncrs') await ncr.afterDelete(req.params.id);
   res.json({ ok: true });
 });
 
