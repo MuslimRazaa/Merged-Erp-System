@@ -1745,12 +1745,12 @@ maintenance:{g:'Fixed Assets',ic:'⚙',name:'Maintenance Log',fields:[D('date','
    close a route. */
 woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,cols:2,
   fields:[
-    /* Only Operations staff: work order numbers are allocated to the
-       people who go out and use them. Reviewed by is no longer held to
-       that department - see irRevStaff - but this is a different
-       question and keeps its own answer. */
-    {...REF('insp','Inspector Name','employees','name',
-            e=>String(e.dept||'').trim().toLowerCase()==='operations'),req:1},
+    /* Every employee, whatever the department, with the designation beside
+       the name to tell people apart. Only the name is stored: woAllocMine
+       matches it against the name the inspector signs in with. */
+    {...REF('insp','Inspector Name','employees','name'),req:1,
+     optLabel:n=>{const e=coll('employees').find(x=>x.name===n);if(!e)return n;
+       return n+(e.jobtitle?' \u2014 '+e.jobtitle:'')+(e.status&&e.status!=='Active'?' ('+e.status+')':'');}},
     {...N('from','From Work Order No'),req:1},
     /* Left blank, the range is the one number in From. */
     N('to','To Work Order No')],
@@ -2298,7 +2298,7 @@ async function pullSharedMaster(){
     const byEmpno=Object.fromEntries(local.map(r=>[r.empno,r]));
     emps.forEach(e=>{
       const row=byEmpno[e.employeeId]||{id:uid(),empno:e.employeeId};
-      row.name=e.name;row.dept=e.department;row.loc=e.location;row.status=e.status;if(e.email)row.email=e.email;row._iso=true;row.isoId=e.id;row.erprole=e.erpRole||'— No ERP access —';row.shiftstart=e.shiftStart||'09:00';
+      row.name=e.name;row.dept=e.department;row.loc=e.location;row.status=e.status;if(e.email)row.email=e.email;row._iso=true;row.isoId=e.id;row.erprole=e.erpRole||'— No ERP access —';row.shiftstart=e.shiftStart||'09:00';if(e.profile)row.jobtitle=e.profile.designation||'';
       byEmpno[e.employeeId]=row;
     });
     collSet('employees',Object.values(byEmpno));
@@ -9018,15 +9018,20 @@ function refOptions(collName,dk,sel){
    old <select> had, so code that reads the field by id (saveRec, for one)
    needs no change at all. */
 const SELX_CB={};
-function selx(id,value,options,onpick,placeholder,noClear){
+/* id -> fn(value) giving the words shown for a value, where they are more than
+   the value itself (a person's name with the designation). Set by selx(). */
+const SELX_LAB={};
+function selxLab(id,v){return SELX_LAB[id]&&v?SELX_LAB[id](v):v;}
+function selx(id,value,options,onpick,placeholder,noClear,lab){
   if(onpick)SELX_CB[id]=onpick;
+  SELX_LAB[id]=lab||null;
   const cur=value==null?'':String(value);
   const opts=(options||[]).map(o=>String(o==null?'':o));
   if(cur&&opts.indexOf(cur)<0)opts.unshift(cur);          // keep a value that has left the list
   return '<div class="selx" id="selx-'+id+'">'+
     '<input type="hidden" id="'+id+'" value="'+esc(cur)+'">'+
     '<div class="selx-btn" onclick="selxOpen(\''+id+'\',event)"><span>'+
-      (cur?esc(cur):'<span style="opacity:.45">'+esc(placeholder||'')+'</span>')+'</span><span class="cv">\u25be</span></div>'+
+      (cur?esc(selxLab(id,cur)):'<span style="opacity:.45">'+esc(placeholder||'')+'</span>')+'</span><span class="cv">\u25be</span></div>'+
     '<div class="selx-pan">'+
       '<input class="selx-q" placeholder="Search\u2026" oninput="selxFilter(\''+id+'\')" onkeydown="selxKey(\''+id+'\',event)">'+
       '<div class="selx-list">'+selxOptsHtml(id,opts,cur,noClear)+'</div>'+
@@ -9062,7 +9067,7 @@ function selxGroups(id,value,groups,onpick,placeholder,noClear){
    of three things, and "none" is not one of them. */
 function selxOptsHtml(id,opts,cur,noClear){
   return (noClear?'':'<div class="selx-opt'+(cur===''?' on':'')+'" data-v="" onclick="selxPick(\''+id+'\',\'\')"><span style="opacity:.5">\u2014 none \u2014</span></div>')+
-    opts.map(o=>'<div class="selx-opt'+(o===cur?' on':'')+'" data-v="'+esc(o)+'" onclick="selxPick(\''+id+'\',this.dataset.v)">'+esc(o)+'</div>').join('');
+    opts.map(o=>'<div class="selx-opt'+(o===cur?' on':'')+'" data-v="'+esc(o)+'"'+(SELX_LAB[id]?' data-t="'+esc(selxLab(id,o))+'"':'')+' onclick="selxPick(\''+id+'\',this.dataset.v)">'+esc(selxLab(id,o))+'</div>').join('');
 }
 /* Multi-select variant of selx() \u2014 e.g. NCR/CAPA's Owner, which can name
    more than one person. Same widget shell (search box, panel positioning \u2014
@@ -9207,7 +9212,7 @@ function selxFilter(id){
   const q=(w.querySelector('.selx-q').value||'').trim().toLowerCase();
   let shown=0;
   w.querySelectorAll('.selx-opt').forEach(o=>{
-    const hit=!q||(o.dataset.v||'').toLowerCase().indexOf(q)>=0;
+    const hit=!q||(o.dataset.t||o.dataset.v||'').toLowerCase().indexOf(q)>=0;
     o.hidden=!hit;
     if(hit)shown++;
   });
@@ -9230,7 +9235,7 @@ function selxPick(id,v){
   const w=document.getElementById('selx-'+id),h=document.getElementById(id);
   if(!w||!h)return;
   h.value=v;
-  w.querySelector('.selx-btn span').innerHTML=v?esc(v):'<span style="opacity:.45"></span>';
+  w.querySelector('.selx-btn span').innerHTML=v?esc(selxLab(id,v)):'<span style="opacity:.45"></span>';
   w.querySelectorAll('.selx-opt').forEach(o=>o.classList.toggle('on',(o.dataset.v||'')===v));
   w.classList.remove('open');
   if(SELX_CB[id])SELX_CB[id](v);
@@ -9355,7 +9360,7 @@ function fieldInput(f,v,idPrefix,onSelectChange){
       if(pv)rows=rows.filter(r=>String(r[f.narrowBy]||'').trim().toLowerCase()===pv);
     }
     const opts=[...new Set(rows.map(r=>r[f.dk]).filter(Boolean))];
-    return selx(idPrefix+f.k,v,opts,onSelectChange||null,'\u2014 choose \u2014');
+    return selx(idPrefix+f.k,v,opts,onSelectChange||null,'\u2014 choose \u2014',false,f.optLabel);
   }
   if(f.t==='radio1')return radio1Html(idPrefix+f.k,v,f.o);
   if(f.t==='selectm')return selxMulti(idPrefix+f.k,v,f.o,onSelectChange||null,'— choose —');
