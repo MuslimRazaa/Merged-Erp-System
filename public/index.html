@@ -585,12 +585,27 @@ body.locked #app{display:none}
   .pagehero h1{font-size:20px}
   .content{padding:14px 14px 60px}
 }
+/* Inspection: the full page "in progress" screen (pbShow). Under the toasts, over everything else. */
+#pagebusy{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(14,15,20,.55);backdrop-filter:blur(2px);cursor:progress}
+#pagebusy.on{display:flex}
+#pagebusy.done{pointer-events:none}
+#pagebusy .pb-box{background:#fff;border-radius:18px;padding:28px 38px;min-width:240px;max-width:min(380px,88vw);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+#pagebusy .pb-ring{width:52px;height:52px;margin:0 auto 16px;border-radius:50%;border:5px solid var(--brand-t);border-top-color:var(--brand);animation:pbSpin .8s linear infinite}
+#pagebusy b{display:block;font-size:15px}
+#pagebusy small{display:block;margin-top:4px;font-size:12px;color:var(--faint,#98A2B3)}
+#pagebusy .pb-long{display:none;margin-top:14px;font-size:12px;line-height:1.5}
+#pagebusy.long .pb-long{display:block}
+#pagebusy .pb-long .btn{margin-top:10px}
+@keyframes pbSpin{to{transform:rotate(360deg)}}
+@media print{#pagebusy{display:none!important}}
 @media print{aside,.topbar,.pagehero,.btn,.del,.searchrow,.no-print{display:none!important}body{background:#fff}.card{box-shadow:none;border-color:#bbb}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="locked">
 <div id="toast-wrap"></div>
+<div id="pagebusy" class="no-print" role="status" aria-live="polite"><div class="pb-box"><div class="pb-ring"></div><b id="pb-text">Saving…</b><small>Please wait</small>
+ <div class="pb-long">This is taking longer than usual. It is still in progress, so there is no need to press again.<br><button class="btn ghost small" onclick="pbDismiss()">Hide and keep working</button></div></div></div>
 <div id="login">
  <div class="lbox">
   <img class="llogo" src="/ptis-logo.png" alt="PTIS">
@@ -1560,7 +1575,8 @@ function jobLocExportRows(){
   jobLocGroups().filter(g=>g.id!=null).forEach(g=>g.lines.forEach(l=>out.push([String(++n),jlOne(g.name),l.sub,String(l.jobs)])));
   return out;
 }
-async function jobLocExport(kind){
+function jobLocExport(kind){return pbRun('Preparing the file…',()=>jobLocExportNow(kind));}
+async function jobLocExportNow(kind){
   if(!JL.rows)return toast('The list is still loading.','err');
   try{await recPull('insplocs',true);}catch(e){}
   const rows=jobLocExportRows(),name='locations-'+today();
@@ -1621,7 +1637,7 @@ function jobLocImportFile(ev){
     try{
       const rows=jobLocImportMap(csvParseText(rd.result));
       if(!rows.length)throw new Error('No rows with a Location were found in the file.');
-      const sum=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows,dryRun:true})});
+      const sum=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows,dryRun:true}),busy:'Checking the file…'});
       JL_IMPORT={file:f.name,rows,sum};
     }catch(e){JL_IMPORT=null;toast(e.message||'Could not read the file.','err');}
     jobLocImportDraw();
@@ -1656,7 +1672,7 @@ async function jobLocImportRun(){
     toast('Imported '+fmtInt(r.newLocations)+' location(s) and '+fmtInt(r.newSubLocations)+' sub location(s).');
     JL.busy=false;
     await jobLocSubsPull();
-    await jobLocLoad();jobLocFormDraw();
+    await pbHold('Saving…',jobLocLoad());jobLocFormDraw();
   }catch(e){toast(e.message||'Import failed.','err');jobLocImportDraw();}
   finally{JL.busy=false;}
 }
@@ -1805,13 +1821,13 @@ function jobLocSubFor(id){
 }
 const jlNameBad=(n,what)=>n.includes('|')?what+' cannot contain "|".':'';
 /* The register as it is now: a pull already on its way may be older than the change just made. */
-async function jobLocSubsPull(){if(REC_BUSY.insplocs)await REC_BUSY.insplocs;return recPull('insplocs',true);}
+function jobLocSubsPull(){return pbHold('Saving…',(async()=>{if(REC_BUSY.insplocs)await REC_BUSY.insplocs;return recPull('insplocs',true);})());}
 /* Both in one save: the server adds whichever of the two is not there yet. */
 async function jobLocSend(location,sub){
   const r=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows:[{location,sub}],form:true})});
   if(r.problemCount)throw new Error(r.problems[0].error);
   await jobLocSubsPull();
-  await jobLocLoad();
+  await pbHold('Saving…',jobLocLoad());
   return r;
 }
 async function jobLocAdd(){
@@ -2222,7 +2238,86 @@ const ROLES={
 };
 let SESSION=null;
 /* ---------------- backend API (shares the ISO/LMS MySQL database) ---------------- */
-async function api(path,opts={}){
+/* ---------------- Inspection: the "in progress" screen ----------------
+   Every action on an Inspection screen covers the page until it is
+   finished: it is up the moment Save is pressed, says what is going on,
+   and takes the clicks and keys meanwhile, so nothing is pressed twice.
+
+   api() puts it up for anything that changes data, so a new button in
+   Inspection has it without being told to. Work that is not a save - a PDF,
+   a report opened with its photographs - asks for it with pbRun().
+   Background work (the outbox, a first-time upload of old local records)
+   passes quiet:true and never shows it.
+
+   Steps that follow each other closely read as one: it stays up for a
+   moment after each. After 15 s it offers a way out, so a dead connection
+   does not lock the page. */
+let PB_N=0,PB_AT=0,PB_OFF=null,PB_LONG=null,PB_HID=false;
+function pbOn(){try{return !!SESSION&&routeGroup(route)==='Inspection';}catch(e){return false;}}
+function pbBlocking(){const el=document.getElementById('pagebusy');return !!el&&el.classList.contains('on')&&!el.classList.contains('done');}
+function pbShow(text){
+  PB_N++;clearTimeout(PB_OFF);
+  const el=document.getElementById('pagebusy');if(!el||PB_HID)return;
+  if(!pbBlocking()){
+    PB_AT=Date.now();
+    document.getElementById('pb-text').textContent=text||'Please wait…';
+    clearTimeout(PB_LONG);PB_LONG=setTimeout(()=>el.classList.add('long'),15000);
+  }
+  el.classList.remove('done');el.classList.add('on');
+}
+function pbHide(){
+  PB_N=Math.max(0,PB_N-1);if(PB_N)return;
+  clearTimeout(PB_OFF);
+  PB_OFF=setTimeout(()=>{               // nothing followed: the page is free again
+    const el=document.getElementById('pagebusy');PB_HID=false;clearTimeout(PB_LONG);if(!el)return;
+    el.classList.add('done');
+    PB_OFF=setTimeout(()=>el.classList.remove('on','done','long'),Math.max(0,400-(Date.now()-PB_AT))); // never just a flash
+  },120);
+}
+function pbDismiss(){PB_HID=true;const el=document.getElementById('pagebusy');if(el)el.classList.remove('on','done','long');}
+/* The screen stays up until p settles; p is handed back as it is. */
+function pbHold(text,p){
+  if(!pbOn())return p;
+  pbShow(text);Promise.resolve(p).then(pbHide,pbHide);
+  return p;
+}
+/* Runs fn under the screen. It is painted first, so it shows even when fn
+   keeps the browser busy (drawing a PDF). Outside Inspection: just fn(). */
+function pbRun(text,fn){
+  if(!pbOn())return fn();
+  return pbHold(text,new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r();}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,120);}).then(fn));
+}
+/* A picture being read and resized (before its onload is set). */
+function pbImg(img){if(pbOn()){pbShow('Adding the picture…');img.addEventListener('load',pbHide);img.addEventListener('error',pbHide);}return img;}
+/* Reports go through the outbox. Wait for it, but not for long: the report is
+   already safe on this machine, and photographs over a phone signal can take
+   minutes - then it carries on in the background as it always has. */
+function pbQueue(text,queued){
+  if(!pbOn()||!obOnlineNow())return queued;
+  return pbHold(text,(async()=>{
+    try{
+      await queued;
+      const sent=(async()=>{if(OB_BUSY)await OB_BUSY;return obDrain();})();
+      const n=await Promise.race([sent,new Promise(r=>setTimeout(r,8000,'late'))]);
+      if(n==='late')toast('Saved on this machine \u2014 still going up to the server in the background.','info');
+      else if(n){render();obPanelRender();updateSyncBar();}
+    }catch(e){console.warn('[outbox]',e);}
+  })());
+}
+document.addEventListener('keydown',e=>{if(pbBlocking()&&!(e.target.closest&&e.target.closest('#pagebusy'))){e.preventDefault();e.stopPropagation();}},true);
+/* What the screen says for a request, or '' when it stays away. */
+function pbTextFor(path,opts){
+  const m=String(opts.method||'GET').toUpperCase();
+  if(m==='GET'||opts.quiet||/^\/api\/(auth|notifications|ncr)\//.test(path)||!pbOn())return '';
+  if(opts.busy)return opts.busy;
+  if(m==='DELETE')return 'Deleting…';
+  return typeof FormData!=='undefined'&&opts.body instanceof FormData?'Uploading…':'Saving…';
+}
+function api(path,opts={}){
+  const t=pbTextFor(path,opts);
+  return t?pbHold(t,apiSend(path,opts)):apiSend(path,opts);
+}
+async function apiSend(path,opts={}){
   const token=localStorage.getItem('erp_jwt');
   // FormData bodies (file uploads) must NOT get a manual Content-Type —
   // the browser sets multipart/form-data with the correct boundary itself;
@@ -2242,7 +2337,7 @@ async function api(path,opts={}){
     /* The token ran out (12h) while the shared ERP/ISO sign-in is still live:
        a fresh token is fetched once and the request tried again, so nobody
        is asked for a password mid-way through their work. */
-    if(!own&&token&&!opts._ssoRetry&&await ssoRenew())return api(path,{...opts,_ssoRetry:true});
+    if(!own&&token&&!opts._ssoRetry&&await ssoRenew())return apiSend(path,{...opts,_ssoRetry:true});
     localStorage.removeItem('erp_jwt');
     if(!own&&SESSION&&!SESSION.offline)setTimeout(ssoWatch,0);
     throw Object.assign(new Error(body.error||'Session expired \u2014 please log in again.'),{authFailed:true});
@@ -9137,14 +9232,14 @@ const REC_AT={},REC_BUSY={};
 async function recMigrateLocal(k){
   if(!lsGet('recmig_'+k,false)){
     const local=coll(k);
-    if(local.length)await api('/api/records/'+k+'/import',{method:'POST',body:JSON.stringify({records:local})});
+    if(local.length)await api('/api/records/'+k+'/import',{method:'POST',body:JSON.stringify({records:local}),quiet:true});
     for(const rec of local){
       const files=attGet(rec.id);
       while(files.length){
         const f=files[0];
         const blob=await (await fetch(f.data)).blob();
         const fd=new FormData();fd.append('files',blob,f.name);
-        await api('/api/records/'+k+'/'+encodeURIComponent(rec.id)+'/files',{method:'POST',body:fd});
+        await api('/api/records/'+k+'/'+encodeURIComponent(rec.id)+'/files',{method:'POST',body:fd,quiet:true});
         files.shift();attSet(rec.id,files); // drop each local copy only after the server has it
       }
       lsDel('att_'+rec.id);
@@ -9169,7 +9264,7 @@ async function recMigrateLocal(k){
             if(!already.length){
               const blob=await (await fetch(fl.data)).blob();
               const fd=new FormData();fd.append('files',blob,fl.name);
-              await api('/api/records/'+k+'/'+encodeURIComponent(rec.id)+'/files',{method:'POST',body:fd});
+              await api('/api/records/'+k+'/'+encodeURIComponent(rec.id)+'/files',{method:'POST',body:fd,quiet:true});
             }
           }catch(e){console.warn('Attachment migrate failed for',rec.id,e.message);}
         }
@@ -11068,7 +11163,7 @@ async function attViewSrv(k,id,fid){
   const win=window.open('','_blank');
   if(win)win.document.write('Loading…');
   try{
-    const res=await fetch('/api/records/'+k+'/'+encodeURIComponent(id)+'/files/'+fid+'/download',{headers:{Authorization:'Bearer '+localStorage.getItem('erp_jwt')}});
+    const res=await pbHold('Opening the document…',fetch('/api/records/'+k+'/'+encodeURIComponent(id)+'/files/'+fid+'/download',{headers:{Authorization:'Bearer '+localStorage.getItem('erp_jwt')}}));
     if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||res.statusText);
     const url=URL.createObjectURL(await res.blob());
     if(win)win.location.href=url;else window.open(url,'_blank');
@@ -11078,7 +11173,8 @@ async function attViewSrv(k,id,fid){
     toast('Could not open — '+e.message,'err');
   }
 }
-async function attDlSrv(k,id,fid){
+function attDlSrv(k,id,fid){return pbRun('Downloading…',()=>attDlSrvNow(k,id,fid));}
+async function attDlSrvNow(k,id,fid){
   try{
     const res=await fetch('/api/records/'+k+'/'+encodeURIComponent(id)+'/files/'+fid+'/download',{headers:{Authorization:'Bearer '+localStorage.getItem('erp_jwt')}});
     if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||res.statusText);
@@ -12548,7 +12644,8 @@ function woQty(v){
   if(v==null||v==='')return '';
   const n=+v;return isNaN(n)?String(v):n.toFixed(2);
 }
-function woPdf(id,mode){        // mode 'view' shows it on screen, otherwise it downloads
+function woPdf(id,mode){return pbRun('Preparing the PDF…',()=>woPdfNow(id,mode));}
+function woPdfNow(id,mode){        // mode 'view' shows it on screen, otherwise it downloads
   const r=coll('workorders').find(x=>x.id===id);
   if(!r){alert('Save the work order first.');return;}
   const cust=coll('customers').find(c=>c.name===r.client)||{};
@@ -14654,7 +14751,8 @@ function dlXlsx(blob,fname){const a=document.createElement('a');a.href=URL.creat
 function tblFrom(id){const el=document.getElementById(id);return el?el.querySelector('table'):null;}
 function tblCsv(tb){return [...tb.rows].map(tr=>[...tr.cells].filter(td=>!td.classList.contains('no-print')&&!td.querySelector('button')).map(td=>{const inp=td.querySelector('input,select,textarea');const v=inp?inp.value:td.innerText;return '"'+String(v).trim().replace(/"/g,'""')+'"';}).join(',')).join('\n');}
 function tblHtml(tb){const cl=tb.cloneNode(true);cl.querySelectorAll('.no-print').forEach(x=>x.remove());cl.querySelectorAll('input,select,textarea').forEach(x=>{const td=x.closest('td,th');if(td)td.textContent=x.value;});cl.querySelectorAll('button').forEach(x=>{const td=x.closest('td,th');if(td)td.remove();else x.remove();});return cl.outerHTML;}
-function expT(id,name,kind){const tb=tblFrom(id);if(!tb){alert('Nothing to export yet — add records first.');return;}
+function expT(id,name,kind){return pbRun('Preparing the file…',()=>expTNow(id,name,kind));}
+function expTNow(id,name,kind){const tb=tblFrom(id);if(!tb){alert('Nothing to export yet — add records first.');return;}
  if(kind==='csv')return dlBlob('\ufeff'+tblCsv(tb),'text/csv;charset=utf-8',name+'.csv');
  const html='<html><head><meta charset="utf-8"><title>'+name+'</title><style>body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}th{background:#EEF1F5}h2{font-size:15px;margin:0 0 10px}</style></head><body><h2>'+name.replace(/-/g,' ').toUpperCase()+'</h2>'+tblHtml(tb)+'<p style="color:#888;font-size:10px">Generated '+new Date().toLocaleString()+' — Premier ERP</p></body></html>';
  if(kind==='xls')return dlBlob(html,'application/vnd.ms-excel',name+'.xls');
@@ -16076,7 +16174,7 @@ function mpiRowImages(i,files){
   const boxW=cell[2]-2,boxH=cell[3]-2;
   [].slice.call(files).forEach(f=>{
     if(!f.type.startsWith('image/')||row.imgs.length>=MPI_MAX_PHOTOS)return;
-    const img=new Image();
+    const img=pbImg(new Image());
     img.onload=()=>{
       if(row.imgs.length>=MPI_MAX_PHOTOS)return;
       const w=Math.max(1,Math.min(img.width,Math.round(boxW/72*IR_IMG_DPI)));
@@ -16391,7 +16489,7 @@ function utRowImages(i,files){
   const boxW=cell[2]-2,boxH=cell[3]-2;
   [].slice.call(files).forEach(f=>{
     if(!f.type.startsWith('image/')||row.imgs.length>=UT_MAX_PHOTOS)return;
-    const img=new Image();
+    const img=pbImg(new Image());
     img.onload=()=>{
       if(row.imgs.length>=UT_MAX_PHOTOS)return;
       const w=Math.max(1,Math.min(img.width,Math.round(boxW/72*IR_IMG_DPI)));
@@ -17866,7 +17964,7 @@ function irtPhoto(i,files){
   const file=files&&files[0];
   if(!file||!file.type.startsWith('image/'))return;
   const t=irtFor(),cell=(t.photoCells||[])[i]||[0,0,160,100];
-  const img=new Image();
+  const img=pbImg(new Image());
   img.onload=()=>{
     const boxW=cell[2]-2,boxH=cell[3]-2;
     // never invent detail: stop at the source's own width
@@ -17910,7 +18008,7 @@ function irtRowImg(i,files,key){
   if(many){ irtRowImgs(i,files,key); return; }
   const file=files&&files[0];
   if(!file||!file.type.startsWith('image/'))return;
-  const img=new Image();
+  const img=pbImg(new Image());
   img.onload=()=>{
     const boxW=t.grid[1]-t.grid[0],boxH=(t.rowY[0]-t.rowY[t.rowY.length-1])+t.rowSize*2;
     const w=Math.max(1,Math.min(img.width,Math.round(boxW/72*IR_IMG_DPI)));
@@ -17939,7 +18037,7 @@ function irtRowImgs(i,files,key){
   const boxW=cell[2]-2,boxH=cell[3]-2;
   [].slice.call(files||[]).forEach(f=>{
     if(!f.type.startsWith('image/')||row.imgs.length>=max)return;
-    const img=new Image();
+    const img=pbImg(new Image());
     img.onload=()=>{
       if(row.imgs.length>=max)return;
       const w=Math.max(1,Math.min(img.width,Math.round(boxW/72*IR_IMG_DPI)));
@@ -18003,12 +18101,14 @@ function irtFileDrop(i){ irtPendingFiles().splice(i,1); render(); }
 function irtQueueFile(recId,file){
   const jobId=uid();
   const r=new FileReader();
-  r.onload=()=>{
-    lsSet(obFileKey(jobId),{name:file.name,type:file.type,data:r.result});
-    obEnqueue({id:jobId,kind:'file',module:IR_LIB,recId,fileName:file.name});
-  };
-  r.onerror=()=>toast('Could not read "'+file.name+'" \u2014 attach it again from Saved Reports.','err');
-  r.readAsDataURL(file);
+  return new Promise(done=>{
+    r.onload=()=>{
+      lsSet(obFileKey(jobId),{name:file.name,type:file.type,data:r.result});
+      obEnqueue({id:jobId,kind:'file',module:IR_LIB,recId,fileName:file.name});done();
+    };
+    r.onerror=()=>{toast('Could not read "'+file.name+'" \u2014 attach it again from Saved Reports.','err');done();};
+    r.readAsDataURL(file);
+  });
 }
 /* irtFlushFiles used to upload a report's documents here, in the .then() of
    the report's own push - which is why, offline, they were cleared off the
@@ -19106,7 +19206,7 @@ async function irJoinBytes(bytes,id,staged){
 function irPdfJoin(bytes,fname,id,staged){
   const hasStaged=!id&&(staged||[]).some(irIsPdf);
   if(!id&&!hasStaged){ dlBlob(bytes,'application/pdf',fname); return true; }
-  irJoinBytes(bytes,id,staged).then(j=>{
+  pbHold('Preparing the PDF…',irJoinBytes(bytes,id,staged)).then(j=>{
     dlBlob(j.bytes,'application/pdf',fname);
     if(j.joined)toast('The report was downloaded with '+j.joined+' attached document(s) after it.','ok');
     if(j.refused.length)toast('Could not be joined on: '+j.refused.join(', ')+
@@ -19410,7 +19510,7 @@ const IR_IMG_DPI=300;
 function irRowImage(i,files){
   const f=files&&files[0];
   if(!f||!f.type.startsWith('image/'))return;
-  const img=new Image();
+  const img=pbImg(new Image());
   img.onload=()=>{
     const boxW=(1211.7-13.62)-3, boxH=(DP_IMG_BOT-DP_ROW_BOUNDS[1])-3;   // printed cell, in points
     // Never invent detail: stop at the source's own width.
@@ -19435,7 +19535,7 @@ function irRowImage(i,files){
 function irPhotos(files){
   [...files].forEach(f=>{
     if(!f.type.startsWith('image/'))return;
-    const img=new Image();
+    const img=pbImg(new Image());
     img.onload=()=>{
       const sc2=Math.min(1,1400/Math.max(img.width,img.height));
       const cv=document.createElement('canvas');
@@ -19465,7 +19565,7 @@ function irUnrelease(id){
   lib[i].approval=APPR_INPROC;
   lib[i]._dirty=true;lib[i]._sync='pending';
   lsSet('ir_library',lib);
-  irImgQueue(lib[i],null);
+  pbQueue('Updating the report…',irImgQueue(lib[i],null));
   if(IR&&IR.id===id){IR.approval=APPR_INPROC;irSave();}
   toast('Back in process \u2014 the report can be opened and corrected.','ok');
   render();
@@ -19578,7 +19678,7 @@ function irStore(){
      each. Not awaited: the report is already saved on this machine, and
      irLibPush puts anything still flagged on the queue if this does not
      finish. */
-  irImgQueue(rec,att);
+  pbQueue('Saving the report…',irImgQueue(rec,att));
   // Filed — clear the form down to a blank report of the same type so the next
   // one can be typed straight away. The saved copy lives in the library; open
   // it from Saved Reports to amend it.
@@ -19768,7 +19868,7 @@ async function irImgQueue(rec,att){
     obEnqueue({id:jobId,kind:'file',module:IR_LIB,recId:rec.id,
                fileName:irImgName(h),imgHash:h});
   });
-  (att||[]).forEach(f=>irtQueueFile(rec.id,f));
+  await Promise.all((att||[]).map(f=>irtQueueFile(rec.id,f)));
 }
 /* Pictures this machine is holding that no report refers to any more.
    Run after a pull, which is when a report can stop referring to one. */
@@ -19927,10 +20027,10 @@ function obJobLabel(j){
 async function obRun(j){
   if(j.kind==='rec'){
     // POST upserts by the id the browser chose, so a retry is harmless
-    return api('/api/records/'+j.module,{method:'POST',body:j.body});
+    return api('/api/records/'+j.module,{method:'POST',body:j.body,quiet:true});
   }
   if(j.kind==='del'){
-    try{return await api('/api/records/'+j.module+'/'+encodeURIComponent(j.recId),{method:'DELETE'});}
+    try{return await api('/api/records/'+j.module+'/'+encodeURIComponent(j.recId),{method:'DELETE',quiet:true});}
     catch(e){
       // already gone is the outcome this job wanted
       if(/not found/i.test(e.message))return {ok:true};
@@ -19942,7 +20042,7 @@ async function obRun(j){
     if(!f||!f.data)throw Object.assign(new Error('The file is no longer on this machine.'),{fatal:true});
     const blob=await (await fetch(f.data)).blob();
     const fd=new FormData();fd.append('files',blob,f.name||'file');
-    return api('/api/records/'+j.module+'/'+encodeURIComponent(j.recId)+'/files',{method:'POST',body:fd});
+    return api('/api/records/'+j.module+'/'+encodeURIComponent(j.recId)+'/files',{method:'POST',body:fd,quiet:true});
   }
   throw Object.assign(new Error('Unknown job kind "'+j.kind+'".'),{fatal:true});
 }
@@ -20269,7 +20369,7 @@ async function irLibMigrate(){
   if(lsGet('irlibmig',false))return;
   for(const r of irLibLocal()){
     if(!r||!r.id||r._local)continue;        // kept here on purpose
-    try{await api('/api/records/'+IR_LIB+'/import',{method:'POST',body:JSON.stringify({records:[irLibClean(r)]})});}
+    try{await api('/api/records/'+IR_LIB+'/import',{method:'POST',body:JSON.stringify({records:[irLibClean(r)]}),quiet:true});}
     catch(e){return;}                       // offline — try again next time
   }
   lsSet('irlibmig',true);
@@ -20706,7 +20806,7 @@ function irAllThen(what,fn){
   /* One note for the whole build: what could not be fetched is said once,
      after the file is in front of them, and never instead of it. */
   const note={away:false,missed:[]};
-  irLibMergedBytes(rows,note).then(bytes=>{
+  pbRun('Building '+rows.length+' report'+(rows.length>1?'s':'')+'…',()=>irLibMergedBytes(rows,note)).then(bytes=>{
     fn(bytes,rows);
     if(note.away)toast('Built without the attached documents \u2014 they are on '+
       'the server and this machine has no connection. The reports themselves '+
@@ -20814,7 +20914,7 @@ async function irWith(id,fn){
   IR=irImgHydrate(r).rec;
   try{fn();}finally{IR=keepIR;if(keepDraft)lsSet('ir_current',keepDraft);}
 }
-function irPdfSaved(id){return irWith(id,irPdf);}
+function irPdfSaved(id){return pbRun('Preparing the PDF…',()=>irWith(id,irPdf));}
 /* Printing opens the report to print it. That is not somebody asking to
    edit a closed one, so it goes straight to irOpenNow and raises no
    modal - only the Open button does. */
@@ -20830,7 +20930,7 @@ function irOpen(id){
 async function irOpenNow(id){
   const lib=lsGet('ir_library',[]);
   const r=lib.find(x=>x.id===id);if(!r)return;
-  await irImgEnsure(r);
+  await pbRun('Opening the report…',()=>irImgEnsure(r));
   IR=irImgHydrate(r).rec;irSave();go('insp_report');
 }
 function irDel(id){
@@ -20843,6 +20943,7 @@ function irDel(id){
      out: the toast went, nobody could act on it, and the report came
      back down on the next pull after the inspector had deleted it. */
   obEnqueue({kind:'del',module:IR_LIB,recId:id});
+  pbQueue('Deleting…');
 }
 
 /* ================================================================
@@ -21157,7 +21258,7 @@ function woViewPdfAll(){
   const rows=woViewRows();
   if(!rows.length){alert('Nothing to download — no work order matches this search.');return;}
   if(rows.length>15&&!confirm(rows.length+' work orders will download as '+rows.length+' separate PDF files. Continue?'))return;
-  rows.forEach((r,i)=>setTimeout(()=>woPdf(r.id),i*350)); // staggered — browsers drop simultaneous downloads
+  pbRun('Preparing '+rows.length+' PDF'+(rows.length>1?'s':'')+'…',async()=>{for(const r of rows){woPdfNow(r.id);await new Promise(n=>setTimeout(n,350));}}); // staggered — browsers drop simultaneous downloads
 }
 function renderWoView(){
   // recEnsure only re-renders the module screen, and this page has a route of
