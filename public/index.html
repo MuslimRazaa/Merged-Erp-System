@@ -597,6 +597,8 @@ body.locked #app{display:none}
 #pagebusy.long .pb-long{display:block}
 #pagebusy .pb-long .btn{margin-top:10px}
 @keyframes pbSpin{to{transform:rotate(360deg)}}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.pager input,#jl-master .pager input{width:58px;height:30px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center;font-size:12px}
 @media print{#pagebusy{display:none!important}}
 @media print{aside,.topbar,.pagehero,.btn,.del,.searchrow,.no-print{display:none!important}body{background:#fff}.card{box-shadow:none;border-color:#bbb}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -1680,7 +1682,7 @@ async function jobLocImportRun(){
    as a new one) and the Sub Location beside it. Kept here so a redraw
    never loses what has been typed. */
 let JL={rows:null,q:'',page:0,edit:null,subEdit:null,busy:false,err:'',f:{isNew:false,loc:'',name:'',sub:''}};
-const JL_PER=50;
+const JL_PER=15;
 function jobLocMount(){
   const c=document.getElementById('content');if(!c)return;
   c.innerHTML='<div id="jl-master"><div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?fmtInt(JL.rows.length):'…')+'</span>'+
@@ -1802,15 +1804,21 @@ function jobLocDrawBody(){
   el.innerHTML='<div class="tblwrap"><table><thead><tr><th class="num">#</th><th style="width:48%">Location</th><th>Sub Location</th><th class="num">JLR jobs</th></tr></thead><tbody>'+
     (show.length?show.map(rows).join(''):'<tr><td colspan="4"><div class="empty">'+(q?'Nothing matches “'+esc(JL.q)+'”.':'No locations yet — add the first one above.')+'</div></td></tr>')+
     '</tbody></table></div>'+
-    '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px" class="hint">'+
-      '<span>'+(hits.length?('Showing '+fmtInt(from+1)+'–'+fmtInt(from+show.length)+' of '+fmtInt(hits.length)+' locations'+(q?' matching':'')):'')+'</span><span style="flex:1"></span>'+
-      '<button class="btn ghost small" onclick="JL.page--;JL.edit=JL.subEdit=null;jobLocDrawBody()"'+(JL.page<=0?' disabled':'')+'>‹ Prev</button>'+
-      '<span>Page '+(JL.page+1)+' / '+pages+'</span>'+
-      '<button class="btn ghost small" onclick="JL.page++;JL.edit=JL.subEdit=null;jobLocDrawBody()"'+(JL.page>=pages-1?' disabled':'')+'>Next ›</button>'+
-    '</div>';
+    pagerHtml(from,show.length,hits.length,JL.page,pages,'jobLocPage','location'+(hits.length===1?'':'s')+(q?' found':''));
   const inp=document.getElementById('jl-edit-in')||document.getElementById('jl-subedit-in');if(inp){inp.focus();inp.select();}
 }
 function fmtInt(n){return Number(n||0).toLocaleString('en-US');}
+/* Under a paged list: what is shown, and the way to the other pages.
+   fn is the name of the function given the page to go to (from 0). */
+function pagerHtml(from,shown,total,page,pages,fn,what){
+  if(!total)return '';
+  const b=(t,lab,n,off)=>'<button class="btn ghost small" title="'+lab+'" onclick="'+fn+'('+n+')"'+(off?' disabled':'')+'>'+t+'</button>';
+  return '<div class="pager hint no-print"><span>Showing '+fmtInt(from+1)+'–'+fmtInt(from+shown)+' of '+fmtInt(total)+' '+what+'</span><span style="flex:1"></span>'+(pages<2?'':
+    b('«','First page',0,page<=0)+b('‹ Prev','Previous page',page-1,page<=0)+
+    '<span>Page <input type="number" min="1" max="'+pages+'" value="'+(page+1)+'" aria-label="Page" onchange="'+fn+'(Math.min('+pages+',Math.max(1,Math.round(+this.value)||1))-1)"> / '+fmtInt(pages)+'</span>'+
+    b('Next ›','Next page',page+1,page>=pages-1)+b('»','Last page',pages-1,page>=pages-1))+'</div>';
+}
+function jobLocPage(n){JL.page=n;JL.edit=JL.subEdit=null;jobLocDrawBody();}
 function jobLocEdit(id){JL.edit=id;JL.subEdit=null;jobLocDrawBody();}
 function jobLocSubEdit(id){JL.subEdit=id;JL.edit=null;jobLocDrawBody();}
 /* "+ Sub" on a row: that location in the form, ready for the name. */
@@ -1998,7 +2006,7 @@ insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
-contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-out contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
+contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',per:15,att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-out contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
    (see woPdf() — every field below prints, and nothing prints that isn't
    entered here). `contract`/`status` are the only two ERP-only extras:
    they drive the contract map + KPIs and stay off the printed sheet. */
@@ -2202,10 +2210,12 @@ if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access req
    button, the sidebar, a jump to another module. After the checks above,
    so a refused move does not clear the form the person is still on. */
 if(route==='insp_report'&&r!=='insp_report'&&typeof irFormLeave==='function')irFormLeave();
-if(r!==route)NCR_STAGE=[];route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
+if(r!==route){NCR_STAGE=[];LIST_PG={};}route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
 
 /* ============ generic module screens ============ */
 let editId=null,filterQ='';
+// Modules with `per` show that many records a page (listPaged); the page each list is on.
+let LIST_PG={};
 // Modules flagged m.newScreen (e.g. Asset Register) show "+ New Record" on
 // the list instead of an inline add-form, and that button opens the form
 // as its own full screen, in place of the list, rather than squeezed above
@@ -9999,8 +10009,8 @@ function renderModule(){
     // bespoke report button (m.customReport) instead.
     (m.customReport?'<button class="btn ghost small" title="Download PDF" onclick="'+m.customReport+'()">↓ Download PDF</button>':expBtns('list-zone',k))+'</div><div class="card-b">'+
     (m.tabs?'<div class="ltabs no-print" id="list-tabs">'+listTabsHtml(m,k)+'</div>':'')+
-    '<div class="searchrow no-print"><input type="search" placeholder="Filter…" value="'+esc(filterQ)+'" oninput="filterQ=this.value;renderListOnly()"></div>'+
-    '<div class="tblwrap" id="list-zone">'+(m.customList?window[m.customList](rows,k):listTable(m,rows,k))+'</div></div></div>';
+    '<div class="searchrow no-print"><input type="search" placeholder="Filter…" value="'+esc(filterQ)+'" oninput="filterQ=this.value;LIST_PG={};renderListOnly()"></div>'+
+    '<div class="tblwrap" id="list-zone">'+(m.customList?window[m.customList](rows,k):listTable(m,listPaged(m,rows,k),k))+'</div><div id="list-pager">'+listPagerHtml(m,rows,k)+'</div></div></div>';
   // GRN specifically: editing an EXISTING record (not creating a new one)
   // opens this exact same form — fields, items grid, Payable panel, Save/
   // Cancel, all of it — inside a proper full-page modal instead of inline
@@ -10878,7 +10888,32 @@ function renderListOnly(){
   const rows=listTabRows(m,k,coll(k).filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)));
   if(m.sort)rows.sort(m.sort);
   const tz=document.getElementById('list-tabs');if(tz)tz.innerHTML=listTabsHtml(m,k);
-  const z=document.getElementById('list-zone');if(z)z.innerHTML=m.customList?window[m.customList](rows,k):listTable(m,rows,k);
+  const z=document.getElementById('list-zone');if(z)z.innerHTML=m.customList?window[m.customList](rows,k):listTable(m,listPaged(m,rows,k),k);
+  const p=document.getElementById('list-pager');if(p)p.innerHTML=listPagerHtml(m,rows,k);
+}
+/* The filter runs over every record first; only what it found is cut into
+   pages. listTable() shows the newest (last) first, so page 1 is the end. */
+function listPages(m,rows,k){
+  const pages=Math.max(1,Math.ceil(rows.length/m.per)),page=Math.min(pages-1,Math.max(0,LIST_PG[k]||0));
+  return {pages,page,from:page*m.per};
+}
+function listPaged(m,rows,k){
+  if(!m.per)return rows;
+  const {from}=listPages(m,rows,k);
+  if(m.list_presorted)return rows.slice(from,from+m.per);
+  return rows.slice(Math.max(0,rows.length-from-m.per),rows.length-from);
+}
+function listPagerHtml(m,rows,k){
+  if(!m.per||m.customList)return '';
+  const {pages,page,from}=listPages(m,rows,k);
+  return pagerHtml(from,Math.min(m.per,rows.length-from),rows.length,page,pages,'listPage','record'+(rows.length===1?'':'s')+(filterQ?' found':''));
+}
+function listPage(n){LIST_PG[modKey()]=n;renderListOnly();}
+/* An export of a paged list has every record the filter found, not just the page on screen. */
+function listTableAll(m,k){
+  const q=filterQ.toLowerCase(),rows=listTabRows(m,k,coll(k).filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)));
+  if(m.sort)rows.sort(m.sort);
+  const d=document.createElement('div');d.innerHTML=listTable(m,rows,k);return d.querySelector('table');
 }
 async function saveRec(){
   const k=modKey(),m=MODULES[k];const data=coll(k);
@@ -10981,7 +11016,7 @@ async function saveRec(){
       await Promise.all(m.fields.filter(f=>f.t==='file').map(f=>fileFieldApplyStaged(k,saved.id,'f-'+f.k)));
       const cur=coll(k);const i=cur.findIndex(r=>r.id===saved.id);
       if(i>=0)cur[i]=saved;else cur.push(saved);
-      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);render();if(!(k==='ncrs'&&wasNew))toast('Saved.','ok');
+      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(wasNew)LIST_PG={};if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);render();if(!(k==='ncrs'&&wasNew))toast('Saved.','ok');
       if(k==='ncrs'&&wasNew)ncrAfterSave(saved);
       // grnSyncPoStatus's PUT lands AFTER the render() above, so without a
       // follow-up refresh the PO's new receiving status (Partially received
@@ -14748,7 +14783,7 @@ function buildXlsxBlob(rows2D){
   ]);
 }
 function dlXlsx(blob,fname){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
-function tblFrom(id){const el=document.getElementById(id);return el?el.querySelector('table'):null;}
+function tblFrom(id){const m=id==='list-zone'&&route.startsWith('m_')&&MODULES[modKey()];if(m&&m.per&&!m.customList)return listTableAll(m,modKey());const el=document.getElementById(id);return el?el.querySelector('table'):null;}
 function tblCsv(tb){return [...tb.rows].map(tr=>[...tr.cells].filter(td=>!td.classList.contains('no-print')&&!td.querySelector('button')).map(td=>{const inp=td.querySelector('input,select,textarea');const v=inp?inp.value:td.innerText;return '"'+String(v).trim().replace(/"/g,'""')+'"';}).join(',')).join('\n');}
 function tblHtml(tb){const cl=tb.cloneNode(true);cl.querySelectorAll('.no-print').forEach(x=>x.remove());cl.querySelectorAll('input,select,textarea').forEach(x=>{const td=x.closest('td,th');if(td)td.textContent=x.value;});cl.querySelectorAll('button').forEach(x=>{const td=x.closest('td,th');if(td)td.remove();else x.remove();});return cl.outerHTML;}
 function expT(id,name,kind){return pbRun('Preparing the file…',()=>expTNow(id,name,kind));}
