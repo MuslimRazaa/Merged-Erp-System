@@ -245,6 +245,11 @@ input.nospin-num::-webkit-outer-spin-button,input.nospin-num::-webkit-inner-spin
 .selx-btn .cv{opacity:.45;font-size:10px}
 .selx-pan{position:absolute;z-index:70;left:0;right:auto;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(560px,92vw);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(8,14,25,.22);display:none;overflow:hidden}
 .selx.open .selx-pan{display:block}
+select.sxn-src{display:none!important}
+.selx .selx-btn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.selx.dis .selx-btn{opacity:.6;cursor:not-allowed;background:var(--bg)}
+.selx.bare .selx-btn{border:0;background:transparent;padding:0 2px}
+.selx-opt.dis{opacity:.45;cursor:default}
 .selx-q{width:100%;padding:11px 13px;font-size:14px;border:0;border-bottom:1px solid var(--line);outline:none}
 .selx-list{max-height:min(420px,60vh);overflow:auto}
 .selx-opt{padding:9px 13px;cursor:pointer;font-size:13.5px;line-height:1.35}
@@ -1850,7 +1855,7 @@ insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
-contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-off contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
+contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-out contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
    (see woPdf() — every field below prints, and nothing prints that isn't
    entered here). `contract`/`status` are the only two ERP-only extras:
    they drive the contract map + KPIs and stay off the printed sheet. */
@@ -9242,57 +9247,26 @@ function selxOpen(id,ev){
   const w=document.getElementById('selx-'+id);
   if(!w)return;
   const wasOpen=w.classList.contains('open');
-  document.querySelectorAll('.selx.open').forEach(e=>{e.classList.remove('open');const p=e.querySelector('.selx-pan');if(p)p.style.cssText='';});
+  selxCloseAll();
   if(wasOpen)return;
   w.classList.add('open');
-  // The panel is position:absolute by default, anchored to its own .selx
-  // wrapper — so ANY scrolling/clipping ancestor between it and the page (a
-  // table's horizontal-scroll wrapper, a card, a modal) can crop it, which
-  // looked like "the dropdown doesn't show" unless that ancestor happened to
-  // be scrolled to just the right spot. Switching to position:fixed with
-  // JS-computed, viewport-relative coordinates escapes every such ancestor
-  // (fixed positioning anchors to the viewport, not any scrolling parent),
-  // and still flips the panel above the button when there isn't room below.
+  /* Every list opens BELOW its field, the same way each time. When there is
+     too little room under the field, the field is first scrolled up into the
+     middle of the screen; the list is then as tall as the room under it.
+     (It used to flip above the field instead, so one dropdown opened up and
+     the next one down - see selxPlace.) */
   const pan=w.querySelector('.selx-pan');
   if(pan){
-    const btn=w.querySelector('.selx-btn')||w;
-    const r=btn.getBoundingClientRect();
-    pan.style.position='fixed';
-    pan.style.zIndex='150'; // must clear .modal's z-index:100 — a selx can open from inside a modal too
-    pan.style.maxWidth=Math.min(560,window.innerWidth-16)+'px';
-    /* Let the panel measure itself against its own longest option first, the
-       way the stylesheet means it to (width:max-content, capped at 560), and
-       only then clamp it. Giving it the button's width outright made the
-       report type picker's search box a third of the width it used to have:
-       a field in a four-column grid is narrower than the names of the
-       formats listed under it. The floor of 220 stays, for a control in a
-       table cell that is narrower still. */
-    pan.style.width='';
-    pan.style.minWidth='';
-    const width=Math.min(Math.max(pan.offsetWidth,r.width,220),
-                         560,window.innerWidth-16);
-    pan.style.width=width+'px';
-    pan.style.minWidth=width+'px';
-    pan.style.left=Math.max(8,Math.min(r.left,window.innerWidth-width-8))+'px';
-    // top/bottom are always set to an explicit value below — never left ''
-    // (unset), because an unset inline style falls back to the STYLESHEET's
-    // own top:calc(100% + 4px) rule, written for the old position:absolute
-    // behavior; under position:fixed that 100% resolves against the
-    // viewport itself and silently relocates the panel off-screen.
-    pan.style.top=(r.bottom+4)+'px';
-    pan.style.bottom='auto';
-    const panH=pan.offsetHeight;
-    if(r.bottom+4+panH>window.innerHeight-8&&r.top>window.innerHeight-r.bottom){
-      pan.style.top='auto';
-      pan.style.bottom=(window.innerHeight-r.top+4)+'px';
-    }
-    // Safety clamp — if the button itself sits outside the viewport (can't
-    // normally happen from a real click, but covers any edge case), keep the
-    // panel on-screen rather than anchored to an off-screen reference point.
-    if(r.top<0||r.bottom>window.innerHeight){
-      pan.style.bottom='auto';
-      pan.style.top=Math.max(8,Math.min(window.innerHeight-panH-8,r.bottom+4))+'px';
-    }
+    pan.onclick=e=>e.stopPropagation();          // clicking the search box must not close it
+    const list=pan.querySelector('.selx-list');
+    if(list)list.style.maxHeight='';
+    const want=Math.min(pan.offsetHeight,300);   // its natural height, before any squeezing
+    selxPlace(w,true);
+    const btn=w.querySelector('.selx-btn')||w,room=()=>window.innerHeight-btn.getBoundingClientRect().bottom-12;
+    if(room()<want){btn.scrollIntoView({block:'center',inline:'nearest'});selxPlace(w);}
+    /* the last field on a page cannot be scrolled any higher: lengthen the
+       page for as long as the list is open, so it still opens below */
+    if(room()<want){selxSpacer(btn,want-room()+8);btn.scrollIntoView({block:'center',inline:'nearest'});selxPlace(w);}
   }
   const q=w.querySelector('.selx-q');
   // preventScroll — focusing this input would otherwise make the browser
@@ -9300,6 +9274,69 @@ function selxOpen(id,ev){
   // out from under our own just-computed fixed position above.
   if(q){q.value='';selxFilter(id);q.focus({preventScroll:true});}
 }
+/* Puts an open panel under its field: position:fixed (so no scrolling or
+   clipping parent - a table, a card, a modal - can crop it), as wide as its
+   longest option within 220..560px, and its list only as tall as the room
+   left under the field. Run again whenever the page scrolls or resizes, so
+   the panel stays attached to its field. */
+function selxPlace(w,first){
+  const pan=w.querySelector('.selx-pan');if(!pan)return;
+  const btn=w.querySelector('.selx-btn')||w,r=btn.getBoundingClientRect();
+  pan.style.position='fixed';
+  pan.style.zIndex='150'; // must clear .modal's z-index:100 - a selx can open from inside a modal too
+  if(first){
+    pan.style.maxWidth=Math.min(560,window.innerWidth-16)+'px';
+    /* as wide as the field, or as its longest option if that is wider - the
+       search box is left out of the measuring, it would stretch to the cap */
+    const q=pan.querySelector('.selx-q');
+    pan.style.width='max-content';pan.style.minWidth='0';   // the stylesheet's min-width:100% would mean the whole screen here
+    if(q)q.style.display='none';
+    const natural=pan.offsetWidth;
+    if(q)q.style.display='';
+    const width=Math.min(Math.max(natural,r.width,220),560,window.innerWidth-16);
+    pan.style.width=width+'px';pan.style.minWidth=width+'px';
+  }
+  const width=pan.offsetWidth;
+  pan.style.left=Math.max(8,Math.min(r.left,window.innerWidth-width-8))+'px';
+  pan.style.top=(r.bottom+4)+'px';
+  pan.style.bottom='auto';
+  const list=pan.querySelector('.selx-list');
+  if(list){
+    const chrome=pan.offsetHeight-list.offsetHeight;
+    list.style.maxHeight=Math.max(120,Math.min(420,window.innerHeight-r.bottom-4-12-chrome))+'px';
+  }
+}
+function selxCloseAll(){
+  document.querySelectorAll('.selx.open').forEach(e=>{e.classList.remove('open');const p=e.querySelector('.selx-pan');if(p)p.style.cssText='';});
+  document.querySelectorAll('.selx-spacer').forEach(e=>e.remove());
+}
+// extra room at the end of whatever scrolls the field (a modal's body, or the page)
+function selxSpacer(btn,h){
+  let el=btn.parentElement;
+  while(el&&el!==document.body){
+    const oy=getComputedStyle(el).overflowY;
+    if((oy==='auto'||oy==='scroll')&&el.scrollHeight>el.clientHeight)break;
+    el=el.parentElement;
+  }
+  const sp=document.createElement('div');
+  sp.className='selx-spacer';sp.style.height=Math.ceil(h)+'px';sp.setAttribute('aria-hidden','true');
+  ((el&&el!==document.body)?el:document.body).appendChild(sp);
+}
+let SELX_RAF=0;
+function selxFollow(e){
+  const w=document.querySelector('.selx.open');if(!w)return;
+  const pan=w.querySelector('.selx-pan');
+  if(e&&e.target&&e.target.nodeType===1&&pan&&pan.contains(e.target))return;   // scrolling the list itself
+  cancelAnimationFrame(SELX_RAF);
+  SELX_RAF=requestAnimationFrame(()=>{
+    if(!w.classList.contains('open'))return;
+    const b=(w.querySelector('.selx-btn')||w).getBoundingClientRect();
+    if(b.bottom<0||b.top>window.innerHeight)return selxCloseAll();
+    selxPlace(w);
+  });
+}
+window.addEventListener('scroll',selxFollow,true);
+window.addEventListener('resize',selxFollow);
 function selxFilter(id){
   const w=document.getElementById('selx-'+id);
   if(!w)return;
@@ -9327,7 +9364,7 @@ function selxFilter(id){
   if(!shown)w.querySelector('.selx-list').insertAdjacentHTML('beforeend','<div class="selx-none">Nothing matches that.</div>');
 }
 function selxKey(id,ev){
-  if(ev.key==='Escape'){document.getElementById('selx-'+id).classList.remove('open');return;}
+  if(ev.key==='Escape'){selxCloseAll();return;}
   if(ev.key!=='Enter')return;
   ev.preventDefault();
   const first=[...document.getElementById('selx-'+id).querySelectorAll('.selx-opt')].find(o=>!o.hidden&&o.dataset.v);
@@ -9340,7 +9377,7 @@ function selxPick(id,v){
   h.value=v;
   w.querySelector('.selx-btn span').innerHTML=v?esc(selxLab(id,v)):'<span style="opacity:.45"></span>';
   w.querySelectorAll('.selx-opt').forEach(o=>o.classList.toggle('on',(o.dataset.v||'')===v));
-  w.classList.remove('open');
+  selxCloseAll();
   if(SELX_CB[id])SELX_CB[id](v);
 }
 /* Same searchable-dropdown widget, but for the rare case where the stored
@@ -9367,7 +9404,7 @@ function selxIdOptsHtml(id,items,cur){
     items.map(it=>'<div class="selx-opt'+(String(it.id)===cur?' on':'')+'" data-v="'+esc(it.label)+'" onclick="selxIdPick(\''+id+'\',\''+esc(String(it.id))+'\',this.dataset.v)">'+esc(it.label)+'</div>').join('');
 }
 function selxIdKey(id,ev){
-  if(ev.key==='Escape'){document.getElementById('selx-'+id).classList.remove('open');return;}
+  if(ev.key==='Escape'){selxCloseAll();return;}
   if(ev.key!=='Enter')return;
   ev.preventDefault();
   const first=[...document.getElementById('selx-'+id).querySelectorAll('.selx-opt')].find(o=>!o.hidden&&o.dataset.v);
@@ -9379,10 +9416,104 @@ function selxIdPick(id,v,label){
   h.value=v;
   w.querySelector('.selx-btn span').innerHTML=v?esc(label):'<span style="opacity:.45"></span>';
   w.querySelectorAll('.selx-opt').forEach(o=>{o.classList.toggle('on',o.dataset.v===''?!v:!!v&&o.dataset.v===label);});
-  w.classList.remove('open');
+  selxCloseAll();
   if(SELX_CB[id])SELX_CB[id](v);
 }
-document.addEventListener('click',()=>document.querySelectorAll('.selx.open').forEach(e=>{e.classList.remove('open');const p=e.querySelector('.selx-pan');if(p)p.style.cssText='';}));
+document.addEventListener('click',()=>selxCloseAll());
+/* ---- Inspection: every plain <select> becomes the searchable dropdown ----
+   Inside Inspection (report forms, work orders, contracts, allocations and
+   the modals they open) a browser <select> opens wherever the browser likes
+   and cannot be searched. Each one is shown as the same searchable dropdown
+   as the rest of the ERP instead. The <select> itself stays in the page,
+   hidden, and still holds the value: whatever reads it, and its own
+   onchange / oninput, work exactly as before. A <select> that should stay
+   native carries data-nosx (or sits inside an element that does). */
+let SXN_N=0;
+function sxnOn(){try{return !!SESSION&&routeGroup(route)==='Inspection';}catch(e){return false;}}   // signed in, on an Inspection screen
+function sxnScan(){
+  if(!sxnOn())return;
+  document.querySelectorAll('select:not([data-sxn]):not([multiple])').forEach(s=>{
+    // a dropdown that cannot be upgraded stays a plain <select> - never stops the page
+    try{if(!(s.size>1)&&!s.closest('.selx,[data-nosx]'))sxnWrap(s);}catch(e){console.warn('[sxn]',e);}
+  });
+}
+function sxnWrap(s){
+  const k='sxn'+(++SXN_N),cs=getComputedStyle(s),par=s.parentElement;
+  s.dataset.sxn=k;
+  const block=cs.display==='block'||!s.offsetWidth||(par&&s.offsetWidth>=par.clientWidth-24);
+  const w=document.createElement('div');
+  w.className='selx sxn';w.id='selx-'+k;w._sxn=s;
+  w.dataset.d=block?'':'inline-block';
+  if(!block){w.style.width=Math.max(120,s.offsetWidth)+'px';w.style.verticalAlign='middle';}
+  ['maxWidth','minWidth','flex'].forEach(p=>{if(s.style[p])w.style[p]=s.style[p];});
+  w.innerHTML='<div class="selx-btn" tabindex="0"><span></span><span class="cv">\u25be</span></div>'+
+    '<div class="selx-pan"><input class="selx-q" placeholder="Search\u2026"><div class="selx-list"></div></div>';
+  const btn=w.querySelector('.selx-btn'),q=w.querySelector('.selx-q'),list=w.querySelector('.selx-list');
+  // a select drawn bare, as on a certificate sheet, keeps that look
+  if(/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(cs.backgroundColor)){
+    w.classList.add('bare');btn.style.font=cs.font;btn.style.color=cs.color;btn.style.letterSpacing=cs.letterSpacing;
+  }
+  btn.onclick=ev=>{if(s.disabled){ev.stopPropagation();return;}if(!w.classList.contains('open'))sxnFill(w);selxOpen(k,ev);};
+  btn.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '||ev.key==='ArrowDown'){ev.preventDefault();btn.click();}};
+  q.oninput=()=>selxFilter(k);
+  q.onkeydown=ev=>{
+    if(ev.key==='Escape'){selxCloseAll();btn.focus({preventScroll:true});return;}
+    if(ev.key!=='Enter')return;
+    ev.preventDefault();
+    const o=[...list.querySelectorAll('.selx-opt')].find(o=>!o.hidden&&!o.classList.contains('dis'));
+    if(o)sxnPick(w,o.dataset.v);
+  };
+  list.onclick=ev=>{const o=ev.target.closest('.selx-opt');if(o&&!o.classList.contains('dis'))sxnPick(w,o.dataset.v);};
+  s.classList.add('sxn-src');
+  s.after(w);
+  sxnSync(w);
+}
+// the list is read from the <select> each time it opens, so options added later show up
+function sxnFill(w){
+  const s=w._sxn,cur=s.value;
+  const opt=(o,g)=>'<div class="selx-opt'+(o.value===cur?' on':'')+(o.disabled?' dis':'')+'" data-v="'+esc(o.value)+'" data-t="'+esc(o.text)+'"'+
+    (g!=null?' data-g="'+esc(g)+'"':'')+'>'+(o.text.trim()?esc(o.text):'<span style="opacity:.5">\u2014 none \u2014</span>')+'</div>';
+  let h='';
+  [...s.children].forEach(c=>{
+    if(c.tagName==='OPTGROUP'){h+='<div class="selx-grp" data-gh="'+esc(c.label)+'">'+esc(c.label)+'</div>';[...c.children].forEach(o=>{if(!o.hidden)h+=opt(o,c.label);});}
+    else if(c.tagName==='OPTION'&&!c.hidden)h+=opt(c,null);
+  });
+  w.querySelector('.selx-list').innerHTML=h;
+}
+function sxnPick(w,v){
+  const s=w._sxn;
+  selxCloseAll();
+  if(s.value!==v){
+    s.value=v;
+    s.dispatchEvent(new Event('input',{bubbles:true}));
+    s.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  if(w.isConnected){sxnSync(w);w.querySelector('.selx-btn').focus({preventScroll:true});}
+}
+// keeps the shown text, disabled state and visibility in step with the <select>,
+// including when code sets its value without an event
+function sxnSync(w){
+  const s=w._sxn;
+  if(!s||!s.isConnected){if(!w.classList.contains('open'))w.remove();return;}
+  const o=s.options[s.selectedIndex],t=o?o.text:'';
+  if(w.dataset.t!==t||!w.hasAttribute('data-t')){
+    w.dataset.t=t;
+    w.querySelector('.selx-btn span').innerHTML=t.trim()?esc(t):'<span style="opacity:.45">\u2014 choose \u2014</span>';
+  }
+  w.classList.toggle('dis',s.disabled);
+  const disp=(s.hidden||s.style.display==='none')?'none':(w.dataset.d||'');
+  if(w.style.display!==disp)w.style.display=disp;
+  if(s.title&&w.title!==s.title)w.title=s.title;
+}
+setInterval(()=>document.querySelectorAll('.selx.sxn').forEach(sxnSync),400);
+(function sxnWatch(){
+  if(typeof MutationObserver==='undefined')return;
+  if(!document.body)return document.addEventListener('DOMContentLoaded',sxnWatch);
+  let raf=0;
+  new MutationObserver(()=>{if(!sxnOn())return;cancelAnimationFrame(raf);raf=requestAnimationFrame(sxnScan);})
+    .observe(document.body,{childList:true,subtree:true});
+  setTimeout(sxnScan,0);   // after the whole script has run, never during it
+})();
 function fieldInput(f,v,idPrefix,onSelectChange){
   idPrefix=idPrefix||'f-';
   v=v==null?'':v;
@@ -11079,7 +11210,7 @@ function plResolveNames(){
 function plGrid(rec){
   plResolveNames();
   return '<div style="margin:14px 0 4px;font-weight:700;font-size:13px">Contract price list <button class="btn ghost small" style="margin-left:8px" onclick="PL.push({});plRefresh()">+ Add line</button><span style="font-weight:400;color:var(--faint,#98A2B3);font-size:12px;margin-left:10px">Pick Equipment → Standard → Item Description from the Service Catalogue — rate stays editable</span></div>'+
-  '<div class="tblwrap pl-lines-wrap pogrid"><table style="min-width:1530px;table-layout:fixed"><thead><tr><th style="width:26px">#</th><th style="width:150px">Item code</th><th style="width:190px">Equipment</th><th style="width:190px">Standard</th><th style="width:250px">Item Description</th><th style="width:90px">Unit</th><th style="width:80px" class="num">Qty</th><th style="width:100px" class="num">Rate</th><th style="width:120px" class="num">Total</th><th style="width:130px">Discount / terms</th><th style="width:150px">Remarks</th><th style="width:40px"></th></tr></thead><tbody>'+
+  '<div class="tblwrap pl-lines-wrap pogrid"><table style="min-width:1330px;table-layout:fixed"><thead><tr><th style="width:26px">#</th><th style="width:150px">Item code</th><th style="width:190px">Equipment</th><th style="width:190px">Standard</th><th style="width:250px">Item Description</th><th style="width:90px">Unit</th><th style="width:100px" class="num">Rate</th><th style="width:130px">Discount / terms</th><th style="width:150px">Remarks</th><th style="width:40px"></th></tr></thead><tbody>'+
   PL.map((l,i)=>{
     const equipId=l.equipId||'',stdId=l.stdId||'',itemDescId=(l.itemDescId&&l.itemDescId!=='__custom__')?l.itemDescId:'';
     return '<tr><td class="num">'+(i+1)+'</td>'+
@@ -11091,9 +11222,7 @@ function plGrid(rec){
      '<td>'+((!itemDescId&&l.desc)?'<input value="'+esc(l.desc)+'" title="'+esc(l.desc)+'" oninput="PL['+i+'].desc=this.value">'
        :(equipId&&stdId)?selxId('pl-item-'+i,itemDescId,plItemItems(stdId),(v)=>plItemPick(i,v),'— choose item description —'):plLockedCell(equipId?'Choose Standard first':'Choose Equipment & Standard first'))+'</td>'+
      '<td><input value="'+esc(l.unit||'')+'" oninput="PL['+i+'].unit=this.value" placeholder="per joint"></td>'+
-     '<td><input type="number" step="any" class="num" value="'+esc(l.qty==null?'':l.qty)+'" oninput="PL['+i+'].qty=this.value;plRecalc()" placeholder="—"></td>'+
      '<td><input type="number" step="0.01" class="num" value="'+esc(l.rate||'')+'" oninput="PL['+i+'].rate=this.value;plRecalc()"></td>'+
-     '<td class="num" id="pl-tot-'+i+'" style="font-weight:600">'+plLineTotalTxt(l)+'</td>'+
      '<td><input value="'+esc(l.disc||'')+'" oninput="PL['+i+'].disc=this.value" placeholder="e.g. 5% >500 jts"></td>'+
      '<td><input value="'+esc(l.rem||'')+'" oninput="PL['+i+'].rem=this.value"></td>'+
      '<td><button class="del" onclick="PL.splice('+i+',1);plRefresh()">✕</button></td></tr>';
@@ -11101,7 +11230,6 @@ function plGrid(rec){
   '</tbody></table></div>'+
   '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:8px">'+
    '<div class="hint">'+PL.filter(l=>l.desc||l.rate).length+' rate line(s). Saved with the contract — use "Update record" to store changes.</div>'+
-   plTotalsHtml()+
   '</div>';
 }
 /* Totals under the price list, same as a quotation's: Total Cost (sum of
@@ -11134,7 +11262,6 @@ function plRecalc(){
   const t=plTotals(),set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   set('pl-tc',crmMoney(t.cost));set('pl-taxamt',crmMoney(t.tax));set('pl-gt',crmMoney(t.grand));
   document.querySelectorAll('#pl-totals .pl-cur').forEach(e=>e.textContent=plCur());
-  if(t.cost>0){const v=document.getElementById('f-value');if(v)v.value=t.grand.toFixed(2);}
 }
 function plRefresh(){renderModule._lk=true;const z=document.getElementById('pl-zone');if(z)z.innerHTML=plGrid(null);}
 /* ============ work order line grid ============================
