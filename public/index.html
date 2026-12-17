@@ -539,7 +539,7 @@ table:has(.nc-acts) th,table:has(.nc-acts) td{padding-left:8px;padding-right:8px
 .dimtable th,.dimtable td{white-space:nowrap}
 .dimtable input{min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 7px}
 .dimtable input.dim{width:64px;text-align:center}
-#login{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,rgba(255,93,93,.25),transparent 50%),radial-gradient(circle at 85% 90%,rgba(215,38,61,.18),transparent 45%),linear-gradient(120deg,#05060C,#12131D 50%,#05060C)}
+#login{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,rgba(255,93,93,.25),transparent 50%),radial-gradient(circle at 85% 90%,rgba(215,38,61,.18),transparent 45%),linear-gradient(120deg,#05060C,#12131D 50%,#05060C)}
 #login .lbox{width:380px;max-width:92vw;background:rgba(17,18,26,.92);border:1px solid rgba(255,255,255,.08);border-radius:26px;padding:32px 30px;box-shadow:0 40px 80px rgba(0,0,0,.5);color:#fff}
 #login .llogo{display:block;width:58px;height:58px;border-radius:16px;background:#fff;padding:6px;object-fit:contain;margin-bottom:16px;box-shadow:0 12px 26px -12px rgba(0,0,0,.8)}
 #login .lbrand{font-weight:800;letter-spacing:.14em;font-size:13px;color:#fff}
@@ -597,6 +597,107 @@ body.locked #app{display:none}
 #pagebusy.long .pb-long{display:block}
 #pagebusy .pb-long .btn{margin-top:10px}
 @keyframes pbSpin{to{transform:rotate(360deg)}}
+/* The screen from the first paint until the signed-in page (or the sign-in form) is ready: a refresh never shows the sign-in form to somebody who is signed in. */
+#bootload{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:radial-gradient(90% 60% at 50% 0%,#FFF1F3 0,rgba(255,241,243,0) 70%),var(--bg)}
+#bootload.off{display:none}
+#bootload .bl-in{text-align:center;padding:20px;max-width:340px}
+#bootload .bl-mark{position:relative;width:104px;height:104px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+#bootload .bl-mark:before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #F6D5DA;border-top-color:var(--brand);animation:pbSpin .9s linear infinite}
+#bootload img{width:58px;height:58px;object-fit:contain}
+#bootload b{display:block;font-size:12.5px;letter-spacing:.14em;color:var(--ink)}
+#bootload small{display:block;margin-top:6px;font-size:12.5px;color:var(--soft)}
+#bootload .bl-long{display:none;margin-top:18px;font-size:12.5px;line-height:1.5;color:var(--soft)}
+#bootload.long .bl-long{display:block}
+#bootload .bl-long .btn{margin:10px 4px 0}
+/* Inspection: View / Edit as a full page modal (imView, imEdit) and the delete warning (imAsk) */
+.modal.im .box{width:96vw;max-width:1560px;height:94vh;max-height:94vh;padding:0;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;animation:rkIn .2s cubic-bezier(.2,.8,.2,1)}
+.im .rk-head{padding:20px 74px 18px 28px;flex:none}
+.im .rk-title{font-size:23px;margin:3px 0 9px;overflow-wrap:anywhere}
+.im .rk-body{padding:20px 28px 26px;min-height:0}
+.im .rk-foot{padding:13px 28px;flex-wrap:wrap;flex:none}
+.im-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.im-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 16px;min-width:0}
+.im-stat span{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--faint)}
+.im-stat b{display:block;font-family:var(--disp);font-size:18px;font-weight:800;margin-top:5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.im-stat small{display:block;font-size:11.5px;color:var(--soft);margin-top:3px}
+.im-stat small.bad{color:var(--rose);font-weight:700}.im-stat small.warn{color:var(--amber);font-weight:700}
+.im .rk-card h4 .pill{letter-spacing:0}
+.im-kvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:15px 24px}
+.im-kv{min-width:0}
+.im-kv span{display:block;font-size:11.5px;color:var(--faint);margin-bottom:3px}
+.im-kv b{display:block;font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.im-kv b .pill{display:inline-block;font-size:11px;color:inherit;margin:0}
+.im-kv b .pill.b{color:var(--brand)}.im-kv b .pill.g{color:var(--teal)}.im-kv b .pill.a{color:var(--amber)}.im-kv b .pill.r{color:var(--rose)}.im-kv b .pill.v{color:var(--violet)}
+.im-kv b.none{color:#C3C3CC;font-weight:500}
+.im-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:14px 0}
+.im-two .rk-card+.rk-card{margin-top:0}
+.im-tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.im-tbl table{min-width:100%}
+.im-tbl th{background:#FBF3F4;color:#7A3440;border-bottom:1px solid #F3DCE0;padding:10px 12px}
+.im-tbl th.num{font-family:inherit;font-size:10px}
+.im .rk-text.empty{padding:0}
+.im-form .tblwrap>.empty{padding:14px}
+.im-form #att-zone{margin-top:10px}
+.im-tbl td{padding:10px 12px;font-size:12.5px;line-height:1.45;vertical-align:top}
+.im-tbl tbody tr:nth-child(even) td{background:#FCFCFD}
+.im-tbl tbody tr:last-child td{border-bottom:0}
+.im-tbl tr.rowlink:hover td{background:#FFF7F8}
+.im-tbl td.wide{min-width:210px}
+.im-tbl td.code{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.im-tot{display:flex;justify-content:flex-end;margin-top:12px}
+.im-tot div{min-width:290px}
+.im-tot p{display:flex;justify-content:space-between;gap:24px;margin:0;padding:6px 0;font-size:13px;color:var(--ink)}
+.im-tot p:last-child{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-size:15px;font-weight:800}
+.im-nums{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto}
+.im-nums i{font-style:normal;font-family:var(--mono);font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.im-nums i.used{background:var(--brand-t);border-color:#FFD5DB;color:var(--brand-d);font-weight:700}
+.im-form>.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;margin:0 0 14px}
+.im-form>.card:first-child>.card-h{display:none}
+.im-form>.card:first-child>.card-b{padding:18px 20px 20px}
+.im-form .fgrid{gap:15px 18px}
+.im-form>.card:first-child .fgrid:not([style]){grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.im-acts{white-space:nowrap;width:1%;position:sticky;right:0;z-index:1;background:#fff}
+th.im-acts{background:#FAFAFB}
+td.im-nw{white-space:nowrap}
+#wl-zone td{padding:8px 5px;vertical-align:top}
+#wl-zone td.num{padding-top:17px}
+#wl-zone td input,#wl-zone td textarea{width:100%;min-width:74px;border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#fff;font-size:12.5px;min-height:36px}
+#wl-zone td input:focus,#wl-zone td textarea:focus{outline:none;border-color:var(--brand)}
+#wl-zone td .del{margin-top:7px}
+.im-ic{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--soft);cursor:pointer;vertical-align:middle;transition:background .12s,color .12s,border-color .12s}
+.im-ic+.im-ic{margin-left:5px}
+.im-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.im-ic:hover{background:#F4F4F7;color:var(--ink);border-color:#D6D6DE}
+.im-ic.del-ic{color:var(--rose)}
+.im-ic.del-ic:hover{background:var(--rose-t);border-color:#F6C9C4}
+.im-ic:focus-visible,.im .btn:focus-visible,#imask .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#imask{z-index:170}
+#imask .box{max-width:470px;width:94%;padding:26px 26px 20px;animation:rkIn .18s cubic-bezier(.2,.8,.2,1)}
+.ia-top{display:flex;gap:15px;align-items:flex-start}
+.ia-ic{flex:none;width:46px;height:46px;border-radius:14px;background:var(--rose-t);color:var(--rose);display:flex;align-items:center;justify-content:center}
+.ia-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#imask h3{font-size:17px;margin:2px 0 5px;overflow-wrap:anywhere}
+#imask .ia-sub{font-size:13px;line-height:1.5;color:var(--soft);margin:0}
+.ia-facts{margin:16px 0 0;border:1px solid var(--line);border-radius:12px;padding:3px 14px;background:#FAFAFC}
+.ia-note{margin:12px 0 0;padding:10px 13px;border-radius:11px;background:var(--amber-t);color:#8A4207;font-size:12.5px;line-height:1.5}
+#imask .ia-btns{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
+#imask .ia-yes{background:var(--rose)}
+#imask .ia-yes:hover{background:#8F1B12}
+#pdfmodal.im-pdf .box{width:96vw!important;max-width:1560px!important;height:94vh;max-height:94vh;padding:0;overflow:hidden;display:flex;flex-direction:column}
+#pdfmodal.im-pdf h3{margin:0;padding:17px 26px;color:#fff;font-size:17px;background:linear-gradient(135deg,#D7263D 0%,#A3172C 60%,#7A1022 100%)}
+#pdfmodal.im-pdf iframe{flex:1;height:auto!important;min-height:0;border:0!important;border-radius:0!important}
+#pdfmodal.im-pdf .actions{margin:0;padding:12px 26px;border-top:1px solid var(--line)}
+@media(max-width:820px){
+ .modal.im .box,#pdfmodal.im-pdf .box{width:100vw!important;height:100vh;height:100dvh;max-height:100dvh;border-radius:0}
+ .im .rk-head{padding:16px 60px 14px 16px}.im .rk-title{font-size:18px}
+ .im .rk-body{padding:14px}.im .rk-foot{padding:11px 14px}
+ .im .rk-foot .sp{display:none}.im .rk-foot .btn,.im .rk-foot .rk-del{flex:1 1 auto}
+ .im-two{grid-template-columns:1fr}
+ .im-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .im-kvs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .im-form .fgrid{grid-template-columns:1fr!important}
+ .im-tot div{min-width:0;width:100%}
+}
 .pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px}
 .pager input,#jl-master .pager input{width:58px;height:30px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center;font-size:12px}
 @media print{#pagebusy{display:none!important}}
@@ -605,6 +706,12 @@ body.locked #app{display:none}
 </style>
 </head>
 <body class="locked">
+<div id="bootload" class="no-print" role="status" aria-live="polite"><div class="bl-in"><div class="bl-mark"><img src="/ptis-logo.png" alt=""></div><b>PREMIER TUBULAR SERVICES</b><small id="bl-text">Loading…</small>
+ <div class="bl-long">This is taking longer than usual.<br><button class="btn ghost small" onclick="location.reload()">Reload</button><button class="btn ghost small" onclick="bootDone();document.getElementById('login').style.display='flex'">Go to sign in</button></div></div></div>
+<script>/* on its own, so it still works if the main script does not */
+var BOOT_T=setTimeout(function(){document.getElementById('bootload').classList.add('long');},12000);
+function bootDone(){clearTimeout(BOOT_T);document.getElementById('bootload').className='no-print off';}
+</script>
 <div id="toast-wrap"></div>
 <div id="pagebusy" class="no-print" role="status" aria-live="polite"><div class="pb-box"><div class="pb-ring"></div><b id="pb-text">Saving…</b><small>Please wait</small>
  <div class="pb-long">This is taking longer than usual. It is still in progress, so there is no need to press again.<br><button class="btn ghost small" onclick="pbDismiss()">Hide and keep working</button></div></div></div>
@@ -691,6 +798,19 @@ body.locked #app{display:none}
   </div>
   <div class="actions" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal('syncmodal')">Close</button><button class="btn" onclick="saveSyncSettings()">Save settings</button></div>
 </div></div>
+
+<!-- Inspection: one full page modal to read a record, one to edit it, and the delete warning (imView / imEdit / imAsk) -->
+<div class="modal im" id="imview" role="dialog" aria-modal="true" aria-labelledby="imview-title"><div class="box">
+ <div class="rk-head"><button class="rk-x" aria-label="Close" onclick="imViewClose()">✕</button><div class="rk-eyebrow" id="imview-eye"></div><div class="rk-title" id="imview-title"></div><div class="rk-chips" id="imview-chips"></div></div>
+ <div class="rk-body" id="imview-body"></div>
+ <div class="rk-foot" id="imview-foot"></div>
+</div></div>
+<div class="modal im" id="imedit" role="dialog" aria-modal="true" aria-labelledby="imedit-title"><div class="box">
+ <div class="rk-head"><button class="rk-x" aria-label="Close" onclick="imEditClose()">✕</button><div class="rk-eyebrow" id="imedit-eye"></div><div class="rk-title" id="imedit-title"></div><div class="rk-chips" id="imedit-chips"></div></div>
+ <div class="rk-body im-form" id="imedit-body"></div>
+ <div class="rk-foot" id="imedit-foot"></div>
+</div></div>
+<div class="modal" id="imask" role="alertdialog" aria-modal="true" aria-labelledby="imask-title"><div class="box" id="imask-box"></div></div>
 
 <div class="modal" id="pdfmodal"><div class="box" style="max-width:980px;width:96vw">
   <h3 id="pdfmodal-title">Preview</h3>
@@ -1182,11 +1302,15 @@ function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).sli
 function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmt(n){n=+n||0;return (n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function openModal(id){const el=document.getElementById(id);if(el)el.classList.add('open');}
-function closeModal(id){const el=document.getElementById(id);if(el)el.classList.remove('open');}
+function closeModal(id){
+  const el=document.getElementById(id);if(!el)return;
+  if(id==='imedit'&&el.classList.contains('open')){IM_KEY=null;FORM_GUARD=false;renderModule._lk=false;}
+  el.classList.remove('open');
+}
 // Modules whose "editing an EXISTING record" form is shown inside a big
 // modal instead of inline at the top of the list (see renderModule()) --
 // keyed by module, value is that modal's element id.
-const MODAL_EDIT_ID={grns:'grnmodal',stockmoves:'smeditmodal',assets:'asseteditmodal'};
+const MODAL_EDIT_ID={grns:'grnmodal',stockmoves:'smeditmodal',assets:'asseteditmodal',contracts:'imedit',workorders:'imedit',woalloc:'imedit'};
 // Item Master categories that are fixed assets, not consumables — the only
 // ones the Asset Register's "Item (from Item Master)" picker offers, and
 // the ones Stock Reports leaves out (those live here instead).
@@ -1569,7 +1693,7 @@ function jobLocPull(force){
 /* A fresh list came in while a form is open: its Location dropdown gets it in
    place, so nothing typed is lost and no reload is needed. */
 function jobLocRefreshField(){
-  const m=route.startsWith('m_')&&MODULES[modKey()];if(!m)return;
+  const m=(IM_KEY||route.startsWith('m_'))&&MODULES[modKey()];if(!m)return;
   m.fields.filter(f=>f.t==='locref').forEach(f=>{
     const id='f-'+f.k,el=document.getElementById(id),list=document.querySelector('#selx-'+id+' .selx-list');if(!el||!list)return;
     const opts=jobLocNames();if(el.value&&!opts.includes(el.value))opts.unshift(el.value);
@@ -1900,7 +2024,8 @@ function jobLocSubJobs(cur){
 async function jobLocSubDel(id){
   const cur=coll('insplocs').find(r=>r.id===id);if(!cur)return;
   const n=jobLocSubJobs(cur);
-  if(!confirm('Delete the sub location “'+cur.subloc+'” of '+cur.loc+'?'+(n?'\n\n'+fmtInt(n)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  if(!await imAskDel({title:'Delete sub location “'+cur.subloc+'”?',facts:[['Location',cur.loc]],
+    note:n?fmtInt(n)+' JLR job(s) use it. They keep the name, it just won\'t be offered in the dropdowns any more.':''}))return;
   if(JL.busy)return;JL.busy=true;
   try{
     await api('/api/records/insplocs/'+encodeURIComponent(id),{method:'DELETE'});
@@ -1931,7 +2056,8 @@ async function jobLocSave(id){
 async function jobLocDel(id){
   const cur=(JL.rows||[]).find(r=>r.id===id);if(!cur)return;
   const nSub=coll('insplocs').filter(r=>jlOne(r.loc).toLowerCase()===String(cur.name).toLowerCase()).length;
-  if(!confirm('Delete “'+cur.name+'” from the locations list?'+(nSub?'\n\nIts '+nSub+' sub location(s) are removed with it.':'')+(cur.jobs?'\n\n'+fmtInt(cur.jobs)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  if(!await imAskDel({title:'Delete location “'+cur.name+'”?',
+    note:[nSub?'Its '+nSub+' sub location(s) are removed with it.':'',cur.jobs?fmtInt(cur.jobs)+' JLR job(s) use it. They keep the name, it just won\'t be offered in the dropdowns any more.':''].filter(Boolean).join(' ')}))return;
   if(JL.busy)return;JL.busy=true;
   try{
     await api('/api/job-locations/'+id,{method:'DELETE'});
@@ -1976,7 +2102,7 @@ maintenance:{g:'Fixed Assets',ic:'⚙',name:'Maintenance Log',fields:[D('date','
    see the numbers that are theirs. The writing is held back on the
    server too (ADMIN_MODS in records.js), since hiding a screen does not
    close a route. */
-woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,cols:2,
+woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,icons:1,cols:2,
   fields:[
     /* Every employee, whatever the department, with the designation beside
        the name to tell people apart. Only the name is stored: woAllocMine
@@ -2009,7 +2135,7 @@ insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
 
-contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',per:15,att:1,plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-out contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','itemcode','itemdesc','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
+contracts:{g:'Inspection',ic:'☷',name:'Client Contracts',per:15,att:1,icons:1,labels:{client:'Client name',value:'Value'},plist:true,onPick:{company:ctrCompanyPicked,quote:ctrApplyQuote,cur:()=>plRecalc()},fields:[{k:'no',l:'Contract no.',t:'computed',auto:1,fn:r=>r.no||nextContractNo(r.company)},{k:'company',l:'Company',t:'acctco'},REF('client','Client','customers','name'),S('ctype','Contract type',['Master service agreement','Frame agreement','Call-out contract','Rate agreement','Spot PO','Tender award']),{k:'quote',l:'Quotation',t:'wonqt'},A('scope','Scope of services'),D('start','Start date'),D('end','End date'),N('value','Contract value'),S('cur','Currency',['AED','USD','PKR','SAR','QAR','KWD','BHD','OMR','EUR','GBP']),T('rates','Client Reference','Optional'),T('kam','Account manager'),S('status','Status',['Draft','Active','Suspended','Expired','Closed']),A('notes','Notes')],list:['no','client','ctype','rates','start','end','value','status'],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Active').length,l:'Active contracts'},{n:d.filter(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5).length,l:'Expiring within 45 days',warn:d.some(r=>r.status==='Active'&&r.end&&(new Date(r.end)-Date.now())<45*864e5)}]},/* Field-for-field mirror of the printed Premier Tubular work-order form
    (see woPdf() — every field below prints, and nothing prints that isn't
    entered here). `contract`/`status` are the only two ERP-only extras:
    they drive the contract map + KPIs and stay off the printed sheet. */
@@ -2213,10 +2339,12 @@ if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access req
    button, the sidebar, a jump to another module. After the checks above,
    so a refused move does not clear the form the person is still on. */
 if(route==='insp_report'&&r!=='insp_report'&&typeof irFormLeave==='function')irFormLeave();
-if(r!==route){NCR_STAGE=[];LIST_PG={};}route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
+imViewClose();closeModal('imedit');if(r!==route){NCR_STAGE=[];LIST_PG={};}route=r;lsSet('ui_route',r);editId=null;ADD_SCREEN=false;nav();render();document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);}
 
 /* ============ generic module screens ============ */
 let editId=null,filterQ='';
+// The module whose form is open in the Inspection edit modal over another screen (imEdit).
+let IM_KEY=null;
 // Modules with `per` show that many records a page (listPaged); the page each list is on.
 let LIST_PG={};
 // Modules flagged m.newScreen (e.g. Asset Register) show "+ New Record" on
@@ -2232,7 +2360,7 @@ let ADD_SCREEN=false;
 // in an HTML attribute, which free-text names make unsafe to do).
 let ASSET_GROUP_OPEN=new Set();
 let ASSET_LIST_ITEMS=[];
-function modKey(){return route.slice(2);}
+function modKey(){return IM_KEY||route.slice(2);}
 /* ================================================================
    AUTH & ROLE-BASED ACCESS
    Users stored hashed (SHA-256 + salt) in this browser / synced DB.
@@ -2508,7 +2636,7 @@ function offlineApply(user){
   bootGoTake();
   const chip=document.getElementById('userchip');
   if(chip)chip.outerHTML=userChip();
-  nav();render();
+  nav();render();bootDone();
   updateSyncBar();
 }
 function lerr(msg){const e=document.getElementById('l-err');e.textContent=msg;e.style.display='block';}
@@ -2529,7 +2657,7 @@ async function showLogin(){
   document.getElementById('l-setup').style.display=setup?'block':'none';
   document.getElementById('l-sub').textContent=setup?'First run — sign in with your ISO/LMS employee ID to become ERP Administrator':'Sign in to Premier ERP';
   document.getElementById('l-err').style.display='none';
-  document.getElementById('login').style.display='flex';
+  document.getElementById('login').style.display='flex';bootDone();
 }
 async function doSetup(){
   const employeeId=document.getElementById('s-user').value.trim(),pw=document.getElementById('s-pass').value,desig=document.getElementById('s-desig').value.trim();
@@ -2584,7 +2712,7 @@ function applySession(r){
   bootGoTake();
   const chip=document.getElementById('userchip');
   if(chip)chip.outerHTML=userChip();
-  nav();render();
+  nav();render();bootDone();
   pullSharedMaster();recBootstrap();
   updateSyncBar();scheduleAutoSync();
   lvPollPending();
@@ -9307,7 +9435,7 @@ function recEnsure(k){
   recPull(k).then(changed=>{
     if(!changed)return;
     if(route==='m_'+k){if(!editId)render();}
-    else if(route.startsWith('m_'))recRefreshRefs(k);
+    else if(IM_KEY||route.startsWith('m_'))recRefreshRefs(k);
   });
 }
 /* A screen's dropdowns (REF fields, e.g. Invoice -> Sales order) read ANOTHER
@@ -10020,7 +10148,7 @@ function renderModule(){
   // with no dead inline add-form sitting above it.
   const newScreenActive=m.newScreen&&!editId&&ADD_SCREEN;
   const newScreenIdle=m.newScreen&&!editId&&!ADD_SCREEN;
-  document.getElementById('content').innerHTML=kpis+
+  if(!IM_KEY)document.getElementById('content').innerHTML=kpis+
     (newScreenActive?'<div class="newscreen-form">'+form+'</div>':'')+
     (modalEditId||newScreenIdle||newScreenActive?'':form)+
     (newScreenActive?'':list);
@@ -10031,18 +10159,19 @@ function renderModule(){
   if(watchedFields.size)applyConditionalFields(m,'f-');
   if(m.polines)poSyncAmountField();
   if(m.fields.some(f=>f.t==='file'))fileSummaryLoad(k);
+  if(modalEditId==='imedit')imEditDress(k,rec);
   if(k==='stockmoves'||k==='workorders')jobLocPull().then(got=>{if(got)jobLocRefreshField();}).catch(()=>{});
 }
 function listTable(m,rows,k){
   if(!rows.length)return '<div class="empty">'+(m.tabs&&coll(k).length?'Nothing here for this tab or filter.':'No records yet — add the first one above.')+'</div>';
   const cols=m.list;
-  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return f?f.l:({amount:'Amount',attachment:'Attachment',itemcode:'Item Code',itemdesc:'Item Description',sno:'S.No'}[k2]||k2);};
+  const label=k2=>{const f=m.fields.find(f=>f.k===k2);return (m.labels&&m.labels[k2])||(f?f.l:'')||({amount:'Amount',attachment:'Attachment',itemcode:'Item Code',itemdesc:'Item Description',sno:'S.No'}[k2]||k2);};
   const isNumCol=c=>{const f=m.fields.find(f=>f.k===c);return (f&&f.t==='number')||(!f&&c==='amount');};
   const ac=m.actionsCol;
-  const customAct=m.customView||m.customEdit||m.rowActs;
+  const customAct=m.customView||m.customEdit||m.rowActs||m.icons;
   const fsum=FILE_SUMMARY[k];
-  return '<table><thead><tr>'+cols.map(c=>'<th'+(isNumCol(c)?' class="num"':'')+'>'+esc(label(c))+'</th>').join('')+'<th class="no-print">'+((ac||customAct)?'Actions':'')+'</th></tr></thead><tbody>'+
-    (m.list_presorted?rows.slice():rows.slice().reverse()).map((r,ri)=>'<tr'+((ac||customAct)?'':' class="rowlink" onclick="editRec(\''+r.id+'\')"')+'>'+cols.map(c=>{
+  return '<table><thead><tr>'+cols.map(c=>'<th'+(isNumCol(c)?' class="num"':'')+'>'+esc(label(c))+'</th>').join('')+'<th class="no-print'+(m.icons?' im-acts':'')+'">'+((ac||customAct)?'Actions':'')+'</th></tr></thead><tbody>'+
+    (m.list_presorted?rows.slice():rows.slice().reverse()).map((r,ri)=>'<tr'+(m.icons?' class="rowlink" onclick="imView(\''+k+'\',\''+r.id+'\')"':(ac||customAct)?'':' class="rowlink" onclick="editRec(\''+r.id+'\')"')+'>'+cols.map(c=>{
       // Virtual column — the file itself lives in erp_record_files, never
       // as a plain value on the record (see FILE_SUMMARY/fileSummaryLoad).
       if(c==='attachment'){const has=!!(fsum&&fsum[r.id]);return '<td><span class="pill '+(has?'g':'')+'">'+(fsum?(has?'Yes':'No'):'…')+'</span></td>';}
@@ -10056,8 +10185,8 @@ function listTable(m,rows,k){
       if(m.badge&&v!=null&&v!==''&&String(v)===String(m.badge(r))){
         return '<td><span class="pill '+pillCls(v)+'">'+esc(v||'')+'</span></td>';}
       if((f&&f.t==='number')||(!f&&c==='amount'))return '<td class="num">'+(v?fmt(+v):'')+'</td>';
-      return '<td>'+esc(v||'')+'</td>';
-    }).join('')+(ac
+      return '<td'+(m.icons&&f&&(f.t==='date'||f.k==='no')?' class="im-nw"':'')+'>'+esc(v||'')+'</td>';
+    }).join('')+(m.icons?imActs(k,r.id):ac
       ?'<td class="no-print" style="white-space:nowrap"><button class="btn ghost small" title="View" onclick="event.stopPropagation();viewRec(\''+r.id+'\')">👁</button> <button class="btn ghost small" title="Edit" onclick="event.stopPropagation();editRecModal(\''+r.id+'\')">✎</button> <button class="del" title="Delete" onclick="event.stopPropagation();delRec(\''+r.id+'\')">🗑</button></td>'
       :m.rowActs
         // the module draws its own buttons: who may do what differs row by row
@@ -10082,6 +10211,203 @@ function listTable(m,rows,k){
            '<button class="btn ghost small" title="Download PDF" onclick="event.stopPropagation();'+m.rowPdf+'(\''+r.id+'\')">⬇</button> <button class="del" title="Delete" onclick="event.stopPropagation();delRec(\''+r.id+'\')">🗑</button></td>'
         :'<td class="no-print"><button class="del" onclick="event.stopPropagation();delRec(\''+r.id+'\')">✕</button></td>')+'</tr>').join('')+'</tbody></table>';
 }
+/* ---------------- Inspection: View / Edit / Delete ----------------
+   Every list in Inspection has the same three icons. View (imView) is a
+   full page modal, drawn by IM_VIEW per module; Edit (imEdit) is the
+   module's own form inside a modal of the same look (MODAL_EDIT_ID);
+   Delete asks first (imAsk) and says what it is about to remove. */
+let IM_V=null,IM_SNAP='',IM_ASK=null;
+const IM_ICON={
+  view:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  del:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 15H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+  pdf:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',
+  warn:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'};
+function imSvg(n){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+IM_ICON[n]+'</svg>';}
+/* One icon button of a list line. */
+function imIc(n,title,js){return '<button type="button" class="im-ic'+(n==='del'?' del-ic':'')+'" title="'+title+'" aria-label="'+title+'" onclick="event.stopPropagation();'+js+'">'+imSvg(n)+'</button>';}
+function imActs(k,id,more){
+  const a="('"+k+"','"+id+"')";
+  return '<td class="no-print im-acts">'+imIc('view','View','imView'+a)+imIc('edit','Edit','imEdit'+a)+(more||'')+imIc('del','Delete',"delRec('"+id+"','"+k+"')")+'</td>';
+}
+function imDate(v){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));
+  return m?(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[1]:String(v||'');
+}
+function imDaysTo(v){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));if(!m)return null;const t=new Date();return Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);}
+function imKv(l,v,html){const has=html||(v!=null&&String(v).trim()!=='');return '<div class="im-kv"><span>'+esc(l)+'</span><b'+(has?'':' class="none"')+'>'+(html||(has?esc(v):'—'))+'</b></div>';}
+function imStat(l,v,sub,cls){return '<div class="im-stat"><span>'+esc(l)+'</span><b>'+(v===''||v==null?'—':esc(v))+'</b>'+(sub?'<small class="'+(cls||'')+'">'+esc(sub)+'</small>':'')+'</div>';}
+function imCard(t,html,n){return '<div class="rk-card"><h4>'+esc(t)+(n!=null?' <span class="pill b">'+n+'</span>':'')+'</h4>'+html+'</div>';}
+function imText(v,none){const t=String(v||'').trim();return '<div class="rk-text'+(t?'':' empty')+'">'+esc(t||none)+'</div>';}
+function imTable(heads,rows){return '<div class="im-tbl"><table><thead><tr>'+heads.map(h=>'<th'+(h[1]?' class="num"':'')+'>'+esc(h[0])+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
+function imWoUsing(no){return no?coll('workorders').filter(w=>String(w.contract||'')===String(no)):[];}
+/* Work orders inside another record's view: a line opens that work order, with a way back. */
+function imWoRows(list){
+  return imTable([['Work order no.'],['Date'],['Location'],['From'],['To'],['Lines',1],['Status']],list.map(w=>
+    '<tr class="rowlink" title="View this work order" onclick="imView(\'workorders\',\''+w.id+'\',1)"><td class="code"><b>'+esc(w.no||'—')+'</b></td><td>'+esc(imDate(w.date))+'</td><td>'+esc([w.loc,w.subloc].filter(Boolean).join(' / '))+'</td><td>'+esc(imDate(w.from))+'</td><td>'+esc(imDate(w.to))+'</td><td class="num">'+(w.wlines||[]).length+'</td><td><span class="pill '+pillCls(w.status)+'">'+esc(w.status||'')+'</span></td></tr>'));
+}
+function imUsedOf(r){const nums=new Set(woAllocRange(r));return coll('workorders').filter(w=>nums.has(String(w.no||'').trim())).sort((a,b)=>(+a.no)-(+b.no));}
+/* The numbers of an allocation: which are on a work order already. */
+function imAllocHtml(r){
+  const nums=woAllocRange(r),used=imUsedOf(r),on=new Set(used.map(w=>String(w.no).trim()));
+  return imCard('Numbers','<div class="im-nums">'+nums.map(n=>'<i'+(on.has(n)?' class="used" title="On a work order already"':'')+'>'+n+'</i>').join('')+'</div>'+(used.length?'<div class="hint" style="margin-top:9px">Red numbers are on a work order already.</div>':''),nums.length);
+}
+const IM_VIEW={
+  contracts:r=>{
+    const name=(list,id)=>{const x=list.find(y=>String(y.id)===String(id));return x?x.name:'';};
+    const lines=(r.pricelist||[]).filter(l=>l&&(l.desc||l.rate||l.code||l.equipId||l.eqName));
+    const wos=imWoUsing(r.no),cur=r.cur||'',d=imDaysTo(r.end);
+    const cost=lines.reduce((s,l)=>s+(plLineTotal(l)||0),0),pct=r.taxKey?(+r.taxPct||0):0,tax=+(cost*pct/100).toFixed(2);
+    const co=(ACCT_COMPANIES||[]).find(c=>String(c.code)===String(r.company));
+    const left=d==null?'':d<0?'Ended '+(-d)+' day'+(d===-1?'':'s')+' ago':d===0?'Ends today':d+' day'+(d===1?'':'s')+' left';
+    return {eye:'Client contract',title:r.no||'No number',chips:[r.status,r.ctype,r.client],
+      body:'<div class="im-stats">'+
+        imStat('Value',r.value?(cur+' '+fmt(+r.value)).trim():'',cost?'Price list: '+(cur+' '+crmMoney(cost+tax)).trim():'')+
+        imStat('End date',imDate(r.end),left,d==null?'':d<0?'bad':d<=45?'warn':'')+
+        imStat('Price list',lines.length+' item'+(lines.length===1?'':'s'))+
+        imStat('Work orders',String(wos.length),wos.length?'issued under this contract':'none issued yet')+'</div>'+
+       imCard('Contract details','<div class="im-kvs">'+
+        imKv('Contract no.',r.no)+imKv('Company',r.company?r.company+(co&&co.name?' — '+co.name:''):'')+imKv('Client name',r.client)+imKv('Contract type',r.ctype)+
+        imKv('Client Reference',r.rates)+imKv('Quotation',r.quote)+imKv('Start date',imDate(r.start))+imKv('End date',imDate(r.end))+
+        imKv('Value',r.value?fmt(+r.value):'')+imKv('Currency',r.cur)+imKv('Account manager',r.kam)+
+        imKv('Status','',r.status?'<span class="pill '+pillCls(r.status)+'">'+esc(r.status)+'</span>':'')+'</div>')+
+       '<div class="im-two">'+imCard('Scope of services',imText(r.scope,'No scope written.'))+imCard('Notes',imText(r.notes,'No notes.'))+'</div>'+
+       imCard('Price list',lines.length?
+         imTable([['#',1],['Item code'],['Equipment'],['Standard'],['Item Description'],['Unit'],['Qty',1],['Rate'+(cur?' ('+cur+')':''),1],['Total',1],['Discount / terms'],['Remarks']],lines.map((l,i)=>{
+          const t=plLineTotal(l);
+          return '<tr><td class="num">'+(i+1)+'</td><td class="code">'+esc(l.code||'')+'</td><td>'+esc(name(CRM_EQUIPMENT,l.equipId)||l.eqName||'')+'</td><td>'+esc(name(CRM_STANDARDS,l.stdId)||l.stdName||'')+'</td><td class="wide">'+esc(l.desc||'')+'</td><td>'+esc(l.unit||'')+'</td><td class="num">'+esc(l.qty||'')+'</td><td class="num">'+(l.rate===''||l.rate==null?'':crmMoney(+l.rate||0))+'</td><td class="num">'+(t==null?'—':crmMoney(t))+'</td><td>'+esc(l.disc||'')+'</td><td>'+esc(l.rem||'')+'</td></tr>';}))+
+         (cost?'<div class="im-tot"><div><p><span>Total Cost</span><span>'+crmMoney(cost)+' '+esc(cur)+'</span></p>'+(r.taxKey?'<p><span>'+esc(r.taxKey)+' '+pct+'%</span><span>'+crmMoney(tax)+' '+esc(cur)+'</span></p>':'')+'<p><span>Grand Total</span><span>'+crmMoney(cost+tax)+' '+esc(cur)+'</span></p></div></div>':'')
+         :'<div class="empty">No rates on this contract.</div>',lines.length)+
+       imCard('Work orders',wos.length?imWoRows(wos):'<div class="empty">No work order uses this contract yet.</div>',wos.length),
+      foot:'<button class="btn ghost" onclick="docPdf(\'contracts\',\''+r.id+'\')">↓ Rate sheet PDF</button>'};
+  },
+  workorders:r=>{
+    const lines=r.wlines||[],a=apprOf(r),qty=lines.reduce((s,l)=>s+(+l.qty||0),0);
+    return {eye:'Work order',title:r.no||'No number',chips:[r.status,'Approval: '+apprLabel(a),r.client],
+      body:'<div class="im-stats">'+imStat('Work order date',imDate(r.date))+imStat('Job dates',[imDate(r.from),imDate(r.to)].filter(Boolean).join(' – '))+
+        imStat('Lines',String(lines.length),qty?'Total quantity '+qty.toLocaleString('en-US'):'')+imStat('Location',r.loc,r.subloc)+'</div>'+
+       imCard('Work order details','<div class="im-kvs">'+
+        imKv('User wise Work Order No.',r.no)+imKv('Record No.',r.recno)+imKv('Work Order Date',imDate(r.date))+imKv('Bill To Customer',r.client)+imKv('Contract No',r.contract)+
+        imKv('Location',r.loc)+imKv('Sub Location',r.subloc)+imKv('Attention Type',r.attntype)+imKv('From Date',imDate(r.from))+imKv('To Date',imDate(r.to))+
+        imKv('Current Status','',r.status?'<span class="pill '+pillCls(r.status)+'">'+esc(r.status)+'</span>':'')+imKv('Approval','',apprPill(a))+imKv('Entered On',imDate(r.createdon))+'</div>')+
+       imCard('Work order lines',lines.length?imTable([['#',1],['Line No'],['Equipment'],['Equipment Description'],['Category'],['Cost Center'],['Services'],['UOM'],['Size'],['Quantity',1]],lines.map((l,i)=>
+         '<tr><td class="num">'+(i+1)+'</td><td class="code">'+esc(l.lineno||'')+'</td><td>'+esc(l.equip||'')+'</td><td class="wide">'+esc(l.eqdesc||'')+'</td><td class="wide">'+esc(l.cat||'')+'</td><td>'+esc(l.cc||'')+'</td><td class="wide">'+esc(l.svc||'')+'</td><td>'+esc(l.uom||'')+'</td><td>'+esc(l.size||'')+'</td><td class="num">'+esc(l.qty||'')+'</td></tr>'))
+         :'<div class="empty">No lines on this work order.</div>',lines.length)+
+       imCard('Remarks',imText(r.remarks,'No remarks.')),
+      foot:'<button class="btn ghost" onclick="woPdf(\''+r.id+'\',\'view\')">Print preview</button><button class="btn ghost" onclick="woPdf(\''+r.id+'\')">↓ PDF</button>'};
+  },
+  woalloc:r=>{
+    const nums=woAllocRange(r),used=imUsedOf(r);
+    return {eye:'Allocation of work order',title:r.insp||'No inspector',chips:['Work order '+(r.from||'')+(r.to?' to '+r.to:'')],
+      body:'<div class="im-stats">'+imStat('From Work Order No',r.from)+imStat('To Work Order No',r.to||r.from)+imStat('Numbers',String(nums.length))+imStat('Used',String(used.length),(nums.length-new Set(used.map(w=>String(w.no).trim())).size)+' still free')+'</div>'+
+       imAllocHtml(r)+imCard('Work orders using these numbers',used.length?imWoRows(used):'<div class="empty">None of these numbers is on a work order yet.</div>',used.length)};
+  }
+};
+/* What a view also reads, fetched fresh while it is already on screen. */
+const IM_NEEDS={contracts:['contracts','workorders'],workorders:['workorders'],woalloc:['woalloc','workorders']};
+function imView(k,id,back){
+  if(!coll(k).some(x=>x.id===id))return toast('This record is no longer there.','err');
+  IM_V={k,id,back:back&&IM_V?{k:IM_V.k,id:IM_V.id}:null};
+  imViewDraw();openModal('imview');
+  document.getElementById('imview-body').scrollTop=0;
+  if(MODULES[k].att)imAttLoad(k,id);
+  const again=c=>{if(c&&IM_V&&IM_V.k===k&&IM_V.id===id)imViewDraw();};
+  IM_NEEDS[k].forEach(x=>recPull(x).then(again));
+  if(k==='contracts'){
+    if(!CRM_EQUIPMENT.length)crmLoadCatalogRef().then(()=>again(1)).catch(()=>{});
+    if(!ACCT_COMPANIES)api('/api/accounting/companies').then(r=>{ACCT_COMPANIES=r;again(1);}).catch(()=>{});
+  }
+}
+function imViewDraw(){
+  const {k,id,back}=IM_V,r=coll(k).find(x=>x.id===id);if(!r)return imViewClose();
+  const v=IM_VIEW[k](r),b=document.getElementById('imview-body'),top=b.scrollTop,set=(x,h)=>document.getElementById('imview-'+x).innerHTML=h;
+  set('eye',esc(v.eye));set('title',esc(v.title));set('chips',v.chips.filter(Boolean).map(c=>'<span class="rk-chip">'+esc(c)+'</span>').join(''));
+  b.innerHTML=v.body+(MODULES[k].att?'<div class="rk-card"><h4>Attached documents <span class="pill b" id="im-att-n">'+(ATT_SRV[id]||[]).length+'</span></h4><div class="im-tbl" id="im-att">'+imAttRows(k,id)+'</div></div>':'');
+  b.scrollTop=top;
+  set('foot',(back?'<button class="btn ghost" onclick="imView(\''+back.k+'\',\''+back.id+'\')">← Back</button>':'')+
+    '<button class="rk-del" onclick="delRec(\''+id+'\',\''+k+'\')">Delete</button><span class="sp"></span>'+(v.foot||'')+
+    '<button class="btn ghost" onclick="imViewClose()">Close</button><button class="btn" onclick="imEdit(\''+k+'\',\''+id+'\')">Edit</button>');
+}
+function imViewClose(){IM_V=null;closeModal('imview');}
+function imAttRows(k,id){return attRowsSrv(k,id,true).replace(/^<div class="empty"/,'<div class="empty" style="padding:14px"');}
+async function imAttLoad(k,id){
+  try{ATT_SRV[id]=await api('/api/records/'+k+'/'+encodeURIComponent(id)+'/files');}catch(e){if(!ATT_SRV[id])ATT_SRV[id]=[];}
+  if(!IM_V||IM_V.id!==id)return;
+  const z=document.getElementById('im-att'),n=document.getElementById('im-att-n');
+  if(z)z.innerHTML=imAttRows(k,id);if(n)n.textContent=ATT_SRV[id].length;
+}
+/* Edit: the module's own form in the modal. Opened from a screen that is not
+   the module's own (View Work Orders, the contract map), IM_KEY says whose
+   form it is, and that screen stays behind it. */
+function imEdit(k,id){
+  if(!coll(k).some(x=>x.id===id))return toast('This record is no longer there.','err');
+  imViewClose();
+  editId=id;renderModule._lk=false;IM_KEY=route==='m_'+k?null:k;
+  if(IM_KEY)renderModule();else render();
+}
+/* The generic form, dressed for the modal: its buttons go to the foot. */
+function imEditDress(k,r){
+  const b=document.getElementById('imedit-body'),f=document.getElementById('imedit-foot'),v=IM_VIEW[k](r),set=(x,h)=>document.getElementById('imedit-'+x).innerHTML=h;
+  set('eye','Edit — '+esc(v.eye));set('title',esc(v.title));set('chips',v.chips.filter(Boolean).map(c=>'<span class="rk-chip">'+esc(c)+'</span>').join(''));
+  const a=b.querySelector('.card>.card-b>.actions');f.innerHTML='';
+  if(a){
+    const [save,cancel,...rest]=[...a.children].filter(x=>x.tagName==='BUTTON'),sp=document.createElement('span');sp.className='sp';
+    cancel.setAttribute('onclick','imEditClose()');
+    f.append(...rest,sp,cancel,save);a.remove();
+  }
+  if(k==='woalloc')b.insertAdjacentHTML('beforeend',imAllocHtml(r));
+  b.scrollTop=0;IM_SNAP=imSnap();
+  FORM_GUARD=true; // nothing in the background may redraw the form under what is being typed
+}
+/* What the form holds, to know whether closing it would lose anything. */
+function imSnap(){
+  const pick=(l,ks)=>l.map(x=>ks.map(y=>String(x[y]==null?'':x[y])));
+  return JSON.stringify([[...document.querySelectorAll('#imedit-body [id^="f-"]')].map(e=>[e.id,e.value]),
+    document.getElementById('pl-zone')?pick(PL,['code','desc','unit','qty','rate','disc','rem']):0,
+    document.getElementById('wl-zone')?pick(WL,['lineno','equip','eqdesc','cat','cc','svc','uom','size','qty']):0]);
+}
+async function imEditClose(){
+  if(imSnap()!==IM_SNAP&&!await imAsk({title:'Close without saving?',sub:'The changes you made here will be lost.',yes:'Close without saving',no:'Keep editing'}))return;
+  editId=null;closeModal('imedit');render();
+}
+/* The warning. Resolves true only when the red button is pressed. */
+function imAsk(o){
+  if(IM_ASK)imAnswer(false);
+  const facts=(o.facts||[]).filter(f=>f[1]!=null&&String(f[1]).trim()!=='');
+  document.getElementById('imask-box').innerHTML='<div class="ia-top"><div class="ia-ic">'+imSvg(o.del?'del':'warn')+'</div><div style="min-width:0"><h3 id="imask-title">'+esc(o.title)+'</h3><p class="ia-sub">'+esc(o.sub||'')+'</p></div></div>'+
+    (facts.length?'<div class="ia-facts">'+facts.map(f=>'<div class="rk-kv"><span>'+esc(f[0])+'</span><span>'+esc(f[1])+'</span></div>').join('')+'</div>':'')+
+    (o.note?'<div class="ia-note">'+esc(o.note)+'</div>':'')+
+    '<div class="ia-btns"><button class="btn ghost" id="imask-no" onclick="imAnswer(false)">'+esc(o.no||'Cancel')+'</button><button class="btn ia-yes" id="imask-yes" onclick="imAnswer(true)">'+esc(o.yes||'Delete')+'</button></div>';
+  openModal('imask');document.getElementById('imask-no').focus();
+  return new Promise(r=>{IM_ASK=r;});
+}
+function imAnswer(v){const r=IM_ASK;IM_ASK=null;closeModal('imask');if(r)r(v);}
+function imAskDel(o){return imAsk({del:1,sub:'This cannot be undone.',...o});}
+/* What the warning says for a record of each module. */
+function imDelAsk(k,r){
+  if(k==='contracts'){
+    const n=imWoUsing(r.no).length;
+    return imAskDel({title:'Delete contract '+(r.no||'')+'?',facts:[['Client name',r.client],['Contract type',r.ctype],['Value',r.value?((r.cur||'')+' '+fmt(+r.value)).trim():''],['Status',r.status]],
+      note:n?n+' work order'+(n>1?'s use':' uses')+' this contract. '+(n>1?'They keep':'It keeps')+' the contract number, but its price list will no longer be there to pick from.':''});
+  }
+  if(k==='workorders'){
+    const n=r.no?lsGet('ir_library',[]).filter(x=>irRecHeader(x).wo===String(r.no)).length:0;
+    return imAskDel({title:'Delete work order '+(r.no||'')+'?',facts:[['Record No.',r.recno],['Customer',r.client],['Location',[r.loc,r.subloc].filter(Boolean).join(' / ')],['Status',r.status]],
+      note:n?n+' saved report'+(n>1?'s name':' names')+' this work order. '+(n>1?'They are':'It is')+' not deleted.':''});
+  }
+  if(k==='woalloc'){
+    const n=imUsedOf(r).length;
+    return imAskDel({title:'Delete this allocation?',facts:[['Inspector Name',r.insp],['From Work Order No',r.from],['To Work Order No',r.to]],
+      note:n?n+' of these numbers '+(n>1?'are':'is')+' on a work order already. Those work orders are not changed.':''});
+  }
+  return imAskDel({title:'Delete this record?'});
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(IM_ASK){e.stopPropagation();imAnswer(false);}
+  else if(IM_V&&!document.querySelector('#pdfmodal.open,#apprlockmodal.open'))imViewClose();
+});
 /* ---------------- Compliance > Risk & Opportunity: View / Edit modal ----------------
    One modal, two modes: View (the record laid out, with its Likelihood x
    Severity rating on a 5 x 5 matrix) and Edit (the same fields as the form
@@ -10955,7 +11281,7 @@ async function saveRec(){
         return toast('"'+itemVal+'" already has all '+totalQty+' unit(s) tagged — Tagged Quantity cannot exceed Total Quantity.','err');
     }
   }
-  const wasNew=!editId;
+  const wasNew=!editId,blank=()=>{if(m.g==='Inspection')renderModule._lk=false;};
   const existing=editId?data.find(r=>r.id===editId):null;
   // Server-backed modules edit a COPY: the cache must only change once the
   // server has actually confirmed the save (see below).
@@ -11010,7 +11336,7 @@ async function saveRec(){
       await Promise.all(m.fields.filter(f=>f.t==='file').map(f=>fileFieldApplyStaged(k,saved.id,'f-'+f.k)));
       const cur=coll(k);const i=cur.findIndex(r=>r.id===saved.id);
       if(i>=0)cur[i]=saved;else cur.push(saved);
-      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(wasNew)LIST_PG={};if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);render();if(!(k==='ncrs'&&wasNew))toast('Saved.','ok');
+      collSet(k,cur);REC_AT[k]=0;editId=null;ADD_SCREEN=false;if(wasNew)LIST_PG={};if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);blank();render();if(!(k==='ncrs'&&wasNew))toast('Saved.','ok');
       if(k==='ncrs'&&wasNew)ncrAfterSave(saved);
       // grnSyncPoStatus's PUT lands AFTER the render() above, so without a
       // follow-up refresh the PO's new receiving status (Partially received
@@ -11036,9 +11362,10 @@ async function saveRec(){
       const cur=coll(k);const i=cur.findIndex(r=>r.id===rec.id);
       if(i>=0)cur[i]=rec;else cur.push(rec);
       collSet(k,cur);
+      if(MODAL_EDIT_ID[k])closeModal(MODAL_EDIT_ID[k]);
       obEnqueue({kind:'rec',module:k,recId:rec.id,
                  label:rec.no||rec.code||rec.name||rec.id,body:JSON.stringify(rec)});
-      editId=null;ADD_SCREEN=false;render();
+      editId=null;ADD_SCREEN=false;blank();render();
       toast('No connection \u2014 saved on this machine and queued for the server.','info');
     }
     return;
@@ -11067,20 +11394,21 @@ function editRec(id){
     ()=>editRecNow(id),()=>editRecNow(id));
 }
 function editRecNow(id){editId=id;renderModule._lk=false;render();window.scrollTo({top:0,behavior:'smooth'});}
-async function delRec(id){
-  if(!confirm('Delete this record?'))return;
-  const k=modKey();const rec=coll(k).find(r=>r.id===id);
+async function delRec(id,mod){
+  const k=mod||modKey();const rec=coll(k).find(r=>r.id===id);
+  if(rec&&IM_VIEW[k]){if(!await imDelAsk(k,rec))return;}
+  else if(!confirm('Delete this record?'))return;
   if(isSrv(k)){
     try{await api('/api/records/'+k+'/'+encodeURIComponent(id),{method:'DELETE'});}
     catch(e){
       if(!e.offline){toast('NOT deleted \u2014 '+e.message,'err');return;}
       // offline: take it off this machine and queue the deletion
       obEnqueue({kind:'del',module:k,recId:id});
-      collSet(k,coll(k).filter(r=>r.id!==id));REC_AT[k]=0;render();
+      collSet(k,coll(k).filter(r=>r.id!==id));REC_AT[k]=0;if(IM_V&&IM_V.id===id)imViewClose();render();
       toast('No connection \u2014 removed here and queued for the server.','info');
       return;
     }
-    collSet(k,coll(k).filter(r=>r.id!==id));REC_AT[k]=0;render();toast('Deleted.','ok');return;
+    collSet(k,coll(k).filter(r=>r.id!==id));REC_AT[k]=0;if(IM_V&&IM_V.id===id)imViewClose();render();toast('Deleted.','ok');return;
   }
   collSet(k,coll(k).filter(r=>r.id!==id));lsDel('att_'+id);lsDel('pic_'+id);lsDel('att1_'+id);render();
   if(k==='employees'&&rec&&rec.isoId){
@@ -11142,13 +11470,13 @@ function attSet(id,v){lsSet('att_'+id,v);}
    uploaded / downloaded through the API — the card below is filled in once
    the list arrives, so opening a record never blocks on it. */
 const ATT_SRV={};
-function attRowsSrv(k,id){
+function attRowsSrv(k,id,ro){
   const files=ATT_SRV[id];
   if(!files)return '<div class="empty">Loading…</div>';
   if(!files.length)return '<div class="empty">No documents attached yet.</div>';
   return '<table><thead><tr><th>File</th><th>Type</th><th class="num">Size</th>'+(files.some(f=>f.by!==undefined)?'<th>By</th>':'')+'<th>Attached</th><th class="no-print"></th></tr></thead><tbody>'+
     files.map(f=>'<tr><td><b>'+esc(f.name)+'</b></td><td>'+esc((f.type||'').split('/').pop()||'file')+'</td><td class="num">'+attSize(f.size)+'</td>'+(f.by!==undefined?'<td>'+esc(f.by)+'</td>':'')+'<td>'+esc(String(f.at||'').slice(0,10))+'</td>'+
-    '<td class="no-print"><button class="btn ghost small" onclick="attViewSrv(\''+k+'\',\''+id+'\','+f.id+')">⬈ View</button> <button class="btn ghost small" onclick="attDlSrv(\''+k+'\',\''+id+'\','+f.id+')">↓ Download</button>'+(f.mine===false?'':' <button class="del" onclick="attDelSrv(\''+k+'\',\''+id+'\','+f.id+')">✕</button>')+'</td></tr>').join('')+'</tbody></table>';
+    '<td class="no-print"><button class="btn ghost small" onclick="attViewSrv(\''+k+'\',\''+id+'\','+f.id+')">⬈ View</button> <button class="btn ghost small" onclick="attDlSrv(\''+k+'\',\''+id+'\','+f.id+')">↓ Download</button>'+(ro||f.mine===false?'':' <button class="del" onclick="attDelSrv(\''+k+'\',\''+id+'\','+f.id+')">✕</button>')+'</td></tr>').join('')+'</tbody></table>';
 }
 function attRefreshSrv(k,id){
   const z=document.getElementById('att-zone'),c=document.getElementById('att-count');
@@ -11213,7 +11541,7 @@ async function attDlSrvNow(k,id,fid){
   }catch(e){toast('Download failed — '+e.message,'err');}
 }
 async function attDelSrv(k,id,fid){
-  if(!confirm('Remove this attachment?'))return;
+  if(!(pbOn()?await imAskDel({title:'Remove this document?',facts:[['File',((ATT_SRV[id]||[]).find(f=>f.id===fid)||{}).name]],yes:'Remove'}):confirm('Remove this attachment?')))return;
   try{await api('/api/records/'+k+'/'+encodeURIComponent(id)+'/files/'+fid,{method:'DELETE'});}
   catch(e){toast('NOT removed — '+e.message,'err');return;}
   await attLoadSrv(k,id);
@@ -11374,7 +11702,7 @@ function ctrRefsEnsure(){
   Promise.all([
     api('/api/accounting/companies').then(r=>{ACCT_COMPANIES=r;}).catch(()=>{ACCT_COMPANIES=ACCT_COMPANIES||[];}),
     api('/api/crm/won-quotations').then(r=>{CTR_WON_QTNS=r;}).catch(()=>{CTR_WON_QTNS=CTR_WON_QTNS||[];}),
-  ]).then(()=>{if(route==='m_contracts')ctrRefreshWidgets();});
+  ]).then(()=>{if(modKey()==='contracts')ctrRefreshWidgets();});
 }
 // Re-draw just the Company / Quotation pickers once their lists arrive —
 // the rest of the form (anything already typed) is left alone.
@@ -14681,6 +15009,7 @@ function pdfPreview(bytes,fname,title){
   document.getElementById('pdfmodal-title').textContent=title||'Preview';
   document.getElementById('pdfmodal-frame').src=url;
   document.getElementById('pdfmodal-dl').onclick=()=>dlBlob(bytes,'application/pdf',fname+'.pdf');
+  document.getElementById('pdfmodal').classList.toggle('im-pdf',pbOn()); // full page in Inspection
   openModal('pdfmodal');
 }
 function pdfPreviewClose(){
@@ -20875,7 +21204,7 @@ function irLibTable(){
     'Show all '+lib.length+'</button></div></div>';
   const rows=irLibRows();
   if(!rows.length)return '<div class="empty">No saved report matches this search.</div>';
-  return '<table><thead><tr><th>Report ID</th><th>Report no.</th><th>Type</th><th>Customer</th><th>Location</th><th>Work order</th><th>Date</th><th class="num">Items</th><th class="num">Images</th><th>Saved</th><th>Approval</th><th>Server</th><th class="no-print"></th></tr></thead><tbody>'+
+  return '<table><thead><tr><th>Report ID</th><th>Report no.</th><th>Type</th><th>Customer</th><th>Location</th><th>Work order</th><th>Date</th><th class="num">Items</th><th class="num">Images</th><th>Saved</th><th>Approval</th><th>Server</th><th class="no-print im-acts">Actions</th></tr></thead><tbody>'+
   rows.map(r=>{
     const f=r.fields||{},h=irRecHeader(r),imgs=(r.items||[]).filter(x=>x.img).length;
     return '<tr><td><b>'+esc(f.docId||'—')+'</b></td><td>'+esc(f.no||'—')+'</td><td>'+esc(r.type)+'</td><td>'+esc(h.client)+'</td>'+
@@ -20885,11 +21214,8 @@ function irLibTable(){
      // the status, as it was filed; it is set on the report, not here
      '<td>'+apprPill(apprOf(r))+'</td>'+
      '<td>'+irSyncPill(r)+'</td>'+
-     '<td class="no-print" style="white-space:nowrap">'+
-      '<button class="btn ghost small" onclick="irOpen(\''+r.id+'\')">Open</button> '+
-      '<button class="btn ghost small" onclick="irPdfSaved(\''+r.id+'\')">↓ PDF</button> '+
-      '<button class="btn ghost small" onclick="irPrintSaved(\''+r.id+'\')">Print</button> '+
-      '<button class="del" onclick="irDel(\''+r.id+'\')">✕</button></td></tr>';
+     '<td class="no-print im-acts">'+imIc('view','View','irView(\''+r.id+'\')')+imIc('edit','Edit','irOpen(\''+r.id+'\')')+
+      imIc('pdf','Download PDF','irPdfSaved(\''+r.id+'\')')+imIc('print','Print','irPrintSaved(\''+r.id+'\')')+imIc('del','Delete','irDel(\''+r.id+'\')')+'</td></tr>';
   }).join('')+'</tbody></table>';
 }
 function irqSet(k,v){
@@ -20943,6 +21269,15 @@ async function irWith(id,fn){
   IR=irImgHydrate(r).rec;
   try{fn();}finally{IR=keepIR;if(keepDraft)lsSet('ir_current',keepDraft);}
 }
+/* View: the report as it prints, with the documents filed with it. */
+function irView(id){
+  const r=lsGet('ir_library',[]).find(x=>x.id===id);if(!r)return;
+  const f=r.fields||{},note={away:false,missed:[]};
+  return pbRun('Opening the report…',()=>irOneBytes(r,note)).then(b=>{
+    pdfPreview(b,String(f.no||f.docId||'inspection-report').replace(/[^\w.-]+/g,'-'),[f.no||f.docId,r.type].filter(Boolean).join(' — '));
+    if(note.away||note.missed.length)toast('Shown without the attached documents — they could not be fetched from the server.','err');
+  }).catch(e=>toast('Could not open the report — '+e.message,'err'));
+}
 function irPdfSaved(id){return pbRun('Preparing the PDF…',()=>irWith(id,irPdf));}
 /* Printing opens the report to print it. That is not somebody asking to
    edit a closed one, so it goes straight to irOpenNow and raises no
@@ -20962,8 +21297,10 @@ async function irOpenNow(id){
   await pbRun('Opening the report…',()=>irImgEnsure(r));
   IR=irImgHydrate(r).rec;irSave();go('insp_report');
 }
-function irDel(id){
-  if(!confirm('Delete this saved report?'))return;
+async function irDel(id){
+  const rep=lsGet('ir_library',[]).find(r=>r.id===id);if(!rep)return;
+  const h=irRecHeader(rep),f=rep.fields||{};
+  if(!await imAskDel({title:'Delete report '+(f.no||f.docId||'')+'?',facts:[['Report ID',f.docId],['Type',rep.type],['Customer',h.client],['Work order',h.wo],['Date',imDate(h.date)]]}))return;
   const lib=lsGet('ir_library',[]),gone=lib.find(r=>r.id===id);
   lsSet('ir_library',lib.filter(r=>r.id!==id));render();
   if(gone&&gone._local)return;            // the server never had it
@@ -21244,21 +21581,18 @@ function woViewRows(){
 function woViewTable(){
   const rows=woViewRows();
   if(!rows.length)return '<div class="empty">No work order matches this search.</div>';
-  return '<table><thead><tr><th>Record No.</th><th>Work Order #</th><th>Work Order Date</th><th>Bill To Customer</th><th>Location</th><th>From</th><th>To</th><th class="num">Lines</th><th>Status</th><th class="no-print"></th></tr></thead><tbody>'+
-   rows.map(r=>'<tr>'+
+  return '<table><thead><tr><th>Record No.</th><th>Work Order #</th><th>Work Order Date</th><th>Bill To Customer</th><th>Location</th><th>From</th><th>To</th><th class="num">Lines</th><th>Status</th><th class="no-print im-acts">Actions</th></tr></thead><tbody>'+
+   rows.map(r=>'<tr class="rowlink" onclick="imView(\'workorders\',\''+r.id+'\')">'+
     '<td>'+esc(r.recno||'')+'</td>'+
     '<td><b>'+esc(r.no||'')+'</b></td>'+
-    '<td>'+esc(r.date||'')+'</td>'+
+    '<td class="im-nw">'+esc(r.date||'')+'</td>'+
     '<td>'+esc(r.client||'')+'</td>'+
     '<td>'+esc([r.loc,r.subloc].filter(Boolean).join(' / '))+'</td>'+
-    '<td>'+esc(r.from||'')+'</td>'+
-    '<td>'+esc(r.to||'')+'</td>'+
+    '<td class="im-nw">'+esc(r.from||'')+'</td>'+
+    '<td class="im-nw">'+esc(r.to||'')+'</td>'+
     '<td class="num">'+((r.wlines||[]).length)+'</td>'+
     '<td><span class="pill '+pillCls(r.status)+'">'+esc(r.status||'')+'</span></td>'+
-    '<td class="no-print" style="white-space:nowrap"><button class="btn ghost small" onclick="woPdf(\''+r.id+'\',\'view\')">▣ View</button> '+
-     '<button class="btn ghost small" onclick="woPdf(\''+r.id+'\')">↓ PDF</button> '+
-     '<button class="btn ghost small" onclick="woOpen(\''+r.id+'\')">Edit</button> '+
-     '<button class="del" onclick="woDelete(\''+r.id+'\')" title="Delete">✕</button></td>'+
+    imActs('workorders',r.id,imIc('pdf','Download PDF','woPdf(\''+r.id+'\')'))+
    '</tr>').join('')+'</tbody></table>';
 }
 function woViewSet(k,v){
@@ -21267,22 +21601,6 @@ function woViewSet(k,v){
   const c=document.getElementById('wov-count');if(c)c.textContent=woViewRows().length;
 }
 function woViewClear(){WOV={q:'',from:'',to:'',status:''};render();}
-function woOpen(id){
-  route='m_workorders';lsSet('ui_route',route);editId=id;renderModule._lk=false;
-  nav();render();window.scrollTo({top:0,behavior:'smooth'});
-}
-/* The module screen no longer carries a records table (nolist), so deleting
-   a work order happens here. */
-function woDelete(id){
-  const r=coll('workorders').find(x=>x.id===id);if(!r)return;
-  if(!confirm('Delete work order '+(r.no||'')+' (Record No. '+(r.recno||'')+')?\nThis cannot be undone.'))return;
-  collSet('workorders',coll('workorders').filter(x=>x.id!==id));
-  lsDel('att_'+id);
-  toast('Work Order deleted.','ok');render();
-  api('/api/records/workorders/'+encodeURIComponent(id),{method:'DELETE'})
-    .then(()=>{REC_AT['workorders']=0;})
-    .catch(e=>toast('Deleted here, but the server still has it \u2014 '+e.message,'err'));
-}
 function woViewPdfAll(){
   const rows=woViewRows();
   if(!rows.length){alert('Nothing to download — no work order matches this search.');return;}
@@ -21332,7 +21650,7 @@ function renderInspMap(){
     if(!cc.length)body+='<tr><td colspan="7" class="empty">No contract on file — work orders issued without contract mapping.</td></tr>';
     cc.forEach(c=>{
       const ww=cw.filter(w=>w.contract===c.no);
-      body+='<tr class="rowlink" onclick="go(\'m_contracts\');editId=\''+c.id+'\';render()"><td><b>'+esc(c.no||'')+'</b>'+((c.pricelist&&c.pricelist.length)?' <span class="pill v">'+c.pricelist.length+' rates</span>':'')+'</td><td>'+esc(c.ctype||'')+'</td><td>'+esc(c.start||'')+' \u2192 '+esc(c.end||'')+'</td><td class="num">'+(c.value?fmt(+c.value)+' '+esc(c.cur||''):'')+'</td><td><span class="pill '+pillCls(c.status)+'">'+esc(c.status||'')+'</span></td><td class="num">'+ww.length+' WO</td><td>'+
+      body+='<tr class="rowlink" title="View this contract" onclick="imView(\'contracts\',\''+c.id+'\')"><td><b>'+esc(c.no||'')+'</b>'+((c.pricelist&&c.pricelist.length)?' <span class="pill v">'+c.pricelist.length+' rates</span>':'')+'</td><td>'+esc(c.ctype||'')+'</td><td>'+esc(c.start||'')+' \u2192 '+esc(c.end||'')+'</td><td class="num">'+(c.value?fmt(+c.value)+' '+esc(c.cur||''):'')+'</td><td><span class="pill '+pillCls(c.status)+'">'+esc(c.status||'')+'</span></td><td class="num">'+ww.length+' WO</td><td>'+
         ww.slice(0,6).map(w=>'<span class="pill '+pillCls(w.status)+'" title="'+esc(w.service||'')+'">'+esc(w.no||'')+'</span>').join(' ')+(ww.length>6?' \u2026':'')+'</td></tr>';
     });
     const orphan=cw.filter(w=>!w.contract||!cc.some(c=>c.no===w.contract));
@@ -21402,7 +21720,7 @@ irMigrateReportNos();
       const chip=document.getElementById('userchip');if(chip)chip.outerHTML=userChip();
       if(!canSee(routeGroup(route)))route='dashboard';
       bootGoTake();
-      nav();render();restored=true;
+      nav();render();bootDone();restored=true;
       pullSharedMaster();recBootstrap();
       lvPollPending();
     }catch(e){
