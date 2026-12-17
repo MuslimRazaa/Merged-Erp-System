@@ -18,6 +18,7 @@
    POST   /api/job-locations   {name}   administrator
    POST   /api/job-locations/import     administrator — { rows: [{ location, sub }], dryRun }
                                         adds the locations and sub locations not there yet
+                                        form: true = one entry from the Add Location form
    PUT    /api/job-locations/:id {name} administrator — a rename also renames it on the
                                         JLR jobs, Stock Transactions, Work Orders and
                                         Sub Locations that use it
@@ -163,7 +164,8 @@ router.post('/import', requireAdmin, wrap(async (req, res) => {
   } finally {
     conn.release();
   }
-  await audit(req.erpUser.employeeId, 'locations-imported', `${newLocs.length} location(s), ${newSubs.length} sub location(s)`);
+  if (!req.body.form) await audit(req.erpUser.employeeId, 'locations-imported', `${newLocs.length} location(s), ${newSubs.length} sub location(s)`);
+  else if (newLocs.length || newSubs.length) await audit(req.erpUser.employeeId, 'location-added', newSubs.length ? newSubs[0].loc + SEP + newSubs[0].subloc : newLocs[0]);
   res.json({ dryRun: false, ...summary });
 }));
 

@@ -349,7 +349,19 @@ tr.tot td{font-weight:700;border-top:2px solid var(--line);background:#FAFAFB}
 #jl-master input{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13.5px;height:40px}
 #jl-master input:focus{border-color:#F2A7B2;box-shadow:0 0 0 4px rgba(215,38,61,.10);outline:none}
 #jl-master #jl-body input{height:34px;padding:6px 10px}
-#jl-master #jl-add-btn{height:40px}
+#jl-master .jl-form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:14px;align-items:end;margin-bottom:8px}
+#jl-master .jl-form label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+#jl-master .jl-form input:not([type=hidden]){width:100%}
+#jl-master .jl-pick{display:flex;gap:8px}
+#jl-master .jl-pick .selx,#jl-master .jl-pick>input{flex:1;min-width:0}
+#jl-master .jl-pick .selx-btn,#jl-master .jl-form .btn{height:40px;white-space:nowrap}
+#jl-master .jl-cell{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#jl-master .jl-cell>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+#jl-master .jl-btns{display:flex;gap:4px;flex:none}
+#jl-master .jl-none{color:var(--faint,#98A2B3)}
+#jl-master td{vertical-align:middle}
+#jl-master #jl-has{min-height:17px}
+@media(max-width:820px){#jl-master .jl-form{grid-template-columns:1fr}#jl-master .jl-cell{flex-wrap:wrap;gap:6px}#jl-master .jl-cell>span:first-child{flex:1 0 100%}}
 .hint{font-size:11.5px;color:var(--faint);margin-top:8px}
 .empty{color:var(--faint);padding:14px 0;font-size:13px}
 /* ---------- gl journal lines ---------- */
@@ -1537,29 +1549,15 @@ function jobLocPull(force){
   }).finally(()=>{JOBLOC_BUSY=null;});
   return JOBLOC_BUSY;
 }
-/* The Add Location screen: the list itself on top (add / rename / delete,
-   with how many JLR jobs use each name), the Sub Locations register below. */
+/* The Add Location screen: one form (Location, and its Sub Location beside
+   it) and one table of both, with how many JLR jobs use each. */
 /* Export / import of the locations list with its Sub Locations, one row per
    pair: S#, Location, SUB-Location, JLR-JOBS (the same columns both ways; on
    import S# and JLR-JOBS are ignored). */
 const jlOne=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 function jobLocExportRows(){
-  const subsBy=new Map();
-  coll('insplocs').forEach(r=>{
-    const l=jlOne(r.loc),s=jlOne(r.subloc);if(!l||!s)return;
-    const k=l.toLowerCase();if(!subsBy.has(k))subsBy.set(k,new Map());
-    subsBy.get(k).set(s.toLowerCase(),s);
-  });
   const out=[['S#','Location','SUB-Location','JLR-JOBS']];let n=0;
-  (JL.rows||[]).forEach(r=>{
-    const subs=[...(subsBy.get(String(r.name).toLowerCase())||new Map()).values()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
-    const sj=r.subJobs||{};
-    if(!subs.length)out.push([String(++n),jlOne(r.name),'',String(r.jobs||0)]);
-    else{
-      if(r.plainJobs)out.push([String(++n),jlOne(r.name),'',String(r.plainJobs)]);
-      subs.forEach(s=>out.push([String(++n),jlOne(r.name),s,String(sj[s.toLowerCase()]||0)]));
-    }
-  });
+  jobLocGroups().filter(g=>g.id!=null).forEach(g=>g.lines.forEach(l=>out.push([String(++n),jlOne(g.name),l.sub,String(l.jobs)])));
   return out;
 }
 async function jobLocExport(kind){
@@ -1657,93 +1655,223 @@ async function jobLocImportRun(){
     JL_IMPORT=null;
     toast('Imported '+fmtInt(r.newLocations)+' location(s) and '+fmtInt(r.newSubLocations)+' sub location(s).');
     JL.busy=false;
-    await recPull('insplocs',true).catch(()=>{});
-    await jobLocLoad();
-    if(route==='m_insplocs')render();
+    await jobLocSubsPull();
+    await jobLocLoad();jobLocFormDraw();
   }catch(e){toast(e.message||'Import failed.','err');jobLocImportDraw();}
   finally{JL.busy=false;}
 }
-let JL={rows:null,q:'',page:0,edit:null,busy:false,err:''};
+/* JL.f is the form on top: which Location (picked from the list, or typed
+   as a new one) and the Sub Location beside it. Kept here so a redraw
+   never loses what has been typed. */
+let JL={rows:null,q:'',page:0,edit:null,subEdit:null,busy:false,err:'',f:{isNew:false,loc:'',name:'',sub:''}};
 const JL_PER=50;
 function jobLocMount(){
   const c=document.getElementById('content');if(!c)return;
-  const box=document.createElement('div');box.id='jl-master';
-  box.innerHTML='<div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?JL.rows.length:'…')+'</span>'+
+  c.innerHTML='<div id="jl-master"><div class="card"><div class="card-h">Locations <span class="pill" id="jl-count" style="margin-left:6px">'+(JL.rows?fmtInt(JL.rows.length):'…')+'</span>'+
     '<span class="hint" style="font-weight:400"> — one list for JLR job entries, Stock Transactions (From / To) and Work Orders</span>'+
     '<span class="sp"></span><button class="btn ghost small" title="Download CSV (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'csv\')">↓ CSV</button> '+
     '<button class="btn ghost small" title="Download Excel (S#, Location, SUB-Location, JLR-JOBS)" onclick="jobLocExport(\'xlsx\')">↓ Excel</button> '+
     '<button class="btn small" title="Columns: S#, Location, SUB-Location, JLR-JOBS" onclick="jobLocImportPick()">↑ Import CSV</button>'+
     '<input type="file" id="jl-file" accept=".csv,text/csv,.txt" style="display:none" onchange="jobLocImportFile(event)"></div>'+
     '<div class="card-b">'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
-        '<input id="jl-new" placeholder="New location, e.g. Mazari-19" maxlength="255" style="flex:1;min-width:240px" onkeydown="if(event.key===\'Enter\')jobLocAdd()">'+
-        '<button class="btn" id="jl-add-btn" onclick="jobLocAdd()">+ Add location</button>'+
-        '<input id="jl-q" placeholder="Search locations…" style="width:260px" value="'+esc(JL.q)+'" oninput="JL.q=this.value;JL.page=0;JL.edit=null;jobLocDrawBody()">'+
-      '</div>'+
+      '<div class="jl-form"><div id="jl-loccell"></div>'+
+        '<div><label for="jl-sub">Sub Location <span class="hint">(optional for a new location)</span></label>'+
+          '<input id="jl-sub" maxlength="255" autocomplete="off" placeholder="e.g. Rig HL-9" value="'+esc(JL.f.sub)+'" oninput="JL.f.sub=this.value" onkeydown="if(event.key===\'Enter\')jobLocAdd()"></div>'+
+        '<button class="btn" id="jl-add-btn" onclick="jobLocAdd()">Save</button></div>'+
+      '<div class="hint" id="jl-has" style="margin:0 0 14px"></div>'+
       '<div id="jl-import" style="display:none"></div>'+
+      '<input type="search" id="jl-q" placeholder="Search location or sub location…" style="width:320px;max-width:100%;margin-bottom:12px" value="'+esc(JL.q)+'" oninput="JL.q=this.value;JL.page=0;JL.edit=JL.subEdit=null;jobLocDrawBody()">'+
       '<div id="jl-body"></div>'+
-    '</div></div>'+
-    '<div style="margin:18px 0 8px;font-weight:700;font-size:14px">Sub Locations <span class="hint" style="font-weight:400">— a site under a location, picked on Work Orders</span></div>';
-  c.insertBefore(box,c.firstChild);
-  JL.edit=null;
+    '</div></div></div>';
+  JL.edit=JL.subEdit=null;
+  jobLocFormDraw();
   jobLocImportDraw();
   jobLocDrawBody();
   jobLocLoad(); // shown from memory at once, then refreshed (another administrator may have changed it)
 }
+/* The Location box: a dropdown of the list, or a text box for a new name. */
+function jobLocFormDraw(){
+  const el=document.getElementById('jl-loccell');if(!el)return;
+  el.innerHTML='<label>Location *</label><div class="jl-pick">'+(JL.f.isNew
+    ?'<input id="jl-new" maxlength="255" autocomplete="off" placeholder="New location, e.g. Mazari-19" value="'+esc(JL.f.name)+'" oninput="JL.f.name=this.value" onkeydown="if(event.key===\'Enter\')document.getElementById(\'jl-sub\').focus()">'+
+      '<button class="btn ghost" onclick="jobLocFormMode(false)">‹ Pick from list</button>'
+    :selx('jl-loc',JL.f.loc,jobLocNames(),v=>{JL.f.loc=v;jobLocHasDraw();const s=document.getElementById('jl-sub');if(v&&s)s.focus();},'— choose location —',true)+
+      '<button class="btn ghost" id="jl-new-btn" onclick="jobLocFormMode(true)">+ Add location</button>')+'</div>';
+  jobLocHasDraw();
+}
+function jobLocFormMode(isNew){
+  if(isNew){ // a name searched for and not found is the name to add
+    const q=document.querySelector('#selx-jl-loc .selx-q'),t=jlOne(q?q.value:'');
+    if(t&&!jobLocNames().some(n=>n.toLowerCase().includes(t.toLowerCase())))JL.f.name=t;
+  }
+  JL.f.isNew=isNew;jobLocFormDraw();
+  const i=document.getElementById('jl-new');if(i)i.focus();
+}
+/* Under the form: what the picked location already has. */
+function jobLocHasDraw(){
+  const el=document.getElementById('jl-has');if(!el)return;
+  if(JL.f.isNew||!JL.f.loc){el.textContent='';return;}
+  const s=(jobLocSubs().get(JL.f.loc.toLowerCase())||{subs:[]}).subs;
+  el.textContent=s.length?'Already under '+JL.f.loc+': '+s.slice(0,12).map(x=>x.name).join(', ')+(s.length>12?' … ('+s.length+')':''):JL.f.loc+' has no sub location yet.';
+}
 async function jobLocLoad(){
   try{
+    const before=jobLocNames().length;
     JL.rows=await api('/api/job-locations?counts=1');JL.err='';
-    collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();JOBLOC_AT=Date.now();
+    jobLocCache();JOBLOC_AT=Date.now();
+    const w=document.getElementById('selx-jl-loc');
+    if(w&&!w.classList.contains('open')&&before!==JL.rows.length)jobLocFormDraw();
   }catch(e){JL.err=e.message||'Could not load the locations.';}
   jobLocDrawBody();
 }
 function jobLocSort(){JL.rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));}
 function jobLocCache(){collSet('job_locations',JL.rows.map(r=>({id:r.id,name:r.name})));jobLocApply();}
+/* Sub Locations register by location: lower-case name -> {name, subs:[{id,name}]}, A to Z. */
+function jobLocSubs(){
+  const by=new Map();
+  coll('insplocs').forEach(r=>{
+    const l=jlOne(r.loc),s=jlOne(r.subloc);if(!l||!s)return;
+    const k=l.toLowerCase();if(!by.has(k))by.set(k,{name:l,subs:[]});
+    by.get(k).subs.push({id:r.id,name:s});
+  });
+  by.forEach(g=>g.subs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})));
+  return by;
+}
+/* One location's lines: its sub locations, and first a line without one
+   ("-") when it has none, or when JLR jobs name only the location (or a
+   sub location that is not in the register). The jobs always add up. */
+function jobLocLines(r,subs){
+  const sj=r.subJobs||{},seen=new Set();let left=r.jobs||0;
+  const out=subs.map(s=>{const k=s.name.toLowerCase(),n=seen.has(k)?0:(sj[k]||0);seen.add(k);left-=n;return{id:s.id,sub:s.name,jobs:n};});
+  if(!out.length||left>0)out.unshift({id:null,sub:'',jobs:Math.max(left,0)});
+  return out;
+}
+/* Every location with its lines; sub locations whose location is not in the list come last. */
+function jobLocGroups(){
+  const by=jobLocSubs(),out=(JL.rows||[]).map(r=>{
+    const k=jlOne(r.name).toLowerCase(),g=by.get(k);by.delete(k);
+    return{id:r.id,name:r.name,jobs:r.jobs,lines:jobLocLines(r,g?g.subs:[])};
+  });
+  by.forEach(g=>out.push({id:null,name:g.name,jobs:0,lines:jobLocLines({},g.subs)}));
+  return out;
+}
 function jobLocDrawBody(){
   const el=document.getElementById('jl-body');if(!el)return;
   const cnt=document.getElementById('jl-count');if(cnt)cnt.textContent=JL.rows?fmtInt(JL.rows.length):'…';
   if(JL.err&&!JL.rows){el.innerHTML='<div class="empty">'+esc(JL.err)+' <button class="btn ghost small" onclick="jobLocLoad()">Try again</button></div>';return;}
   if(!JL.rows){el.innerHTML='<div class="hint">Loading locations…</div>';return;}
+  jobLocHasDraw();
   const q=JL.q.trim().toLowerCase();
-  const hits=q?JL.rows.filter(r=>String(r.name).toLowerCase().includes(q)):JL.rows;
+  let hits=jobLocGroups();
+  if(q)hits=hits.map(g=>g.name.toLowerCase().includes(q)?g:{...g,lines:g.lines.filter(l=>l.sub.toLowerCase().includes(q))}).filter(g=>g.lines.length);
   const pages=Math.max(1,Math.ceil(hits.length/JL_PER));
   if(JL.page>=pages)JL.page=pages-1;if(JL.page<0)JL.page=0;
   const from=JL.page*JL_PER,show=hits.slice(from,from+JL_PER);
-  const row=(r,i)=>{
-    const editing=JL.edit===r.id;
-    return '<tr><td class="num" style="width:56px;color:var(--faint,#98A2B3)">'+(from+i+1)+'</td>'+
-      '<td>'+(editing
-        ?'<input id="jl-edit-in" value="'+esc(r.name)+'" maxlength="255" style="width:100%" onkeydown="if(event.key===\'Enter\')jobLocSave('+r.id+');if(event.key===\'Escape\')jobLocEdit(null)">'
-        :esc(r.name))+'</td>'+
-      '<td class="num" style="width:110px">'+(r.jobs?fmtInt(r.jobs):'<span style="color:var(--faint,#98A2B3)">0</span>')+'</td>'+
-      '<td style="width:170px;white-space:nowrap;text-align:right">'+(editing
-        ?'<button class="btn small" onclick="jobLocSave('+r.id+')"'+(JL.busy?' disabled':'')+'>Save</button> <button class="btn ghost small" onclick="jobLocEdit(null)">Cancel</button>'
-        :'<button class="btn ghost small" title="Rename" onclick="jobLocEdit('+r.id+')">✎ Rename</button> <button class="btn ghost small" title="Delete" style="color:#DC2626" onclick="jobLocDel('+r.id+')">🗑</button>')+'</td></tr>';
+  const ib=(t,ic,fn,red)=>'<button class="btn ghost small" title="'+t+'"'+(red?' style="color:#DC2626"':'')+' onclick="'+fn+'">'+ic+'</button>';
+  const cell=(txt,btns)=>'<div class="jl-cell"><span>'+txt+'</span><span class="jl-btns">'+btns+'</span></div>';
+  const editBox=(id,v,save,cancel)=>cell('<input id="'+id+'" value="'+esc(v)+'" maxlength="255" style="width:100%" onkeydown="if(event.key===\'Enter\')'+save+';if(event.key===\'Escape\')'+cancel+'">',
+    '<button class="btn small" onclick="'+save+'"'+(JL.busy?' disabled':'')+'>Save</button><button class="btn ghost small" onclick="'+cancel+'">Cancel</button>');
+  const locCell=g=>g.id==null
+    ?cell(esc(g.name)+' <span class="hint">not in the list</span>','<button class="btn ghost small" data-loc="'+esc(g.name)+'" onclick="jobLocListAdd(this.dataset.loc)">+ Add to list</button>')
+    :JL.edit===g.id?editBox('jl-edit-in',g.name,'jobLocSave('+g.id+')','jobLocEdit(null)')
+    :cell(esc(g.name),ib('Add a sub location here','+ Sub','jobLocSubFor('+g.id+')')+ib('Rename location','✎','jobLocEdit('+g.id+')')+ib('Delete location','🗑','jobLocDel('+g.id+')',1));
+  const subCell=l=>{
+    if(l.id==null)return '<span class="jl-none">-</span>';
+    const id='\''+esc(l.id)+'\'';
+    return JL.subEdit===l.id?editBox('jl-subedit-in',l.sub,'jobLocSubSave('+id+')','jobLocSubEdit(null)')
+      :cell(esc(l.sub),ib('Rename sub location','✎','jobLocSubEdit('+id+')')+ib('Delete sub location','🗑','jobLocSubDel('+id+')',1));
   };
-  el.innerHTML='<div class="tblwrap"><table><thead><tr><th class="num">#</th><th>Location</th><th class="num">JLR jobs</th><th></th></tr></thead><tbody>'+
-    (show.length?show.map(row).join(''):'<tr><td colspan="4"><div class="empty">'+(q?'No location matches “'+esc(JL.q)+'”.':'No locations yet — add the first one above.')+'</div></td></tr>')+
+  const rows=(g,i)=>g.lines.map((l,n)=>'<tr>'+(n?'':'<td class="num" rowspan="'+g.lines.length+'" style="width:56px;color:var(--faint,#98A2B3)">'+(from+i+1)+'</td><td rowspan="'+g.lines.length+'">'+locCell(g)+'</td>')+
+    '<td>'+subCell(l)+'</td><td class="num" style="width:90px">'+(l.jobs?fmtInt(l.jobs):'<span style="color:var(--faint,#98A2B3)">0</span>')+'</td></tr>').join('');
+  el.innerHTML='<div class="tblwrap"><table><thead><tr><th class="num">#</th><th style="width:48%">Location</th><th>Sub Location</th><th class="num">JLR jobs</th></tr></thead><tbody>'+
+    (show.length?show.map(rows).join(''):'<tr><td colspan="4"><div class="empty">'+(q?'Nothing matches “'+esc(JL.q)+'”.':'No locations yet — add the first one above.')+'</div></td></tr>')+
     '</tbody></table></div>'+
     '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px" class="hint">'+
-      '<span>'+(hits.length?('Showing '+fmtInt(from+1)+'–'+fmtInt(from+show.length)+' of '+fmtInt(hits.length)+(q?' matching':'')):'')+'</span><span style="flex:1"></span>'+
-      '<button class="btn ghost small" onclick="JL.page--;JL.edit=null;jobLocDrawBody()"'+(JL.page<=0?' disabled':'')+'>‹ Prev</button>'+
+      '<span>'+(hits.length?('Showing '+fmtInt(from+1)+'–'+fmtInt(from+show.length)+' of '+fmtInt(hits.length)+' locations'+(q?' matching':'')):'')+'</span><span style="flex:1"></span>'+
+      '<button class="btn ghost small" onclick="JL.page--;JL.edit=JL.subEdit=null;jobLocDrawBody()"'+(JL.page<=0?' disabled':'')+'>‹ Prev</button>'+
       '<span>Page '+(JL.page+1)+' / '+pages+'</span>'+
-      '<button class="btn ghost small" onclick="JL.page++;JL.edit=null;jobLocDrawBody()"'+(JL.page>=pages-1?' disabled':'')+'>Next ›</button>'+
+      '<button class="btn ghost small" onclick="JL.page++;JL.edit=JL.subEdit=null;jobLocDrawBody()"'+(JL.page>=pages-1?' disabled':'')+'>Next ›</button>'+
     '</div>';
-  if(JL.edit!=null){const inp=document.getElementById('jl-edit-in');if(inp){inp.focus();inp.select();}}
+  const inp=document.getElementById('jl-edit-in')||document.getElementById('jl-subedit-in');if(inp){inp.focus();inp.select();}
 }
 function fmtInt(n){return Number(n||0).toLocaleString('en-US');}
-function jobLocEdit(id){JL.edit=id;jobLocDrawBody();}
+function jobLocEdit(id){JL.edit=id;JL.subEdit=null;jobLocDrawBody();}
+function jobLocSubEdit(id){JL.subEdit=id;JL.edit=null;jobLocDrawBody();}
+/* "+ Sub" on a row: that location in the form, ready for the name. */
+function jobLocSubFor(id){
+  const r=(JL.rows||[]).find(x=>x.id===id);if(!r)return;
+  JL.f.isNew=false;JL.f.loc=r.name;jobLocFormDraw();
+  const s=document.getElementById('jl-sub');if(s){s.focus({preventScroll:true});s.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+const jlNameBad=(n,what)=>n.includes('|')?what+' cannot contain "|".':'';
+/* The register as it is now: a pull already on its way may be older than the change just made. */
+async function jobLocSubsPull(){if(REC_BUSY.insplocs)await REC_BUSY.insplocs;return recPull('insplocs',true);}
+/* Both in one save: the server adds whichever of the two is not there yet. */
+async function jobLocSend(location,sub){
+  const r=await api('/api/job-locations/import',{method:'POST',body:JSON.stringify({rows:[{location,sub}],form:true})});
+  if(r.problemCount)throw new Error(r.problems[0].error);
+  await jobLocSubsPull();
+  await jobLocLoad();
+  return r;
+}
 async function jobLocAdd(){
-  const inp=document.getElementById('jl-new');const name=(inp?inp.value:'').replace(/\s+/g,' ').trim();
-  if(!name)return toast('Type the location name first.','err');
+  const f=JL.f,typed=jlOne(f.isNew?f.name:f.loc),sub=jlOne(f.sub);
+  if(!typed)return toast(f.isNew?'Type the location name first.':'Choose a location, or press “+ Add location” for a new one.','err');
+  if(!f.isNew&&!sub)return toast('Type the sub location for “'+typed+'”.','err');
+  const bad=jlNameBad(typed,'A location name')||jlNameBad(sub,'A sub location name');if(bad)return toast(bad,'err');
+  if(JL.busy)return;JL.busy=true;
+  const btn=document.getElementById('jl-add-btn');if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  try{
+    const r=await jobLocSend(typed,sub);
+    const name=jobLocNames().find(n=>n.toLowerCase()===typed.toLowerCase())||typed;   // as the list spells it
+    // stay on this location: its next sub location only needs the name
+    JL.f={isNew:false,loc:name,name:'',sub:''};
+    const s=document.getElementById('jl-sub');if(s)s.value='';
+    JL.q=name;JL.page=0;JL.edit=JL.subEdit=null;const qi=document.getElementById('jl-q');if(qi)qi.value=name;
+    jobLocFormDraw();
+    const full='“'+name+(sub?' | '+sub:'')+'”';
+    if(r.newLocations||r.newSubLocations)toast(full+' saved — it is now in the dropdowns.');
+    else toast(full+' is already in the list.','info');
+    if(s)s.focus();
+  }catch(e){toast(e.message||'Could not save the location.','err');}
+  finally{JL.busy=false;if(btn){btn.disabled=false;btn.textContent='Save';}jobLocDrawBody();}
+}
+async function jobLocListAdd(name){
+  if(JL.busy)return;JL.busy=true;
+  try{await jobLocSend(name,'');jobLocFormDraw();toast('“'+name+'” added to the list.');}
+  catch(e){toast(e.message||'Could not add the location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+async function jobLocSubSave(id){
+  const inp=document.getElementById('jl-subedit-in'),name=jlOne(inp?inp.value:''),cur=coll('insplocs').find(r=>r.id===id);if(!cur)return;
+  if(!name)return toast('The name cannot be empty.','err');
+  const bad=jlNameBad(name,'A sub location name');if(bad)return toast(bad,'err');
+  if(name===cur.subloc){JL.subEdit=null;return jobLocDrawBody();}
+  const lcLoc=jlOne(cur.loc).toLowerCase();
+  if(coll('insplocs').some(r=>r.id!==id&&jlOne(r.loc).toLowerCase()===lcLoc&&jlOne(r.subloc).toLowerCase()===name.toLowerCase()))return toast('“'+name+'” is already under '+cur.loc+'.','err');
+  const n=jobLocSubJobs(cur);
+  if(n&&!confirm('Rename “'+cur.subloc+'” to “'+name+'”?\n\n'+fmtInt(n)+' JLR job(s) use it — they keep the old name.'))return;
   if(JL.busy)return;JL.busy=true;
   try{
-    const r=await api('/api/job-locations',{method:'POST',body:JSON.stringify({name})});
-    if(!JL.rows)JL.rows=[];JL.rows.push(r);jobLocSort();jobLocCache();
-    if(inp)inp.value='';
-    JL.q=r.name;JL.page=0;JL.edit=null;const qi=document.getElementById('jl-q');if(qi)qi.value=r.name;
-    toast('“'+r.name+'” added — it is now in the JLR, Stock Transaction and Work Order dropdowns.');
-  }catch(e){toast(e.message||'Could not add the location.','err');}
+    await api('/api/records/insplocs/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({...cur,subloc:name})});
+    await jobLocSubsPull();JL.subEdit=null;toast('Renamed to “'+name+'”.');
+  }catch(e){toast(e.message||'Could not rename the sub location.','err');}
+  finally{JL.busy=false;jobLocDrawBody();}
+}
+function jobLocSubJobs(cur){
+  const r=(JL.rows||[]).find(x=>jlOne(x.name).toLowerCase()===jlOne(cur.loc).toLowerCase());
+  return (r&&r.subJobs&&r.subJobs[jlOne(cur.subloc).toLowerCase()])||0;
+}
+async function jobLocSubDel(id){
+  const cur=coll('insplocs').find(r=>r.id===id);if(!cur)return;
+  const n=jobLocSubJobs(cur);
+  if(!confirm('Delete the sub location “'+cur.subloc+'” of '+cur.loc+'?'+(n?'\n\n'+fmtInt(n)+' JLR job(s) use it — they keep the name, it just won\'t be offered in the dropdowns any more.':'')))return;
+  if(JL.busy)return;JL.busy=true;
+  try{
+    await api('/api/records/insplocs/'+encodeURIComponent(id),{method:'DELETE'});
+    collSet('insplocs',coll('insplocs').filter(r=>r.id!==id));await jobLocSubsPull();
+    toast('“'+cur.subloc+'” deleted.');
+  }catch(e){toast(e.message||'Could not delete the sub location.','err');}
   finally{JL.busy=false;jobLocDrawBody();}
 }
 async function jobLocSave(id){
@@ -1755,12 +1883,13 @@ async function jobLocSave(id){
   if(JL.busy)return;JL.busy=true;
   try{
     const r=await api('/api/job-locations/'+id,{method:'PUT',body:JSON.stringify({name})});
-    cur.name=r.name;cur.jobs=r.jobs;jobLocSort();jobLocCache();JL.edit=null;
+    const was=cur.name;cur.name=r.name;cur.jobs=r.jobs;jobLocSort();jobLocCache();JL.edit=null;
     const n=r.renamed||{};const parts=[];
     if(n.jobs)parts.push(fmtInt(n.jobs)+' JLR job(s)');if(n.stock)parts.push(n.stock+' stock transaction field(s)');
     if(n.workorders)parts.push(n.workorders+' work order(s)');if(n.sublocations)parts.push(n.sublocations+' sub location(s)');
     toast('Renamed to “'+r.name+'”'+(parts.length?' — also updated on '+parts.join(', '):'')+'.');
-    if(n.stock)recPull('stockmoves',true);if(n.workorders)recPull('workorders',true);if(n.sublocations)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();});
+    if(n.stock)recPull('stockmoves',true);if(n.workorders)recPull('workorders',true);if(n.sublocations)jobLocSubsPull().then(jobLocDrawBody);
+    if(JL.f.loc===was){JL.f.loc=r.name;}jobLocFormDraw();
   }catch(e){toast(e.message||'Could not rename the location.','err');}
   finally{JL.busy=false;jobLocDrawBody();}
 }
@@ -1773,7 +1902,8 @@ async function jobLocDel(id){
     await api('/api/job-locations/'+id,{method:'DELETE'});
     JL.rows=JL.rows.filter(x=>x.id!==id);jobLocCache();
     toast('“'+cur.name+'” deleted.');
-    if(nSub)recPull('insplocs',true).then(()=>{if(route==='m_insplocs')render();}).catch(()=>{});
+    if(JL.f.loc===cur.name)JL.f.loc='';jobLocFormDraw();
+    if(nSub)await jobLocSubsPull();
   }catch(e){toast(e.message||'Could not delete the location.','err');}
   finally{JL.busy=false;jobLocDrawBody();}
 }
@@ -1845,12 +1975,9 @@ woalloc:{g:'Inspection',ic:'⊞',name:'Allocation Of Work Order',admin:1,cols:2,
   },
   list:['insp','from','to']},
 insplocs:{g:'Inspection',ic:'◉',name:'Add Location',admin:1,cols:2,
-  /* The locations list itself is drawn above this register (jobLocMount):
-     names are added, renamed and deleted there. Here a Sub Location is put
-     under one of them - picked from that list - for Work Orders.
-
-     Both are required: a location with no sub location under it is a
-     location a work order cannot finish naming. */
+  /* The register holds the Sub Locations ({loc, subloc}); the screen is its
+     own (jobLocMount): the locations list and this register in one form and
+     one table. The fields are here for Work Orders and the generic API. */
   fields:[{...T('loc','Location'),t:'locref',req:1},
           {...T('subloc','Sub Location','Site A'),req:1}],
   list:['loc','subloc']},
@@ -9710,6 +9837,7 @@ function applyConditionalFields(m,idPrefix){
 function renderModule(){
   const k=modKey(),m=MODULES[k],data=coll(k);
   recEnsure(k);
+  if(k==='insplocs')return jobLocMount(); // its own screen
   m.fields.forEach(f=>{if(f.t==='ref'&&f.coll!==k)recEnsure(f.coll);}); // dropdown sources (Invoice -> Sales orders, Receipt -> Invoices …) must be fresh too
   if(m.fields.some(f=>f.t==='ref'&&f.coll==='quotes'))crmQuoteRefEnsure(); // Sales Order -> Quotation ref comes from the CRM quotations
   const rec=editId?data.find(r=>r.id===editId)||{}:{};
@@ -9804,8 +9932,7 @@ function renderModule(){
   if(watchedFields.size)applyConditionalFields(m,'f-');
   if(m.polines)poSyncAmountField();
   if(m.fields.some(f=>f.t==='file'))fileSummaryLoad(k);
-  if(k==='insplocs')jobLocMount();
-  else if(k==='stockmoves'||k==='workorders')jobLocPull().catch(()=>{}); // fresh for the next form
+  if(k==='stockmoves'||k==='workorders')jobLocPull().catch(()=>{}); // fresh for the next form
 }
 function listTable(m,rows,k){
   if(!rows.length)return '<div class="empty">'+(m.tabs&&coll(k).length?'Nothing here for this tab or filter.':'No records yet — add the first one above.')+'</div>';
