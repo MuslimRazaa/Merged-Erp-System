@@ -193,6 +193,20 @@ body.embed .lower{grid-template-columns:1fr}
 body.embed-self #t-person,body.embed-self #t-company,body.embed-self #t-design,body.embed-self #p-design{display:none!important}
 body.embed-self .grid>section.panel{display:none}
 body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
+/* Office (ID) card: CR80 portrait, 54 x 85.6 mm */
+.offstage{display:flex;gap:clamp(14px,3vw,34px);justify-content:center;flex-wrap:wrap}
+.offside{display:flex;flex-direction:column;align-items:center;gap:8px}
+.offside[hidden]{display:none}
+.offside canvas{width:280px;height:auto;aspect-ratio:320/507;border-radius:12px;box-shadow:0 18px 38px rgba(30,30,30,.25),0 0 0 1px rgba(0,0,0,.1);background:#fff}
+.offside span{font:600 12px "Barlow";letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#viewSeg button[data-v=office][hidden]{display:none}
+/* hover zoom, as on a shop's product photo: a lens over the card and the
+   magnified view in a pane beside it */
+.zoomable{cursor:zoom-in}
+.offside{position:relative}
+.zoompane{position:fixed;z-index:50;display:none;border:1px solid #cfcfcf;border-radius:10px;background:#fff no-repeat;box-shadow:0 18px 40px rgba(0,0,0,.28);pointer-events:none}
+.zoomlens{position:absolute;display:none;border:1px solid rgba(217,22,26,.75);background:rgba(255,255,255,.28);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;pointer-events:none;z-index:5}
+.zoomhint{font-size:12px;color:var(--mute);margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -202,7 +216,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
 </div></header>
 
 <main>
-  <div class="viewbar"><div class="seg big" id="viewSeg" role="group" aria-label="Tool"><button type="button" data-v="card" aria-pressed="true">Business card</button><button type="button" data-v="sig" aria-pressed="false">Email signature</button></div></div>
+  <div class="viewbar"><div class="seg big" id="viewSeg" role="group" aria-label="Tool"><button type="button" data-v="card" aria-pressed="true">Business card</button><button type="button" data-v="office" aria-pressed="false" hidden>Office card</button><button type="button" data-v="sig" aria-pressed="false">Email signature</button></div></div>
   <div class="head">
     <div>
       <div class="kicker">Company identity toolkit</div>
@@ -220,6 +234,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
         <button class="tab" role="tab" id="t-company" aria-selected="false" aria-controls="p-company">Company</button>
         <button class="tab" role="tab" id="t-design" aria-selected="false" aria-controls="p-design">Design &amp; QR</button>
         <button class="tab" role="tab" id="t-sig" aria-selected="false" aria-controls="p-sig" hidden>Signature</button>
+        <button class="tab" role="tab" id="t-office" aria-selected="false" aria-controls="p-office" hidden>Office card</button>
       </div>
 
       <div class="pane on" id="p-person" role="tabpanel" aria-labelledby="t-person">
@@ -263,6 +278,14 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
         <p class="hint">Gmail blocks embedded images. Download the logo, upload it to your website, then paste its address here. Outlook and Apple Mail work with the built-in logo.</p>
       </div>
 
+      <div class="pane" id="p-office" role="tabpanel" aria-labelledby="t-office">
+        <p class="hint" style="margin:0 0 14px">Name and job title come from the Person tab; ID, CNIC, phone and photo from the employee record. Changes here only affect what prints.</p>
+        <div class="f"><label for="offId">ID No</label><input id="offId" maxlength="20" autocomplete="off"></div>
+        <div class="f"><label for="offCnic">CNIC</label><input id="offCnic" maxlength="20" autocomplete="off" placeholder="12345-1234567-1"></div>
+        <div class="f"><label for="offPhone">Phone</label><input id="offPhone" maxlength="24" autocomplete="off"></div>
+        <div class="f"><label for="offExp">Expiry date</label><input id="offExp" type="date"></div>
+        <div class="f"><label for="offPhoto">Photo</label><input id="offPhoto" type="file" accept="image/*"><p class="hint">Uses the employee's profile photo. Pick another file here to print a different one.</p></div>
+      </div>
       <div class="pane" id="p-design" role="tabpanel" aria-labelledby="t-design">
         <div class="lbl">Card style</div>
         <div class="themes" id="themes"></div>
@@ -323,6 +346,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
           <button type="button" class="btn s" id="dlCard">Card image (PNG)</button>
           <button type="button" class="btn s" id="dlQr">QR image (PNG)</button>
         </div>
+        <p class="zoomhint">Hover over the card to zoom in</p>
       </section>
 
       <div class="lower">
@@ -350,6 +374,28 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
       </div>
       </div><!--cardView-->
 
+      <div id="officeView" hidden>
+        <section class="panel stagepanel" aria-label="Office card preview">
+          <div class="bar">
+            <h2>Office card</h2>
+            <div class="seg" id="offFaceSeg" role="group" aria-label="Card side">
+              <button type="button" data-f="front" aria-pressed="true">Front</button>
+              <button type="button" data-f="back" aria-pressed="false">Back</button>
+            </div>
+          </div>
+          <div class="stage"><div class="offstage">
+            <div class="offside" id="offSideF"><canvas id="offFront" width="640" height="1014" aria-label="Office card front"></canvas></div>
+            <div class="offside" id="offSideB" hidden><canvas id="offBack" width="640" height="1014" aria-label="Office card back"></canvas></div>
+          </div></div>
+          <p class="small" style="margin-top:8px">54 &times; 85.6 mm &middot; prints at 600 dpi &middot; hover over the card to zoom in</p>
+          <div class="actions">
+            <button type="button" class="btn a" id="offPrint">Print card sheet</button>
+            <button type="button" class="btn s" id="offPngF">Front (PNG)</button>
+            <button type="button" class="btn s" id="offPngB">Back (PNG)</button>
+          </div>
+          <p class="small">Print card sheet puts the front and back at true size (54 &times; 85.6 mm) on A4 with cut marks. Print at 100% / Actual size, not &ldquo;Fit to page&rdquo;.</p>
+        </section>
+      </div>
       <div id="sigView" hidden>
         <section class="panel stagepanel" aria-label="Signature preview">
           <div class="bar"><h2>Signature preview</h2><div class="live-note" style="font-size:12px;color:var(--mute)">Updates as you edit</div></div>
@@ -485,7 +531,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
 
 
   /* ---------- automatic Arabic translation (offline, rule + dictionary based) ---------- */
-  const AR_NAMES = {muhammad:'محمد',mohammad:'محمد',mohammed:'محمد',muhammed:'محمد',ahmed:'أحمد',ahmad:'أحمد',ali:'علي',hassan:'حسن',hasan:'حسن',hussain:'حسين',hussein:'حسين',husain:'حسين',omar:'عمر',umar:'عمر',khalid:'خالد',abdullah:'عبدالله',abdul:'عبد',rahman:'الرحمن',fatima:'فاطمة',aisha:'عائشة',ayesha:'عائشة',khan:'خان',shah:'شاه',malik:'مالك',iqbal:'إقبال',bilal:'بلال',usman:'عثمان',imran:'عمران',yusuf:'يوسف',yousuf:'يوسف',ibrahim:'إبراهيم',ismail:'إسماعيل',zain:'زين',sara:'سارة',sarah:'سارة',john:'جون',david:'ديفيد',michael:'مايكل',james:'جيمس',robert:'روبرت',william:'ويليام',alex:'أليكس',sam:'سام',morgan:'مورغان',rivera:'ريفيرا',smith:'سميث',brown:'براون',johnson:'جونسون',mark:'مارك',paul:'بول',peter:'بيتر',daniel:'دانيال',thomas:'توماس',chris:'كريس',kevin:'كيفن',steven:'ستيفن',richard:'ريتشارد',anna:'آنا',maria:'ماريا',mary:'ماري',emma:'إيما',azhar:'أظهر',azmat:'عظمت',shabir:'شبير',sabir:'صابر',majeed:'مجيد',shahid:'شاهد',tariq:'طارق',nadeem:'نديم',raza:'رضا',riaz:'رياض',farooq:'فاروق',saeed:'سعيد',sajid:'ساجد',kamran:'كامران',asif:'آصف',naveed:'نويد',waqas:'وقاص',faisal:'فيصل',hamza:'حمزة'};
+  const AR_NAMES = {mr:'السيد',mrs:'السيدة',ms:'السيدة',miss:'الآنسة',dr:'الدكتور',engr:'المهندس',muhammad:'محمد',mohammad:'محمد',mohammed:'محمد',muhammed:'محمد',ahmed:'أحمد',ahmad:'أحمد',ali:'علي',hassan:'حسن',hasan:'حسن',hussain:'حسين',hussein:'حسين',husain:'حسين',omar:'عمر',umar:'عمر',khalid:'خالد',abdullah:'عبدالله',abdul:'عبد',rahman:'الرحمن',fatima:'فاطمة',aisha:'عائشة',ayesha:'عائشة',khan:'خان',shah:'شاه',malik:'مالك',iqbal:'إقبال',bilal:'بلال',usman:'عثمان',imran:'عمران',yusuf:'يوسف',yousuf:'يوسف',ibrahim:'إبراهيم',ismail:'إسماعيل',zain:'زين',sara:'سارة',sarah:'سارة',john:'جون',david:'ديفيد',michael:'مايكل',james:'جيمس',robert:'روبرت',william:'ويليام',alex:'أليكس',sam:'سام',morgan:'مورغان',rivera:'ريفيرا',smith:'سميث',brown:'براون',johnson:'جونسون',mark:'مارك',paul:'بول',peter:'بيتر',daniel:'دانيال',thomas:'توماس',chris:'كريس',kevin:'كيفن',steven:'ستيفن',richard:'ريتشارد',anna:'آنا',maria:'ماريا',mary:'ماري',emma:'إيما',azhar:'أظهر',azmat:'عظمت',shabir:'شبير',sabir:'صابر',majeed:'مجيد',shahid:'شاهد',tariq:'طارق',nadeem:'نديم',raza:'رضا',riaz:'رياض',farooq:'فاروق',saeed:'سعيد',sajid:'ساجد',kamran:'كامران',asif:'آصف',naveed:'نويد',waqas:'وقاص',faisal:'فيصل',hamza:'حمزة'};
   const AR_PLACES = {'karachi':'كراتشي','islamabad':'إسلام آباد','lahore':'لاهور','rawalpindi':'روالبندي','peshawar':'بيشاور','quetta':'كويتا','multan':'ملتان','pakistan':'باكستان','dubai':'دبي','abu dhabi':'أبوظبي','sharjah':'الشارقة','uae':'الإمارات العربية المتحدة','united arab emirates':'الإمارات العربية المتحدة','kuwait':'الكويت','kuwait city':'مدينة الكويت','oman':'عُمان','muscat':'مسقط','saudi arabia':'المملكة العربية السعودية','ksa':'المملكة العربية السعودية','riyadh':'الرياض','jeddah':'جدة','dammam':'الدمام','al khobar':'الخبر','qatar':'قطر','doha':'الدوحة','bahrain':'البحرين','manama':'المنامة','egypt':'مصر','cairo':'القاهرة','iraq':'العراق','baghdad':'بغداد','basra':'البصرة','libya':'ليبيا','algeria':'الجزائر','jordan':'الأردن','amman':'عمّان','turkey':'تركيا','india':'الهند','uk':'المملكة المتحدة','united kingdom':'المملكة المتحدة','london':'لندن','usa':'الولايات المتحدة','united states':'الولايات المتحدة','houston':'هيوستن','singapore':'سنغافورة','malaysia':'ماليزيا','china':'الصين'};
   const AR_HEAD = {manager:'مدير',engineer:'مهندس',lead:'قائد',leader:'قائد',supervisor:'مشرف',director:'مدير',inspector:'مفتش',technician:'فني',officer:'مسؤول',coordinator:'منسق',specialist:'أخصائي',analyst:'محلل',president:'رئيس',head:'رئيس',consultant:'استشاري',surveyor:'مساح',trainer:'مدرب',controller:'مراقب',planner:'مخطط',accountant:'محاسب',auditor:'مدقق',administrator:'مدير إداري',executive:'مسؤول تنفيذي',representative:'مندوب',foreman:'مشرف عمال',operator:'مشغل',assistant:'مساعد',advisor:'مستشار',partner:'شريك',owner:'مالك',founder:'مؤسس'};
   const AR_NOUN = {operating:'عمليات',gear:'معدات',hoisting:'رفع',handling:'مناولة',tools:'أدوات',mast:'أبراج',substructure:'هياكل',inspection:'فحص',operations:'عمليات',operation:'عملية',sales:'مبيعات',business:'أعمال',development:'تطوير',quality:'جودة',assurance:'ضمان',control:'مراقبة',safety:'سلامة',hse:'السلامة والصحة والبيئة',qhse:'الجودة والصحة والسلامة والبيئة',finance:'مالية',financial:'مالية',hr:'موارد بشرية',marketing:'تسويق',project:'مشروع',projects:'مشاريع',maintenance:'صيانة',calibration:'معايرة',drilling:'حفر',rig:'حفارات',lifting:'رفع',tubular:'أنابيب',pipe:'أنابيب',ndt:'__الفحص غير الإتلافي',customer:'عملاء',client:'عملاء',service:'خدمة',services:'خدمات',accounts:'حسابات',procurement:'مشتريات',logistics:'لوجستيات',audit:'تدقيق',hr:'موارد بشرية',training:'تدريب',support:'دعم',supply:'إمداد',chain:'سلسلة',manpower:'قوى عاملة',staff:'موظفين',planning:'تخطيط',production:'إنتاج',field:'__field',commercial:'__commercial',equipment:'معدات',survey:'مسح',drops:'منع سقوط الأجسام',it:'تقنية المعلومات',software:'برمجيات',data:'بيانات',strategy:'استراتيجية',country:'دولة',regional:'__regional',asset:'أصول',integrity:'سلامة الأصول',mechanical:'ميكانيكا',electrical:'كهرباء',civil:'مدني',structural:'إنشائية'};
@@ -645,6 +691,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
     document.querySelectorAll('#faceSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === state.face));
     renderRoster();
     if (typeof renderSig === 'function') renderSig();
+    if (typeof renderOffice === 'function') renderOffice();
   }
   function renderRoster(){
     const r = $('roster'); r.innerHTML = '';
@@ -708,11 +755,11 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
 
   /* tabs */
   function setTab(n){
-    ['person','company','design','sig'].forEach(k => {
+    ['person','company','design','sig','office'].forEach(k => {
       $('t-'+k).setAttribute('aria-selected', k===n); $('p-'+k).classList.toggle('on', k===n);
     });
   }
-  ['person','company','design','sig'].forEach(k => $('t-'+k).onclick = () => setTab(k));
+  ['person','company','design','sig','office'].forEach(k => $('t-'+k).onclick = () => setTab(k));
 
   /* themes */
   Object.entries(THEMES).forEach(([k,t]) => {
@@ -927,14 +974,15 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
   $('sigDisc').onchange = e => { sig.disc = e.target.checked; renderSig(); };
   $('logoUrl').oninput = e => { sig.logoUrl = e.target.value; };
   function setView(v){
+    if (v === 'office' && $('viewSeg').querySelector('[data-v=office]').hidden) v = 'card';
     sig.view = v;
-    $('cardView').hidden = v !== 'card'; $('sigView').hidden = v !== 'sig';
-    $('t-design').hidden = v !== 'card'; $('t-sig').hidden = v !== 'sig';
+    $('cardView').hidden = v !== 'card'; $('sigView').hidden = v !== 'sig'; $('officeView').hidden = v !== 'office';
+    $('t-design').hidden = v !== 'card'; $('t-sig').hidden = v !== 'sig'; $('t-office').hidden = v !== 'office';
     document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
-    $('mainTitle').textContent = v === 'sig' ? 'Email signatures' : 'Digital business cards';
-    $('mainSub').textContent = v === 'sig' ? 'Create a consistent, branded signature for every team member and paste it into any email app.' : 'Build a branded card for each team member, share a scannable QR code, and send it by email.';
-    setTab(v === 'sig' ? 'sig' : 'person');
-    renderSig(); if (v === 'card') fit();
+    $('mainTitle').textContent = v === 'sig' ? 'Email signatures' : v === 'office' ? 'Office ID cards' : 'Digital business cards';
+    $('mainSub').textContent = v === 'sig' ? 'Create a consistent, branded signature for every team member and paste it into any email app.' : v === 'office' ? 'The staff ID card, front and back, ready to print and cut.' : 'Build a branded card for each team member, share a scannable QR code, and send it by email.';
+    setTab(v === 'sig' ? 'sig' : v === 'office' ? 'office' : 'person');
+    renderSig(); if (v === 'card') fit(); if (v === 'office') renderOffice();
   }
   document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => setView(b.dataset.v));
   $('sigCopy').onclick = async () => {
@@ -967,6 +1015,235 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
     catch(e){ toast('Could not export the logo.', true); }
   };
 
+  /* ---------- office (ID) card ----------
+     CR80 portrait, 54 x 85.6 mm. Drawn on a 320 x 507 grid and scaled, so
+     the preview, the PNGs and the print sheet are the same drawing. */
+  const OW = 320, OH = 507, OFF = {empId:'', cnic:'', phone:'', expiry:'', photo:''};
+  const OFF_IMG = new Image(); let offPhotoSrc = '';
+  function offPhoto(src){
+    if (src === offPhotoSrc) return; offPhotoSrc = src || '';
+    if (!offPhotoSrc){ OFF_IMG.removeAttribute('src'); renderOffice(); return; }
+    OFF_IMG.onload = OFF_IMG.onerror = () => renderOffice(); OFF_IMG.src = offPhotoSrc;
+  }
+  function offDate(v){
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); if (!m) return v || '';
+    const d = +m[3], suf = (d%100>10&&d%100<14) ? 'th' : ({1:'st',2:'nd',3:'rd'}[d%10] || 'th');
+    return d + suf + ' ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][+m[2]-1] + ' ' + m[1];
+  }
+  function ls(ctx, v){ if ('letterSpacing' in ctx) ctx.letterSpacing = v; }
+  function ctext(ctx, t, x, y, font, color, spacing, align, maxW){
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; ls(ctx, spacing || '0px');
+    ctx.fillText(maxW ? clipEllipsis(ctx, t, maxW) : t, x, y); ls(ctx, '0px');
+  }
+  function fitTo(ctx, t, weight, family, max, min, w, spacing){
+    let sz = max; ls(ctx, spacing || '0px');
+    for (; sz > min; sz -= 0.5){ ctx.font = weight + ' ' + sz + 'px ' + family; if (ctx.measureText(t).width <= w) break; }
+    ls(ctx, '0px'); return weight + ' ' + sz + 'px ' + family;
+  }
+  function offLogo(ctx, cx, top, w){
+    if (!(LOGO.complete && LOGO.naturalWidth)) return 0;
+    const h = w * LOGO.naturalHeight / LOGO.naturalWidth; ctx.drawImage(LOGO, cx - w/2, top, w, h); return h;
+  }
+  function offStripe(ctx, y, h){
+    ctx.fillStyle = '#d9161a'; ctx.fillRect(0, y, OW, h);
+    ctx.fillStyle = '#e49b25'; ctx.fillRect(OW*0.64, y, OW*0.36, h);
+  }
+  function drawOfficeFront(ctx){
+    const p = person();
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, OW, OH);
+    offStripe(ctx, 0, 7);
+    offLogo(ctx, OW/2, 26, 112);
+    // photo in a red ring
+    const cx = OW/2, cy = 176, r = 64;
+    ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, Math.PI*2); ctx.fillStyle = '#d9161a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r + 2.5, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
+    if (OFF_IMG.complete && OFF_IMG.naturalWidth && offPhotoSrc){
+      const iw = OFF_IMG.naturalWidth, ih = OFF_IMG.naturalHeight, k = Math.max(2*r/iw, 2*r/ih);
+      // a portrait keeps the face: crop from near the top rather than the middle
+      ctx.drawImage(OFF_IMG, cx - iw*k/2, cy - r - Math.max(0, (ih*k - 2*r)) * 0.18, iw*k, ih*k);
+    } else {
+      ctx.fillStyle = '#ececec'; ctx.fillRect(cx-r, cy-r, 2*r, 2*r);
+      ctext(ctx, initials(p.name || '?'), cx, cy + 14, '700 40px "Barlow Condensed"', '#9a9a9a', '2px');
+    }
+    ctx.restore();
+    // name and title
+    const name = (p.name || 'Your name').toUpperCase();
+    ctext(ctx, name, OW/2, 283, fitTo(ctx, name, '700', '"Barlow Condensed"', 27, 14, OW - 36, '1.6px'), '#2b2b2b', '1.6px');
+    const role = (p.role || '').toUpperCase();
+    ctext(ctx, role, OW/2, 303, fitTo(ctx, role, '600', '"Barlow"', 11.5, 7.5, OW - 40, '2.4px'), '#6f6f6f', '2.4px');
+    ctx.fillStyle = '#d9161a'; ctx.fillRect(OW/2 - 16, 314, 32, 2.5);
+    // details
+    const rows = [['ID No', OFF.empId], ['CNIC', OFF.cnic], ['Phone', OFF.phone]].filter(x => x[1]);
+    const step = 25, y0 = 352 + (3 - rows.length) * step / 2;
+    rows.forEach(([k, v], i) => {
+      const y = y0 + i*step;
+      ctext(ctx, k, 52, y, '500 12.5px "Barlow"', '#6f6f6f', '0.3px', 'left');
+      ctext(ctx, ':', 112, y, '600 12.5px "Barlow"', '#6f6f6f', '0px', 'left');
+      ctext(ctx, v, 124, y, '700 13.5px "Barlow"', '#2b2b2b', '0.3px', 'left', OW - 124 - 22);
+    });
+    // expiry band
+    ctx.fillStyle = '#3b3b3b'; ctx.fillRect(0, OH - 46, OW, 46);
+    ctx.fillStyle = '#d9161a'; ctx.fillRect(0, OH - 46, OW, 3);
+    const lab = 'EXPIRY DATE', val = offDate(OFF.expiry) || '\u2014';
+    ctx.font = '600 9.5px "Barlow"'; ls(ctx, '2px'); const lw = ctx.measureText(lab).width; ls(ctx, '0px');
+    ctx.font = '700 13px "Barlow"'; const vw = ctx.measureText(val).width;
+    const x0 = OW/2 - (lw + 12 + vw)/2;
+    ctext(ctx, lab, x0, OH - 18, '600 9.5px "Barlow"', '#cfcfcf', '2px', 'left');
+    ctext(ctx, val, x0 + lw + 12, OH - 18, '700 13px "Barlow"', '#ffffff', '0px', 'left');
+  }
+  const OFF_TERMS = [
+    [['Identification:', 1], ['Carry this ID card at all times during working hours for identification.', 0]],
+    [['Authorized use:', 1], ['This ID card is strictly for official use and must not be shared or used for unauthorized purposes.', 0]],
+    [['If found,', 1], ['please return to PTIS, 69/E Block # 6, P.E.C.H.S., Karachi. Tel: +92-21-34533739 / +92-21-34559070', 0]]
+  ];
+  function richLines(ctx, parts, w, size){
+    const words = []; parts.forEach(([t, b]) => t.split(/\s+/).filter(Boolean).forEach(x => words.push([x, b])));
+    const lines = []; let cur = [], cw = 0;
+    const font = b => (b ? '700 ' : '400 ') + size + 'px "Barlow"';
+    words.forEach(([t, b]) => {
+      ctx.font = font(b); const ww = ctx.measureText(t).width, sp = cur.length ? ctx.measureText(' ').width : 0;
+      if (cur.length && cw + sp + ww > w){ lines.push(cur); cur = []; cw = 0; }
+      cur.push([t, b, ww]); cw += (cur.length > 1 ? sp : 0) + ww;
+    });
+    if (cur.length) lines.push(cur); return {lines, font};
+  }
+  function drawOfficeBack(ctx){
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, OW, OH);
+    // red head with a white arch that holds the logo
+    ctx.fillStyle = '#d9161a'; ctx.fillRect(0, 0, OW, 96);
+    ctx.fillStyle = '#e49b25'; ctx.fillRect(0, 96, OW, 3);
+    ctx.beginPath(); ctx.arc(OW/2, 112, 80, Math.PI, 0); ctx.lineTo(OW/2 + 80, 140); ctx.lineTo(OW/2 - 80, 140); ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill();
+    offLogo(ctx, OW/2, 54, 108);
+    ctext(ctx, 'PREMIER TUBULAR', OW/2, 160, '700 19px "Barlow Condensed"', '#3b3b3b', '2.4px');
+    ctext(ctx, 'INSPECTION SERVICES', OW/2, 181, '700 19px "Barlow Condensed"', '#3b3b3b', '2.4px');
+    ctext(ctx, 'TERMS & CONDITIONS', OW/2, 214, '700 10.5px "Barlow"', '#d9161a', '2.6px');
+    ctx.fillStyle = '#d9161a'; ctx.fillRect(OW/2 - 16, 221, 32, 2);
+    // the terms, shrunk until they clear the QR code
+    const qrTop = OH - 112, x = 46, w = OW - x - 28;
+    let size = 10.5, laid;
+    for (; size >= 8; size -= 0.25){
+      const lh = size * 1.38;
+      laid = OFF_TERMS.map(t => richLines(ctx, t, w, size));
+      const h = laid.reduce((n, L) => n + L.lines.length * lh, 0) + (laid.length - 1) * 7;
+      if (240 + h <= qrTop - 6) break;
+    }
+    const lh = size * 1.38; let y = 242;
+    laid.forEach(L => {
+      ctx.fillStyle = '#d9161a'; ctx.beginPath(); ctx.arc(x - 11, y - size*0.33, 2.2, 0, Math.PI*2); ctx.fill();
+      L.lines.forEach(line => {
+        let xx = x;
+        line.forEach(([t, b, ww]) => { ctx.font = L.font(b); ctx.fillStyle = b ? '#2b2b2b' : '#444'; ctx.textAlign = 'left'; ctx.fillText(t, xx, y); xx += ww + ctx.measureText(' ').width; });
+        y += lh;
+      });
+      y += 7;
+    });
+    // QR: the same contact the business card carries
+    const qs = 74, qx = OW/2 - qs/2;
+    if (M){ ctx.fillStyle = '#fff'; ctx.fillRect(qx - 4, qrTop - 4, qs + 8, qs + 8); drawQr(ctx, qx, qrTop, qs, M, '#2b2b2b', '#fff', 1); }
+    ctext(ctx, (co.website || 'premiertubular.com').replace(/^https?:\/\//, ''), OW/2, OH - 20, '600 9.5px "Barlow"', '#6f6f6f', '1.6px');
+    offStripe(ctx, OH - 7, 7);
+  }
+  function offPaint(cv, side, scale, round){
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.save(); ctx.scale(scale, scale);
+    if (round){ rr(ctx, 0, 0, OW, OH, 12); ctx.clip(); }
+    if (!M) M = matrix(qrText());
+    side === 'back' ? drawOfficeBack(ctx) : drawOfficeFront(ctx);
+    ctx.restore();
+  }
+  let offFace = 'front';
+  document.querySelectorAll('#offFaceSeg button').forEach(b => b.onclick = () => { offFace = b.dataset.f; renderOffice(); });
+  function renderOffice(){
+    if (!$('officeView') || $('officeView').hidden) return;
+    $('offSideF').hidden = offFace !== 'front'; $('offSideB').hidden = offFace !== 'back';
+    document.querySelectorAll('#offFaceSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === offFace));
+    offPaint($('offFront'), 'front', $('offFront').width / OW, true);
+    offPaint($('offBack'), 'back', $('offBack').width / OW, true);
+  }
+  // 600 dpi: 54 mm is 1276 px
+  function offCanvas(side){
+    const cv = document.createElement('canvas'), k = 1276 / OW;
+    cv.width = 1276; cv.height = Math.round(OH * k); offPaint(cv, side, k, false); return cv;
+  }
+  function offLoad(){ $('offId').value = OFF.empId; $('offCnic').value = OFF.cnic; $('offPhone').value = OFF.phone; $('offExp').value = OFF.expiry; }
+  [['offId','empId'],['offCnic','cnic'],['offPhone','phone'],['offExp','expiry']].forEach(([id, k]) =>
+    $(id).addEventListener('input', e => { OFF[k] = e.target.value; k === 'expiry' ? render() : renderOffice(); }));
+  $('offPhoto').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => offPhoto(rd.result); rd.readAsDataURL(f);
+  });
+  $('offPngF').onclick = () => offCanvas('front').toBlob(b => { save(b, fileSafe(person().name) + '-office-card-front.png'); toast('Front downloaded (600 dpi).'); });
+  $('offPngB').onclick = () => offCanvas('back').toBlob(b => { save(b, fileSafe(person().name) + '-office-card-back.png'); toast('Back downloaded (600 dpi).'); });
+  $('offPrint').onclick = () => {
+    const f = offCanvas('front').toDataURL('image/png'), b = offCanvas('back').toDataURL('image/png');
+    const w = window.open('', '_blank');
+    if (!w) return toast('Allow pop-ups to print the card sheet.', true);
+    const card = src => '<div class="c"><img src="' + src + '"><i class="m tl"></i><i class="m tr"></i><i class="m bl"></i><i class="m br"></i></div>';
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Office card - ' + (person().name || '').replace(/[<>&]/g, '') + '</title><style>' +
+      '@page{size:A4;margin:0}html,body{margin:0}body{display:flex;justify-content:center;gap:16mm;padding-top:24mm;font:9pt Arial,sans-serif}' +
+      '.c{position:relative;width:54mm;height:85.6mm}.c img{width:54mm;height:85.6mm;display:block}' +
+      '.m{position:absolute;width:5mm;height:5mm;border:0 solid #888}.tl{left:-6mm;top:-6mm;border-right-width:.2mm;border-bottom-width:.2mm}' +
+      '.tr{right:-6mm;top:-6mm;border-left-width:.2mm;border-bottom-width:.2mm}.bl{left:-6mm;bottom:-6mm;border-right-width:.2mm;border-top-width:.2mm}' +
+      '.br{right:-6mm;bottom:-6mm;border-left-width:.2mm;border-top-width:.2mm}' +
+      '</style></head><body>' + card(f) + card(b) + '<script>window.onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>');
+    w.document.close();
+  };
+
+  /* ---------- hover zoom ----------
+     Moving the mouse over a card shows that spot magnified in a pane beside
+     it, the way a shop shows a product photo. The magnified picture is the
+     card drawn again at print resolution, so the text stays sharp. Pointers
+     that cannot hover (phones) are left alone. */
+  const ZOOM = 2.6, ZP = 400;
+  const zPane = document.createElement('div'); zPane.className = 'zoompane'; document.body.appendChild(zPane);
+  const zLens = document.createElement('div'); zLens.className = 'zoomlens';
+  function bizCanvas(){
+    const cv = document.createElement('canvas'); cv.width = 1680; cv.height = 960;
+    const ctx = cv.getContext('2d'); ctx.scale(3,3);
+    (state.face === 'back' ? drawBackAr : drawFront)(ctx, THEMES[state.theme], person());
+    return cv;
+  }
+  function zoomOn(host, target, make){
+    host.classList.add('zoomable');
+    let box = null;
+    const place = e => {
+      if (!box) return;
+      const r = target().getBoundingClientRect(), hr = host.getBoundingClientRect();
+      if (!r.width) return;
+      const x = Math.min(Math.max(e.clientX - r.left, 0), r.width), y = Math.min(Math.max(e.clientY - r.top, 0), r.height);
+      const bw = r.width * ZOOM, bh = r.height * ZOOM;
+      const pw = Math.min(ZP, bw), ph = Math.min(ZP, bh);
+      zPane.style.width = pw + 'px'; zPane.style.height = ph + 'px';
+      zPane.style.backgroundSize = bw + 'px ' + bh + 'px';
+      zPane.style.backgroundPosition = (-Math.min(Math.max(x*ZOOM - pw/2, 0), bw - pw)) + 'px ' + (-Math.min(Math.max(y*ZOOM - ph/2, 0), bh - ph)) + 'px';
+      // beside the card: right if it fits, else left, else over it
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      let left = r.right + 16;
+      if (left + pw > vw - 8) left = r.left - 16 - pw;
+      if (left < 8) left = Math.min(Math.max(r.left + (r.width - pw)/2, 8), vw - pw - 8);
+      zPane.style.left = left + 'px';
+      zPane.style.top = Math.min(Math.max(r.top, 8), Math.max(8, vh - ph - 8)) + 'px';
+      // the lens marks the part being shown
+      const lw = pw / ZOOM, lh = ph / ZOOM;
+      zLens.style.width = lw + 'px'; zLens.style.height = lh + 'px';
+      zLens.style.left = (r.left - hr.left + Math.min(Math.max(x - lw/2, 0), r.width - lw)) + 'px';
+      zLens.style.top = (r.top - hr.top + Math.min(Math.max(y - lh/2, 0), r.height - lh)) + 'px';
+    };
+    host.addEventListener('mouseenter', e => {
+      if (matchMedia('(hover: none)').matches) return;
+      try { zPane.style.backgroundImage = 'url(' + make().toDataURL('image/png') + ')'; } catch(err){ return; }
+      box = true; host.appendChild(zLens);
+      zPane.style.display = 'block'; zLens.style.display = 'block'; place(e);
+    });
+    host.addEventListener('mousemove', place);
+    host.addEventListener('mouseleave', () => { box = null; zPane.style.display = 'none'; zLens.style.display = 'none'; });
+  }
+  zoomOn($('fit'), () => $('card'), bizCanvas);
+  zoomOn($('offSideF'), () => $('offFront'), () => offCanvas('front'));
+  zoomOn($('offSideB'), () => $('offBack'), () => offCanvas('back'));
   /* ---------- inside the ERP ----------
      ?embed=hr   the employee form: HR sets this person's card up, and every
                  change is sent back to the form, which saves it with the
@@ -976,10 +1253,22 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
                  themselves are HR's.
      The ERP hands the person in with a message from the same origin. */
   const EMBED = new URLSearchParams(location.search).get('embed');
+  function offTake(o){
+    if (!o) return;
+    ['empId','cnic','phone'].forEach(k => { if (o[k] != null) OFF[k] = String(o[k]); });
+    // the ERP's Photograph is the card's photo: a new one replaces it and
+    // none clears it, as Photo & Documents shows
+    offLoad(); if (o.photo !== undefined) offPhoto(o.photo || ''); else renderOffice();
+  }
+  /* The office card: HR sets it up on the employee form (embed=hr); on
+     "My card" (embed=self) the person sees and prints their own, with the
+     ID, NIC and photo the server returns for them alone. */
+  $('viewSeg').querySelector('[data-v=office]').hidden = false;
   if (EMBED){
     document.body.classList.add('embed', 'embed-' + EMBED);
     const prefs = () => ({theme:state.theme, mode:state.mode, face:state.face,
-      sig:{layout:sig.layout, accent:sig.accent, ar:sig.ar, disc:sig.disc, logoUrl:sig.logoUrl}});
+      sig:{layout:sig.layout, accent:sig.accent, ar:sig.ar, disc:sig.disc, logoUrl:sig.logoUrl},
+      office:{expiry:OFF.expiry}});
     let quiet = true;
     const tell = () => { if (!quiet && EMBED === 'hr') parent.postMessage({type:'ptis-card-change', person:JSON.parse(JSON.stringify(person())), company:JSON.parse(JSON.stringify(co)), prefs:prefs()}, location.origin); };
     const baseRender = render, baseSig = renderSig;
@@ -992,6 +1281,7 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
     window.addEventListener('message', e => {
       if (e.origin !== location.origin) return;
       const d = e.data || {};
+      if (d.type === 'ptis-card-office'){ offTake(d.office); return; }
       if (d.type !== 'ptis-card' || !d.person) return;
       quiet = true;
       const p = Object.assign({name:'', nameAr:'', role:'', roleAr:'', email:'', location:'', locationAr:'', phones:[]}, d.person);
@@ -1002,6 +1292,8 @@ body.embed-self .grid{grid-template-columns:minmax(0,1fr)}
       if (pr.theme && THEMES[pr.theme]) state.theme = pr.theme;
       if (pr.mode) state.mode = pr.mode;
       if (pr.sig) Object.assign(sig, pr.sig);
+      if (pr.office && pr.office.expiry) OFF.expiry = pr.office.expiry;
+      offTake(d.office);
       $('sigAr').checked = !!sig.ar; $('sigDisc').checked = !!sig.disc; $('logoUrl').value = sig.logoUrl || '';
       load(); setView(d.view || sig.view || 'card'); render();
       quiet = false;

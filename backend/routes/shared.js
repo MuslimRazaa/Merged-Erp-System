@@ -73,12 +73,14 @@ const PROFILE_FIELD_MAP = Object.fromEntries(PROFILE_COLUMNS.map((c) => [c.repla
 
 // The signed-in person's own business card - what the "My Card & Signature"
 // page shows. Anyone signed in may read their OWN card and nothing else:
-// name, title, work email, phone and office, plus the card HR set up. No
-// salary, bank or NIC, which the HR-only GET /employees carries.
+// name, title, work email, phone and office, plus the card HR set up, and
+// for the office ID card their own Employee ID and NIC (their own only -
+// nobody else's). No salary or bank, which the HR-only GET /employees carries.
 router.get('/me/card', async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT e.full_name, e.email, e.location, p.first_name, p.last_name, p.designation,
-            p.phone_code, p.phone_number, p.business_card
+    `SELECT e.full_name, e.email, e.location, e.employee_id, p.first_name, p.last_name, p.designation,
+            p.phone_code, p.phone_number, p.nic_number, p.business_card,
+            (SELECT COUNT(*) FROM erp_employee_files f WHERE f.employee_id = e.id AND f.category = 'Photo') AS photos
        FROM employees e LEFT JOIN erp_employee_profile p ON p.employee_id = e.id
       WHERE e.id = ? LIMIT 1`, [req.erpUser.id]);
   const r = rows[0];
@@ -88,7 +90,20 @@ router.get('/me/card', async (req, res) => {
     designation: r.designation || '', email: r.email || '', location: r.location || '',
     phone: [r.phone_code, r.phone_number].filter(Boolean).join(' ').trim(),
     card: objOf(r.business_card),
+    employeeId: r.employee_id || '', nic: r.nic_number || '', hasPhoto: Number(r.photos) > 0,
   });
+});
+
+// The signed-in person's own profile photo, for their office ID card. Only
+// ever their own: the id comes from the sign-in, never from the request.
+router.get('/me/photo', async (req, res) => {
+  const [rows] = await pool.query(
+    "SELECT mime_type, file_data FROM erp_employee_files WHERE employee_id = ? AND category = 'Photo' ORDER BY id DESC LIMIT 1",
+    [req.erpUser.id]);
+  if (!rows.length) return res.status(404).json({ error: 'No photo.' });
+  res.setHeader('Content-Type', rows[0].mime_type || 'image/jpeg');
+  res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+  res.send(rows[0].file_data);
 });
 
 // Minimal employee directory — no salary/profile/PII, just enough to
