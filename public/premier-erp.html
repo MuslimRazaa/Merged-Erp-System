@@ -142,6 +142,27 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .kpi:nth-child(4n+3){--kt:#F1F1F4;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314141C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
 .kpi:nth-child(4n+4){--kt:#FEF3E2;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D97706' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2'/%3E%3Cpath d='M16 2.5v4M8 2.5v4M3 10h18'/%3E%3C/svg%3E")}
 .kpi b.warn{color:var(--rose)}
+/* ---------- Quotations stat cards + Quotation Report ---------- */
+.kpi.qk-won{--kt:#E6F7F5;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D9488' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'/%3E%3C/svg%3E")}
+.kpi.qk-sent{--kt:#ECFDF3;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316A34A' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4z'/%3E%3C/svg%3E")}
+.kpi.qk-lost{--kt:#FCECEA;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2372B' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E")}
+.kpi.qk-draft{--kt:#FEF6E7;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B45309' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E")}
+.kpi.qk-amt{--kt:#FFF1F3;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D7263D' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M6 12h.01M18 12h.01'/%3E%3C/svg%3E")}
+.kpi.qk-cli{--kt:#F1F1F4;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314141C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'/%3E%3C/svg%3E")}
+.kpi.qk-click{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.kpi.qk-click:hover{border-color:#F3B8C1;transform:translateY(-1px)}
+.kpi.qk-on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(215,38,61,.18),var(--shadow)}
+.kpis.qk-grid{grid-template-columns:repeat(4,minmax(130px,1fr)) minmax(240px,1.8fr) minmax(130px,1fr)}
+@media (max-width:1250px){.kpis.qk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.kpis.qk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .qk-amt{font-size:19px;white-space:nowrap}
+.kpi .qk-sub{display:block;font-size:12px;font-weight:700;color:var(--soft);font-family:inherit;letter-spacing:0}
+.qtr-tbl td{vertical-align:top}
+.qtr-sub{min-width:200px;max-width:340px}
+.qtr-chips{display:flex;flex-wrap:wrap;gap:5px;min-width:180px;max-width:420px}
+.qtr-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:999px;background:#F1F1F4;color:var(--ink,#14141C);font-size:12px;font-weight:600;line-height:1.35;border:1px solid transparent;cursor:default}
+.qtr-chip b{color:var(--soft);font-weight:700}
+.qtr-chip.won{background:#E6F7F5;color:#0D7A70;border-color:#B5E6DF}
 /* ---------- Live Attendance ---------- */
 .att-tabs{display:flex;gap:4px;background:var(--bg2,#F3F4F6);border-radius:10px;padding:4px;width:max-content;margin-bottom:16px}
 .att-tab{padding:7px 16px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--soft);background:transparent}
@@ -2226,7 +2247,7 @@ function roleText(role){return String(role||'').split(',').map(s=>grpLabel(s.tri
 const GROUPS=['Home','CRM','Sales & AR','Inventory','Procurement','Fixed Assets','Human Resources','Compliance','Accounting','Inspection'];
 const EXTRA_NAV={
   'Home':[{id:'dashboard',ic:'⌂',name:'Dashboard'},{id:'leave_requests',ic:'☐',name:'Leave Requests'},{id:'overtime',ic:'⏱',name:'Remote Work Attendance'},{id:'my_card',ic:'▭',name:'My Card & Signature'},{id:'ncr_home',ic:'⚠',name:'NCR / CAPA',when:()=>NCR_BOX.items.length>0&&!canSee('Compliance')}],
-  'CRM':[{id:'crm_customers',ic:'◆',name:'Customers'},{id:'crm_services',ic:'⚙',name:'Service Catalogue'},{id:'crm_quotations',ic:'▤',name:'Quotations'}],
+  'CRM':[{id:'crm_customers',ic:'◆',name:'Customers'},{id:'crm_services',ic:'⚙',name:'Service Catalogue'},{id:'crm_quotations',ic:'▤',name:'Quotations'},{id:'crm_qt_report',ic:'▦',name:'Quotation Report'}],
   'Inventory':[{id:'inv_stock_report',ic:'📊',name:'Stock Reports'},{id:'inv_stock_txn_report',ic:'🧾',name:'Stock Transaction Report'}],
   // RFQ used to live under CRM > Quotations — now its own Procurement
   // screen. Not linked to Quotations for now (decided separately, later).
@@ -2274,7 +2295,7 @@ function bootGoTake(){
 // A group not listed here keeps the old default (all EXTRA_NAV items,
 // then all MODULES items, each in their own definition order).
 const GROUP_NAV_ORDER={
-  'CRM':['crm_customers','crm_services','leads','activities','crm_quotations'],
+  'CRM':['crm_customers','crm_services','leads','activities','crm_quotations','crm_qt_report'],
   'Inspection':['insp_report','insp_list','woalloc','insplocs','contracts','workorders','insp_wo_view','insp_map'],
   'Inventory':['items','stockmoves','assets','inv_stock_report','inv_stock_txn_report'],
 };
@@ -2904,7 +2925,7 @@ function navSvg(name){
 // sidebar route / module key -> icon (anything unmapped keeps its old glyph)
 const NAV_ICON={
   dashboard:'home',leave_requests:'calcheck',overtime:'clock',my_card:'mail',ncr_home:'alert',
-  crm_customers:'users',crm_services:'cog',leads:'target',activities:'activity',crm_quotations:'filetext',salesorders:'cart',
+  crm_customers:'users',crm_services:'cog',leads:'target',activities:'activity',crm_quotations:'filetext',crm_qt_report:'chart',salesorders:'cart',
   invoices:'receipt',receipts:'download',
   items:'package',stockmoves:'swap',inv_stock_report:'chart',inv_stock_txn_report:'list',
   crm_rfqs:'mail',purchaseorders:'clipboard',grns:'truck',vendorbills:'filetext',payments:'wallet',
@@ -8357,7 +8378,7 @@ function crmQtSelectStyle(status){
 }
 async function renderCrmQuotations(){
   const c=document.getElementById('content');
-  c.innerHTML='<div class="card"><div class="card-h">Quotations'+
+  c.innerHTML='<div class="kpis qk-grid" id="crmqt-kpis"></div><div class="card"><div class="card-h">Quotations'+
    '<span style="margin-left:auto;display:flex;gap:8px"><input id="crmqt-search" placeholder="Search quotation no., customer…" oninput="crmFilterQuotations()" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:200px">'+
    '<button class="btn ghost" onclick="crmOpenTermsEditor()">Terms Template</button>'+
    '<button class="btn ghost" onclick="go(\'crm_quotation_recyclebin\')">🗑 Recycle Bin</button>'+
@@ -8372,7 +8393,8 @@ async function renderCrmQuotations(){
 }
 function crmFilterQuotations(){
   const qEl=document.getElementById('crmqt-search');const q=qEl?qEl.value.trim().toLowerCase():'';
-  const rows=CRM_QUOTATIONS.filter(r=>!q||[r.quotationNo,r.customerName,r.serviceType,r.subject].some(v=>(v||'').toLowerCase().includes(q)));
+  crmQtStatsRender();
+  const rows=CRM_QUOTATIONS.filter(r=>(!CRM_QT_STATF||r.status===CRM_QT_STATF)&&(!q||[r.quotationNo,r.customerName,r.serviceType,r.subject].some(v=>(v||'').toLowerCase().includes(q))));
   // Status changes right here in the list — not inside Edit any more (see
   // crmQtnStatusChange()).
   const statusSel=r=>'<select onclick="event.stopPropagation()" onchange="event.stopPropagation();crmQtnStatusChange('+r.id+',this.value,this)" style="'+crmQtSelectStyle(r.status)+'">'+
@@ -8387,7 +8409,138 @@ function crmFilterQuotations(){
      '<button class="btn ghost small" style="color:#b42318" onclick="event.stopPropagation();crmQtnQuickDelete('+r.id+',\''+esc(r.quotationNo||'').replace(/\x27/g,"")+'\')">Delete</button>'+
     '</td></tr>').join('')+
    '</tbody></table>';
-  const el=document.getElementById('crmqt-list');if(el)el.innerHTML=rows.length?body:'<div class="empty">No quotations yet — use "+ Add Quotation".</div>';
+  const el=document.getElementById('crmqt-list');if(el)el.innerHTML=rows.length?body:'<div class="empty">'+(CRM_QUOTATIONS.length?'No quotations match'+(CRM_QT_STATF?' — showing '+esc(CRM_QT_STATF)+' only (click the card again to show all)':'')+'.':'No quotations yet — use "+ Add Quotation".')+'</div>';
+}
+/* ---- Quotations: stat cards ----
+   Counted over every quotation in the list (not just what the search box
+   shows). Won / Sent / Lost / Draft cards are also a filter: click one to
+   show only that status in the table, click it again to show all. */
+let CRM_QT_STATF='';
+function crmQtWonTotals(rows){
+  const by={};
+  rows.filter(r=>r.status==='Won').forEach(r=>{const c=r.currency||'';by[c]=(by[c]||0)+(+r.grandTotal||0);});
+  return Object.keys(by).sort((a,b)=>by[b]-by[a]).map(c=>({cur:c,amt:by[c]}));
+}
+function crmQtStatsRender(){
+  const el=document.getElementById('crmqt-kpis');if(!el)return;
+  const all=CRM_QUOTATIONS,n=s=>all.filter(r=>r.status===s).length;
+  const card=(cls,label,val,status)=>'<div class="kpi '+cls+(status?' qk-click'+(CRM_QT_STATF===status?' qk-on':''):'')+'"'+
+    (status?' role="button" tabindex="0" title="'+(CRM_QT_STATF===status?'Show all quotations':'Show only '+status+' quotations')+'" onclick="crmQtStatFilter(\''+status+'\')" onkeydown="if(event.key===\'Enter\')crmQtStatFilter(\''+status+'\')"':'')+
+    '><span>'+label+'</span><b>'+val+'</b></div>';
+  const won=crmQtWonTotals(all);
+  const amt=won.length?won.map((w,i)=>i?'<small class="qk-sub">'+esc(w.cur)+' '+crmMoney(w.amt)+'</small>':(w.cur?esc(w.cur)+' ':'')+crmMoney(w.amt)).join(''):'0.00';
+  const clients=new Set(all.map(r=>r.customerId||r.customerName).filter(Boolean)).size;
+  el.innerHTML=card('qk-won','No. of Won',n('Won'),'Won')+card('qk-sent','No. of Sent',n('Sent'),'Sent')+
+    card('qk-lost','No. of Lost',n('Lost'),'Lost')+card('qk-draft','No. of Draft',n('Draft'),'Draft')+
+    card('qk-amt','Total Won Amount','<span class="qk-amt">'+amt+'</span>')+card('qk-cli','Total Clients',clients);
+}
+function crmQtStatFilter(s){CRM_QT_STATF=CRM_QT_STATF===s?'':s;crmFilterQuotations();}
+
+/* ================= CRM: Quotation Report =================
+   One row per Service (Equipment) + Category (Standard) + Sub Category
+   (Item Description) that appears on any quotation line, with the clients
+   it was quoted to. Built from the same /api/crm/quotations list the
+   Quotations screen uses (it carries every line), so nothing new on the
+   server. Only each quotation's current Rev is counted. */
+let QTR={q:'',svc:'',cat:'',client:'',status:'',from:'',to:''};
+async function renderCrmQtReport(){
+  const c=document.getElementById('content');
+  c.innerHTML='<div class="kpis" id="qtr-kpis"></div>'+
+   '<div class="card"><div class="card-h">Quotation Report<span class="hint" style="font-weight:400"> — every Service · Category · Sub Category quoted, and the clients it was quoted to</span>'+
+    '<span style="margin-left:auto"><button class="btn ghost" onclick="qtrXlsx()">↓ Excel</button></span></div>'+
+   '<div class="card-b"><div id="qtr-filters"></div><div class="tblwrap" id="qtr-table"><div class="empty">Loading…</div></div></div></div>';
+  try{
+    CRM_QUOTATIONS=await api('/api/crm/quotations');
+    qtrFilters();qtrRefresh();
+  }catch(e){const t=document.getElementById('qtr-table');if(t)t.innerHTML='<div class="empty">Failed to load: '+esc(e.message)+'</div>';}
+}
+const qtrSvc=it=>it.equipmentName||'',qtrCat=it=>it.standardName||'',qtrSub=it=>it.itemDescription||'';
+function qtrFilters(){
+  const z=document.getElementById('qtr-filters');if(!z)return;
+  const lines=CRM_QUOTATIONS.flatMap(r=>r.items||[]);
+  const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y));
+  const svcs=uniq(lines.map(qtrSvc));
+  if(QTR.svc&&!svcs.includes(QTR.svc))QTR.svc='';
+  const cats=uniq(lines.filter(it=>!QTR.svc||qtrSvc(it)===QTR.svc).map(qtrCat));
+  if(QTR.cat&&!cats.includes(QTR.cat))QTR.cat='';
+  const clients=uniq(CRM_QUOTATIONS.map(r=>r.customerName));
+  const statuses=CRM_QT_STATUSES.concat(uniq(CRM_QUOTATIONS.map(r=>r.status)).filter(s=>!CRM_QT_STATUSES.includes(s)));
+  const ctl='padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
+  const opt=(v,label,cur)=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';
+  const lab=(t,inner,extra)=>'<label class="hint" style="display:flex;flex-direction:column;gap:3px;margin:0'+(extra||'')+'">'+t+inner+'</label>';
+  const sel=(key,all,list,w)=>'<select style="'+ctl+';max-width:'+(w||220)+'px" onchange="QTR.'+key+'=this.value;'+(key==='svc'?'qtrFilters();':'')+'qtrRefresh()">'+opt('',all,QTR[key])+list.map(v=>opt(v,v,QTR[key])).join('')+'</select>';
+  z.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'+
+    lab('Search','<input type="search" id="qtr-q" style="'+ctl+'" placeholder="Service, category, description, client, quotation no." value="'+esc(QTR.q)+'" oninput="QTR.q=this.value;qtrRefresh()">',';flex:1;min-width:220px')+
+    lab('Service',sel('svc','All services',svcs))+
+    lab('Category',sel('cat','All categories',cats))+
+    lab('Client',sel('client','All clients',clients))+
+    lab('Status',sel('status','All statuses',statuses,150))+
+    lab('From','<input type="date" style="'+ctl+'" value="'+esc(QTR.from)+'" onchange="QTR.from=this.value;qtrRefresh()">')+
+    lab('To','<input type="date" style="'+ctl+'" value="'+esc(QTR.to)+'" onchange="QTR.to=this.value;qtrRefresh()">')+
+    '<button class="btn ghost small" onclick="QTR={q:\'\',svc:\'\',cat:\'\',client:\'\',status:\'\',from:\'\',to:\'\'};qtrFilters();qtrRefresh()">Clear</button>'+
+   '</div>';
+}
+function qtrRows(){
+  const f=QTR,q=(f.q||'').trim().toLowerCase();
+  const qts=CRM_QUOTATIONS.filter(r=>(!f.status||r.status===f.status)&&(!f.client||r.customerName===f.client)&&
+    (!f.from||(r.quotationDate||'')>=f.from)&&(!f.to||(r.quotationDate||'')<=f.to));
+  const map=new Map();
+  qts.forEach(r=>(r.items||[]).forEach(it=>{
+    const svc=qtrSvc(it),cat=qtrCat(it),sub=qtrSub(it);
+    if(!svc&&!cat&&!sub)return;
+    if((f.svc&&svc!==f.svc)||(f.cat&&cat!==f.cat))return;
+    const key=svc+'\u0001'+cat+'\u0001'+sub;
+    let g=map.get(key);
+    if(!g){g={svc,cat,sub,clients:new Map(),qtns:new Map(),amt:{}};map.set(key,g);}
+    const cn=r.customerName||'—';
+    let cl=g.clients.get(cn);if(!cl){cl={name:cn,qtns:new Map()};g.clients.set(cn,cl);}
+    cl.qtns.set(r.id,{no:r.quotationNo||('#'+r.id),status:r.status});
+    g.qtns.set(r.id,{no:r.quotationNo||'',status:r.status});
+    const cur=r.currency||'';g.amt[cur]=(g.amt[cur]||0)+(+it.total||0);
+  }));
+  let rows=[...map.values()];
+  if(q)rows=rows.filter(g=>[g.svc,g.cat,g.sub,...g.clients.keys(),...[...g.qtns.values()].map(x=>x.no)].some(v=>String(v||'').toLowerCase().includes(q)));
+  const cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+  return rows.sort((a,b)=>cmp(a.svc,b.svc)||cmp(a.cat,b.cat)||cmp(a.sub,b.sub));
+}
+const qtrWon=g=>[...g.qtns.values()].filter(x=>x.status==='Won').length;
+function qtrAmtHtml(amt){
+  const k=Object.keys(amt).filter(c=>amt[c]);
+  if(!k.length)return '<span class="hint">—</span>';
+  return k.sort((a,b)=>amt[b]-amt[a]).map(c=>'<div style="white-space:nowrap">'+(c?esc(c)+' ':'')+crmMoney(amt[c])+'</div>').join('');
+}
+const qtrAmtText=amt=>Object.keys(amt).filter(c=>amt[c]).map(c=>(c?c+' ':'')+crmMoney(amt[c])).join(' + ');
+function qtrRefresh(){
+  const rows=qtrRows();
+  const qset=new Set(),cset=new Set(),wset=new Set();
+  rows.forEach(g=>{g.qtns.forEach((x,id)=>{qset.add(id);if(x.status==='Won')wset.add(id);});g.clients.forEach((_,n)=>cset.add(n));});
+  const k=document.getElementById('qtr-kpis');
+  if(k)k.innerHTML='<div class="kpi"><span>Service lines</span><b>'+rows.length+'</b></div>'+
+   '<div class="kpi"><span>Quotations</span><b>'+qset.size+'</b></div>'+
+   '<div class="kpi"><span>Clients</span><b>'+cset.size+'</b></div>'+
+   '<div class="kpi"><span>Won quotations</span><b>'+wset.size+'</b></div>';
+  const t=document.getElementById('qtr-table');if(!t)return;
+  const chip=cl=>{
+    const list=[...cl.qtns.values()],won=list.some(x=>x.status==='Won');
+    return '<span class="qtr-chip'+(won?' won':'')+'" title="'+esc(list.map(x=>x.no+' ('+(x.status||'—')+')').join(', '))+'">'+esc(cl.name)+(list.length>1?' <b>×'+list.length+'</b>':'')+'</span>';
+  };
+  t.innerHTML='<table class="qtr-tbl"><thead><tr><th>#</th><th>Service</th><th>Category</th><th>Sub Category (Description)</th><th>Clients</th><th class="num">Quotations</th><th class="num">Won</th><th class="num">Quoted Amount</th></tr></thead><tbody>'+
+   (rows.length?rows.map((g,i)=>'<tr><td class="hint">'+(i+1)+'</td><td><b>'+(esc(g.svc)||'<span class="hint">—</span>')+'</b></td><td>'+(esc(g.cat)||'<span class="hint">—</span>')+'</td>'+
+     '<td class="qtr-sub">'+(esc(g.sub)||'<span class="hint">—</span>')+'</td>'+
+     '<td><div class="qtr-chips">'+[...g.clients.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(chip).join('')+'</div></td>'+
+     '<td class="num">'+g.qtns.size+'</td><td class="num">'+(qtrWon(g)?'<b style="color:var(--teal)">'+qtrWon(g)+'</b>':'0')+'</td>'+
+     '<td class="num">'+qtrAmtHtml(g.amt)+'</td></tr>').join('')
+    :'<tr><td colspan="8" class="empty">'+(CRM_QUOTATIONS.length?'No quoted services match these filters.':'No quotations yet.')+'</td></tr>')+
+   '</tbody></table>';
+}
+function qtrXlsx(){
+  const rows=qtrRows();
+  if(!rows.length)return toast('Nothing to export — no rows match these filters.','err');
+  const grid=[['#','Service','Category','Sub Category (Description)','Clients','Quotations','Won','Quoted Amount']].concat(rows.map((g,i)=>[
+    i+1,g.svc,g.cat,g.sub,
+    [...g.clients.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(cl=>cl.name+(cl.qtns.size>1?' (×'+cl.qtns.size+')':'')).join('; '),
+    g.qtns.size,qtrWon(g),qtrAmtText(g.amt)]));
+  dlXlsx(buildXlsxBlob(grid),'Quotation-Report-'+today()+'.xlsx');
 }
 async function crmQtnQuickDelete(id,quotationNo){
   if(!confirm('Delete Quotation '+(quotationNo||'')+'? You can restore it from the Recycle Bin.'))return;
@@ -8403,6 +8556,7 @@ async function crmQtnStatusChange(id,status,selEl){
   try{
     await api('/api/crm/quotations/'+id,{method:'PUT',body:JSON.stringify({status})});
     const r=CRM_QUOTATIONS.find(x=>x.id===id);if(r)r.status=status;
+    crmQtStatsRender();
     toast('Status updated.','ok');
   }catch(e){toast(e.message,'err');crmFilterQuotations();}
 }
@@ -21743,7 +21897,7 @@ function renderInspMap(){
    :'<div class="empty">No contracts or work orders yet. Add clients under CRM, then create contracts and work orders in the Inspection section.</div>')+
   '</div></div>';
 }
-const TITLES={dashboard:['Home','Dashboard'],ncr_home:['Home','NCR / CAPA'],my_card:['Home','My Card & Signature'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
+const TITLES={dashboard:['Home','Dashboard'],ncr_home:['Home','NCR / CAPA'],my_card:['Home','My Card & Signature'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_qt_report:['CRM','Quotation Report'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
 function render(){
   let crumb,title;
   if(!SESSION){return;}
@@ -21757,7 +21911,7 @@ function render(){
   if(route.startsWith('m_')){const m=MODULES[modKey()];crumb=m.g;title=m.name;renderModule();}
   else{
     const t=TITLES[route]||['Home','Dashboard'];crumb=t[0];title=t[1];
-    ({dashboard:renderDashboard,ncr_home:renderNcrHome,my_card:renderMyCard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
+    ({dashboard:renderDashboard,ncr_home:renderNcrHome,my_card:renderMyCard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_qt_report:renderCrmQtReport,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
   }
   document.getElementById('crumb').textContent=crumb.toUpperCase();
   document.getElementById('title').textContent=title;
