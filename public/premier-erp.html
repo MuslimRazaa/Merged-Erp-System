@@ -1607,15 +1607,6 @@ const REFIN=(k,l,coll,dk,on,by)=>({k,l,t:'ref',coll,dk,narrowOn:on,narrowBy:by})
 // that stay open while you tick several, instead of pick-one-and-close).
 const REFM=(k,l,coll,dk)=>({k,l,t:'refm',coll,dk});
 function C(k,l,fn){return {k,l,t:'computed',fn};}
-function trainingStatus(r){
-  if(!r.date)return 'Planned'; // not completed yet
-  if(!r.expiry)return 'Valid'; // completed, nothing to expire
-  const days=Math.round((new Date(r.expiry+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000);
-  if(days<0)return 'Expired';
-  if(days<=30)return 'Expiring';
-  return 'Valid';
-}
-function trainingStatusRank(s){return {Expired:0,Expiring:1,Planned:2,Valid:3}[s]??4;}
 
 /* ============ generic collection modules ============ */
 /* Each: key, name, group, icon, fields, list (cols in table), badge, kpi */
@@ -2185,17 +2176,23 @@ workorders:{g:'Inspection',ic:'✎',name:'Work Orders',att:1,wlist:true,onPick:{
     if(woAllocNumbers().indexOf(no)>=0)return null;
     return 'Work order number '+no+' is not allocated to you. '+woAllocWhy();
   }},
+/* Course / qualification is a pick: a Course asks for its Credit Hours, a
+   Qualification for the Institute (showIf). The title stays in `course` and
+   the two dates keep their old keys (date = Start, expiry = End), so records
+   saved before this still show their title and dates. */
 trainings:{g:'Human Resources',ic:'✎',name:'Training & Competence',cols:2,att:1,list_presorted:true,
-  fields:[REF('emp','Employee','employees','name'),T('course','Course / qualification'),T('provider','Provider'),D('date','Date completed'),D('expiry','Expiry date (leave blank if it never expires)'),T('certno','Certificate no.'),
-    C('status','Status',trainingStatus)],
-  list:['emp','course','provider','date','expiry','status'],
-  // Newest-relevant first: an expired/expiring cert should be the first thing
-  // HR sees, not buried under whatever was entered first.
-  sort:(a,b)=>trainingStatusRank(trainingStatus(a))-trainingStatusRank(trainingStatus(b))||String(b.date||'').localeCompare(String(a.date||'')),
-  badge:r=>trainingStatus(r),
-  kpi:d=>[{n:d.filter(r=>trainingStatus(r)==='Expired').length,l:'Expired certs',warn:1},
-    {n:d.filter(r=>trainingStatus(r)==='Expiring').length,l:'Expiring within 30 days',warn:1},
-    {n:d.filter(r=>trainingStatus(r)==='Planned').length,l:'Not yet completed'}]},
+  fields:[REF('emp','Employee','employees','name'),S('ctype','Course / qualification',['Course','Qualification']),T('course','Title / name'),
+    {...N('credits','Credit hours'),showIf:{field:'ctype',values:['Course']}},
+    {...T('institute','Institute'),showIf:{field:'ctype',values:['Qualification']}},
+    T('provider','Provider'),D('date','Start date'),D('expiry','End date'),T('certno','Certificate no.')],
+  list:['emp','ctype','course','credits','institute','provider','date','expiry'],
+  cellHtml:{credits:r=>r.credits===''||r.credits==null?'':esc(String(+r.credits))},
+  // newest start date first; no date yet goes last
+  sort:(a,b)=>(!a.date)-(!b.date)||String(b.date||'').localeCompare(String(a.date||'')),
+  rule:v=>v.date&&v.expiry&&v.expiry<v.date?'End date cannot be before the Start date.':null,
+  kpi:d=>[{n:d.length,l:'Total records'},{n:d.filter(r=>r.ctype==='Course').length,l:'Courses'},
+    {n:d.filter(r=>r.ctype==='Qualification').length,l:'Qualifications'},
+    {n:Math.round(d.filter(r=>r.ctype==='Course').reduce((t,r)=>t+(+r.credits||0),0)*10)/10,l:'Credit hours (courses)'}]},
 /* ---------------- COMPLIANCE ---------------- */
 docs:{g:'Compliance',ic:'§',name:'Controlled Documents',fields:[T('docno','Doc no.','IMS-POL-001'),T('title','Title'),SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','Other']),S('dtype','Type',['Manual','Procedure','Work instruction','Form','Policy','Plan']),T('rev','Revision','0'),D('effdate','Effective date'),D('review','Next review'),T('owner','Owner'),S('status','Status',['Draft','Under review','Approved','Obsolete'])],list:['sno','docno','title','std','dtype','rev','review','status'],list_presorted:1,sort:docOrder,
   tabs:[{id:'all',name:'All'},{id:'pol',name:'Policy',test:r=>docKind(r)===0},{id:'pro',name:'Procedure',test:r=>docKind(r)===1},{id:'form',name:'Forms',test:r=>docKind(r)===2}],badge:r=>r.status,kpi:d=>[{n:d.filter(r=>r.status==='Approved').length,l:'Approved documents'}]},
