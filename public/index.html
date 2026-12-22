@@ -2175,8 +2175,8 @@ audits:{g:'Compliance',ic:'☑',name:'Audits',fields:[T('no','Audit no.','AUD-20
    them (backend/routes/ncr.js). They are listed for the modal and the table. */
 ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',rowActs:'ncrActs',onPick:{rpname:p=>ncrReporterPicked(p)},fields:[
   {...T('no','CAR No.'),req:1,head:'<b>SECTION A</b>Reporting Personnel'},
-  {...REF('rpname','Name of Reporting Personnel','employees','name'),req:1,auto:1,fn:()=>SESSION?SESSION.name:'',optLabel:n=>ncrPersonLabel(n)},
-  {...REF('rpdept','Department of Reporting Personnel','shared_departments','name'),req:1,auto:1,fn:()=>ncrDeptOf(SESSION?SESSION.name:'')},
+  {...REF('rpname','Name of Reporting Personnel','employees','name'),req:1,auto:1,free:1,fn:()=>SESSION?SESSION.name:'',optLabel:n=>ncrPersonLabel(n)},
+  {...REF('rpdept','Department of Reporting Personnel','shared_departments','name'),req:1,auto:1,free:1,fn:()=>ncrDeptOf(SESSION?SESSION.name:'')},
   {...D('date','Reporting Date'),req:1,auto:1,fn:()=>today()},
   {...REF('cdept','Concerned Department','shared_departments','name'),req:1,free:1},
   {...REF('cperson','Name of Concerned Dept. Personnel','employees','name'),req:1,free:1,optLabel:n=>ncrPersonLabel(n)},
