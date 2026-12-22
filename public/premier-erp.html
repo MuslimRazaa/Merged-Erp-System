@@ -5381,7 +5381,7 @@ const EMP_PHONE_COUNTRIES=[
        which returns their own and nobody else's - and copies or downloads
        the card, the QR, the contact and the email signature.
    The frame and this page talk by postMessage, same origin only. */
-let EMP_CARD=null,MY_CARD=null;
+let EMP_CARD=null,MY_CARD=null,MY_PHOTO_URL='';
 function cardFrameHtml(mode){
   return '<iframe class="cardframe" data-mode="'+mode+'" src="card-studio.html?embed='+mode+'" title="Card Studio" '+
     'style="width:100%;height:1100px;border:0;display:block;background:transparent"></iframe>';
@@ -5393,14 +5393,34 @@ function empCardFromForm(){
   return {name:[v('ef-first'),v('ef-last')].filter(Boolean).join(' '),role:v('ef-desig'),email:v('ef-email'),
     location:v('ef-loc'),phones:[{type:'Mobile',number:phone}],nameAr:'',roleAr:'',locationAr:''};
 }
+/* What the office (ID) card prints besides the name and title: the
+   Employee ID, NIC and phone as the form has them now, and the saved
+   Photograph from Photo & Documents: a newly picked one before it is
+   saved, else the saved one. HR only - the employee form is the only place
+   it goes. */
+function empOfficeFromForm(){
+  const v=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+  return {empId:v('ef-empid'),cnic:v('ef-nic'),
+    phone:[v('ef-phonecode'),v('ef-phonenumber')].filter(Boolean).join(' '),
+    photo:(typeof EMP_Q!=='undefined'&&EMP_Q.photoUrl)||(typeof EMP_SAVED_PHOTO_URL!=='undefined'&&EMP_SAVED_PHOTO_URL)||''};
+}
+/* Sends the office card on the Card tab the current ID, NIC, phone and
+   Photograph, so a photo picked, removed or deleted shows there at once. */
+function empOfficePush(){
+  document.querySelectorAll('iframe.cardframe[data-mode="hr"]').forEach(fr=>{
+    if(fr.contentWindow)fr.contentWindow.postMessage({type:'ptis-card-office',office:empOfficeFromForm()},location.origin);
+  });
+}
 function cardPayload(mode){
   if(mode==='hr'){
     const c=EMP_CARD||{};
-    return {type:'ptis-card',person:c.person||empCardFromForm(),company:c.company,prefs:c.prefs};
+    return {type:'ptis-card',person:c.person||empCardFromForm(),company:c.company,prefs:c.prefs,office:empOfficeFromForm()};
   }
   if(!MY_CARD)return null;
   const c=MY_CARD.card||{};
-  return {type:'ptis-card',company:c.company,prefs:c.prefs,person:c.person||{
+  return {type:'ptis-card',company:c.company,prefs:c.prefs,
+    office:{empId:MY_CARD.employeeId||'',cnic:MY_CARD.nic||'',phone:MY_CARD.phone||'',photo:MY_PHOTO_URL||''},
+    person:c.person||{
     name:MY_CARD.name,role:MY_CARD.designation,email:MY_CARD.email,location:MY_CARD.location,
     phones:[{type:'Mobile',number:MY_CARD.phone||''}],nameAr:'',roleAr:'',locationAr:''}};
 }
@@ -5429,6 +5449,14 @@ async function renderMyCard(){
     '<div class="card-b"><div id="mycard-note" class="hint" style="margin-bottom:8px">Loading your details…</div>'+cardFrameHtml('self')+'</div></div>';
   try{
     MY_CARD=await api('/api/shared/me/card');
+    // the office ID card prints the person's own photo
+    if(MY_CARD.hasPhoto){
+      try{
+        const b=await evFetchBlob('/api/shared/me/photo');
+        if(MY_PHOTO_URL)URL.revokeObjectURL(MY_PHOTO_URL);
+        MY_PHOTO_URL=URL.createObjectURL(b);
+      }catch(e){console.warn('own photo not loaded:',e.message);}
+    }
     const note=document.getElementById('mycard-note');
     if(note)note.innerHTML=MY_CARD.card?'Set up by HR. To change a detail on it, ask HR — it is kept with your employee record.'
       :'Made from your employee record. HR can set it up further under Human Resources › Employees › Card &amp; Mail Signature.';
@@ -5918,6 +5946,7 @@ function empDocsRefreshForm(){
   const cat=(document.getElementById('emp-doc-cat')||{}).value;
   box.innerHTML=empDocsFormHtml();
   if(cat){const s=document.getElementById('emp-doc-cat');if(s)s.value=cat;}
+  empOfficePush();   // the office card shows the Photograph shown here
 }
 function empPickPhoto(list){
   const f=list&&list[0];if(!f)return;
@@ -10076,6 +10105,29 @@ setInterval(()=>document.querySelectorAll('.selx.sxn').forEach(sxnSync),400);
   new MutationObserver(()=>{if(!sxnOn())return;cancelAnimationFrame(raf);raf=requestAnimationFrame(sxnScan);})
     .observe(document.body,{childList:true,subtree:true});
   setTimeout(sxnScan,0);   // after the whole script has run, never during it
+})();
+/* Inspection: spell check. Every field a person types words into gets the
+   browser's own spell check, so a misspelt word is underlined in red as it
+   is typed. Number, date and other non text fields are left alone, as is
+   the search box of a dropdown (.selx) and anything marked data-nospell.
+   Only the Inspection page (#content) and its View / Edit modals (.modal.im). */
+const SPELL_SKIP=/^(number|date|datetime-local|time|month|week|email|tel|url|password|hidden|checkbox|radio|file|color|range|button|submit|reset|image)$/i;
+function spellScan(){
+  if(!sxnOn())return;
+  document.querySelectorAll(['#content','.modal.im'].map(r=>r+' input:not([data-spell]),'+r+' textarea:not([data-spell])').join(',')).forEach(el=>{
+    if(el.tagName==='INPUT'&&SPELL_SKIP.test(el.type||'text'))return;
+    if(el.closest('.selx,[data-nospell]'))return;
+    el.setAttribute('spellcheck','true');el.dataset.spell='1';
+    if(!el.getAttribute('lang'))el.setAttribute('lang','en');
+  });
+}
+(function spellWatch(){
+  if(typeof MutationObserver==='undefined')return;
+  if(!document.body)return document.addEventListener('DOMContentLoaded',spellWatch);
+  let raf=0;
+  new MutationObserver(()=>{if(!sxnOn())return;cancelAnimationFrame(raf);raf=requestAnimationFrame(spellScan);})
+    .observe(document.body,{childList:true,subtree:true});
+  setTimeout(spellScan,0);
 })();
 function fieldInput(f,v,idPrefix,onSelectChange){
   idPrefix=idPrefix||'f-';
