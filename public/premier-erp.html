@@ -8889,7 +8889,7 @@ function qpPriceSchedule(doc,q){
   doc.text(QP.L,H-155,'Quotation '+(q.quotationNo||'')+'  |  All amounts in '+qpCurName(cur)+(cur?' ('+cur+')':''),9,false,QP.grey);
   doc.y=H-171;
   const cols=[
-    {label:'#',w:18},{label:'Description',w:90,bold:true},{label:'Equipment Type',w:64},{label:'Category',w:56},
+    {label:'#',w:26},{label:'Description',w:82,bold:true},{label:'Equipment Type',w:64},{label:'Category',w:56},
     {label:'Size',w:40},{label:'Unit',w:30},{label:'Scope',w:36},{label:'Qty',w:24,align:'right'},
     {label:'Rate',w:58,align:'right',fit:true},
   ];
