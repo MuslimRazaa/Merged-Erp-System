@@ -162,10 +162,10 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .qtr-tbl td.qtr-amt{white-space:nowrap;min-width:120px}
 .qtr-tbl td.qtr-amt.won{color:#0D7A70;font-weight:700;background:#F0FAF8}
 .qtr-none{color:var(--faint)}
+.qtr-old{font-size:11px;font-weight:500;color:var(--faint);white-space:nowrap}
 .qtr-tbl .qtr-tot{background:#FAFAFB;white-space:nowrap;border-left:1px solid var(--line)}
-.qtr-tbl tfoot td{background:#FAFAFB;border-top:2px solid var(--line);white-space:nowrap}
 .qtr-tbl .qtr-fix{position:sticky;z-index:1;background:var(--card,#fff)}
-.qtr-tbl th.qtr-fix,.qtr-tbl tfoot .qtr-fix{background:#FAFAFB;z-index:2}
+.qtr-tbl th.qtr-fix{background:#FAFAFB;z-index:2}
 .qtr-tbl .qtr-f0{left:0;width:44px;min-width:44px;max-width:44px}
 .qtr-tbl .qtr-f1{left:44px;width:150px;min-width:150px;max-width:150px}
 .qtr-tbl .qtr-f2{left:194px;width:140px;min-width:140px;max-width:140px}
@@ -8452,7 +8452,7 @@ let QTR={q:'',svc:'',cat:'',client:'',status:'',from:'',to:''};
 async function renderCrmQtReport(){
   const c=document.getElementById('content');
   c.innerHTML='<div class="kpis" id="qtr-kpis"></div>'+
-   '<div class="card"><div class="card-h">Quotation Report<span class="hint" style="font-weight:400"> — every Service · Category · Sub Category quoted, with the amount quoted to each client (before tax; green = Won)</span>'+
+   '<div class="card"><div class="card-h">Quotation Report<span class="hint" style="font-weight:400"> — every Service · Category · Sub Category quoted, with the unit price quoted to each client (latest quotation; green = Won)</span>'+
     '<span style="margin-left:auto"><button class="btn ghost" onclick="qtrXlsx()">↓ Excel</button></span></div>'+
    '<div class="card-b"><div id="qtr-filters"></div><div class="tblwrap" id="qtr-table"><div class="empty">Loading…</div></div></div></div>';
   try{
@@ -8497,33 +8497,45 @@ function qtrRows(){
     if((f.svc&&svc!==f.svc)||(f.cat&&cat!==f.cat))return;
     const key=svc+'\u0001'+cat+'\u0001'+sub;
     let g=map.get(key);
-    if(!g){g={svc,cat,sub,clients:new Map(),qtns:new Map(),amt:{}};map.set(key,g);}
+    if(!g){g={svc,cat,sub,clients:new Map(),qtns:new Map()};map.set(key,g);}
     const cn=r.customerName||'—';
-    let cl=g.clients.get(cn);if(!cl){cl={name:cn,qtns:new Map(),amt:{}};g.clients.set(cn,cl);}
+    let cl=g.clients.get(cn);if(!cl){cl={name:cn,qtns:new Map(),prices:[]};g.clients.set(cn,cl);}
     cl.qtns.set(r.id,{no:r.quotationNo||('#'+r.id),status:r.status});
     g.qtns.set(r.id,{no:r.quotationNo||'',status:r.status});
-    const cur=r.currency||'';g.amt[cur]=(g.amt[cur]||0)+(+it.total||0);cl.amt[cur]=(cl.amt[cur]||0)+(+it.total||0);
+    if(it.rate!=null&&it.rate!=='')cl.prices.push({cur:r.currency||'',rate:+it.rate||0,date:r.quotationDate||'',id:+r.id||0,no:r.quotationNo||('#'+r.id),status:r.status});
   }));
   let rows=[...map.values()];
   if(q)rows=rows.filter(g=>[g.svc,g.cat,g.sub,...g.clients.keys(),...[...g.qtns.values()].map(x=>x.no)].some(v=>String(v||'').toLowerCase().includes(q)));
   const cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
   return rows.sort((a,b)=>cmp(a.svc,b.svc)||cmp(a.cat,b.cat)||cmp(a.sub,b.sub));
 }
-function qtrAmtHtml(amt){
-  const k=Object.keys(amt).filter(c=>amt[c]);
-  if(!k.length)return '<span class="hint">—</span>';
-  return k.sort((a,b)=>amt[b]-amt[a]).map(c=>'<div style="white-space:nowrap">'+(c?esc(c)+' ':'')+crmMoney(amt[c])+'</div>').join('');
+// A cell is the UNIT PRICE (rate) that client was quoted for that line, per
+// currency. Quoted more than once: the latest quotation's rate is shown
+// (by quotation date, then newest record), with any different earlier
+// rates under it in grey. Green = the shown price is from a Won quotation.
+function qtrClientPrice(cl){
+  const by={};
+  cl.prices.forEach(p=>{(by[p.cur]=by[p.cur]||[]).push(p);});
+  const out={};
+  Object.keys(by).forEach(c=>{
+    const list=by[c].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+    const last=list[0];
+    out[c]={rate:last.rate,won:last.status==='Won',
+      earlier:[...new Set(list.slice(1).map(p=>p.rate).filter(r=>r!==last.rate))]};
+  });
+  return out;
 }
-const qtrAmtText=amt=>Object.keys(amt).filter(c=>amt[c]).map(c=>(c?c+' ':'')+crmMoney(amt[c])).join(' + ');
-// Client columns: every client that appears in the rows left after the
-// filters, A-Z. A cell is what that client was quoted for that service
-// line (qty x rate, before tax), per currency; green if one of those
-// quotations was Won. Hover a cell for its quotation numbers.
+const qtrMoneyC=(c,n)=>(c?c+' ':'')+crmMoney(n);
 function qtrClientCols(rows){
   const s=new Set();rows.forEach(g=>g.clients.forEach((_,n)=>s.add(n)));
   return [...s].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
 }
-function qtrAddAmt(into,amt){Object.keys(amt).forEach(c=>{into[c]=(into[c]||0)+(amt[c]||0);});return into;}
+// lowest - highest of the prices shown in the row, per currency
+function qtrRange(g){
+  const by={};
+  g.clients.forEach(cl=>{const p=qtrClientPrice(cl);Object.keys(p).forEach(c=>{(by[c]=by[c]||[]).push(p[c].rate);});});
+  return Object.keys(by).sort().map(c=>{const lo=Math.min(...by[c]),hi=Math.max(...by[c]);return lo===hi?qtrMoneyC(c,lo):qtrMoneyC(c,lo)+' – '+crmMoney(hi);});
+}
 function qtrRefresh(){
   const rows=qtrRows(),cols=qtrClientCols(rows);
   const qset=new Set(),wset=new Set();
@@ -8538,36 +8550,35 @@ function qtrRefresh(){
   const dash='<span class="qtr-none">—</span>';
   const cell=cl=>{
     if(!cl)return '<td class="num qtr-amt">'+dash+'</td>';
-    const list=[...cl.qtns.values()],won=list.some(x=>x.status==='Won');
-    return '<td class="num qtr-amt'+(won?' won':'')+'" title="'+esc(cl.name+': '+list.map(x=>x.no+' ('+(x.status||'—')+')').join(', '))+'">'+qtrAmtHtml(cl.amt)+'</td>';
+    const p=qtrClientPrice(cl),cs=Object.keys(p).sort();
+    if(!cs.length)return '<td class="num qtr-amt">'+dash+'</td>';
+    const won=cs.some(c=>p[c].won);
+    const tip=cl.name+': '+cl.prices.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>x.no+' '+qtrMoneyC(x.cur,x.rate)+' ('+(x.status||'—')+')').join(', ');
+    return '<td class="num qtr-amt'+(won?' won':'')+'" title="'+esc(tip)+'">'+cs.map(c=>'<div>'+esc(qtrMoneyC(c,p[c].rate))+'</div>'+
+      (p[c].earlier.length?'<div class="qtr-old">earlier '+p[c].earlier.slice(0,2).map(crmMoney).join(', ')+(p[c].earlier.length>2?'…':'')+'</div>':'')).join('')+'</td>';
   };
-  const colTot=cols.map(()=>({})),grand={};
-  rows.forEach(g=>{cols.forEach((n,i)=>{const cl=g.clients.get(n);if(cl)qtrAddAmt(colTot[i],cl.amt);});qtrAddAmt(grand,g.amt);});
   const fix=(i,txt,cls)=>'<th class="qtr-fix qtr-f'+i+(cls?' '+cls:'')+'">'+txt+'</th>';
   t.innerHTML='<table class="qtr-tbl"><thead><tr>'+fix(0,'#')+fix(1,'Service')+fix(2,'Category')+fix(3,'Sub Category (Description)','qtr-edge')+
-    cols.map(n=>'<th class="num qtr-cli" title="'+esc(n)+'">'+esc(n)+'</th>').join('')+'<th class="num qtr-tot">Total</th></tr></thead><tbody>'+
+    cols.map(n=>'<th class="num qtr-cli" title="'+esc(n)+'">'+esc(n)+'</th>').join('')+'<th class="num qtr-tot">Price range</th></tr></thead><tbody>'+
    rows.map((g,i)=>'<tr><td class="qtr-fix qtr-f0 hint">'+(i+1)+'</td><td class="qtr-fix qtr-f1"><b>'+(esc(g.svc)||dash)+'</b></td><td class="qtr-fix qtr-f2">'+(esc(g.cat)||dash)+'</td>'+
      '<td class="qtr-fix qtr-f3 qtr-edge">'+(esc(g.sub)||dash)+'</td>'+
      cols.map(n=>cell(g.clients.get(n))).join('')+
-     '<td class="num qtr-tot"><b>'+qtrAmtHtml(g.amt)+'</b></td></tr>').join('')+
-   '</tbody><tfoot><tr><td class="qtr-fix qtr-f0"></td><td class="qtr-fix qtr-f1"><b>Total</b></td><td class="qtr-fix qtr-f2"></td><td class="qtr-fix qtr-f3 qtr-edge"></td>'+
-     colTot.map(a=>'<td class="num"><b>'+qtrAmtHtml(a)+'</b></td>').join('')+'<td class="num qtr-tot"><b>'+qtrAmtHtml(grand)+'</b></td></tr></tfoot></table>';
+     '<td class="num qtr-tot">'+(qtrRange(g).map(x=>'<div>'+esc(x)+'</div>').join('')||dash)+'</td></tr>').join('')+
+   '</tbody></table>';
 }
-// Excel: same grid. A cell in one currency is written as a number (so it
-// sums in Excel) with the currency in its column header when every amount
-// in the sheet shares it; mixed currencies are written as text.
+// Excel: same grid. One currency in the whole sheet -> unit prices are real
+// numbers (currency in the headers); mixed currencies -> text.
 function qtrXlsx(){
   const rows=qtrRows();
   if(!rows.length)return toast('Nothing to export — no rows match these filters.','err');
   const cols=qtrClientCols(rows);
-  const curs=new Set();rows.forEach(g=>Object.keys(g.amt).filter(c=>g.amt[c]).forEach(c=>curs.add(c)));
+  const curs=new Set();rows.forEach(g=>g.clients.forEach(cl=>cl.prices.forEach(p=>curs.add(p.cur))));
   const one=curs.size<=1?[...curs][0]||'':null;
-  const val=amt=>{const k=Object.keys(amt||{}).filter(c=>amt[c]);if(!k.length)return '';return one!==null?Math.round(amt[k[0]]*100)/100:qtrAmtText(amt);};
+  const val=cl=>{if(!cl)return '';const p=qtrClientPrice(cl),cs=Object.keys(p).sort();if(!cs.length)return '';
+    return one!==null?Math.round(p[cs[0]].rate*100)/100:cs.map(c=>qtrMoneyC(c,p[c].rate)).join(' + ');};
   const suf=one?' ('+one+')':'';
-  const colTot=cols.map(()=>({})),grand={};
-  const body=rows.map((g,i)=>{qtrAddAmt(grand,g.amt);return [i+1,g.svc,g.cat,g.sub].concat(cols.map((n,j)=>{const cl=g.clients.get(n);if(!cl)return '';qtrAddAmt(colTot[j],cl.amt);return val(cl.amt);}),[val(g.amt)]);});
-  const grid=[['#','Service','Category','Sub Category (Description)'].concat(cols.map(n=>n+suf),['Total'+suf])]
-    .concat(body,[['','Total','',''].concat(colTot.map(val),[val(grand)])]);
+  const grid=[['#','Service','Category','Sub Category (Description)'].concat(cols.map(n=>n+' — unit price'+suf),['Price range'])]
+    .concat(rows.map((g,i)=>[i+1,g.svc,g.cat,g.sub].concat(cols.map(n=>val(g.clients.get(n))),[qtrRange(g).join(' + ')])));
   dlXlsx(buildXlsxBlob(grid),'Quotation-Report-'+today()+'.xlsx');
 }
 async function crmQtnQuickDelete(id,quotationNo){
