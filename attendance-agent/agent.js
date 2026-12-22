@@ -59,6 +59,11 @@ if (!BACKFILL_ALL && process.env.BACKFILL_SINCE) {
 const MANUAL_TIME_OFFSET_HOURS = process.env.TIME_OFFSET_HOURS === undefined || process.env.TIME_OFFSET_HOURS === ''
   ? null : +process.env.TIME_OFFSET_HOURS;
 
+// Sanity limits against broken device replies — see pollOnce.
+const MAX_AHEAD_MS = 10 * 60 * 1000;   // a punch may be at most 10 min "ahead" of this VM (clock drift)
+const MAX_AUTO_OFFSET_HOURS = 48;      // bigger auto-detected clock error = broken reply, skip the poll
+const HEAL_DAYS = 31;                  // how far back to re-push when a future "last synced" mark is found
+
 if (!BACKEND_URL || !AGENT_KEY) {
   console.error('[FATAL] BACKEND_URL and AGENT_KEY must be set in .env (see .env.example).');
   process.exit(1);
@@ -208,18 +213,41 @@ async function pollOnce(device, state) {
     if (MANUAL_TIME_OFFSET_HOURS !== null) {
       offsetHours = MANUAL_TIME_OFFSET_HOURS;
     } else {
+      let deviceNow = null;
       try {
-        const deviceNow = await getDeviceTime(zk);
-        offsetHours = Math.round((Date.now() - deviceNow.getTime()) / 3600000);
-        if (offsetHours) log(tag, `Device clock is off by ${offsetHours}h vs this VM (device says ${deviceNow.toString()}) — auto-correcting.`);
+        deviceNow = await getDeviceTime(zk);
       } catch (e) {
         log(tag, `Could not read the device's clock (CMD_GET_TIME failed: ${e.message}) — leaving timestamps uncorrected this poll.`);
       }
+      if (deviceNow) {
+        offsetHours = Math.round((Date.now() - deviceNow.getTime()) / 3600000);
+        // A broken reply from the device decodes to a nonsense clock (years
+        // off), and "correcting" every punch by that would stamp them all
+        // years in the future. A real clock mistake is hours, not years —
+        // so anything beyond MAX_AUTO_OFFSET_HOURS skips this poll entirely
+        // (nothing pushed, nothing saved) and simply tries again next poll.
+        if (isNaN(offsetHours) || Math.abs(offsetHours) > MAX_AUTO_OFFSET_HOURS) {
+          log(tag, `Device clock reads ${deviceNow.toString()} — ${isNaN(offsetHours) ? 'unreadable' : `${offsetHours}h off`} vs this VM, too far to be a real clock error (probably a broken reply). Skipping this poll. If the device's clock really is that wrong, fix it on the device, or set TIME_OFFSET_HOURS in .env.`);
+          return;
+        }
+        if (offsetHours) log(tag, `Device clock is off by ${offsetHours}h vs this VM (device says ${deviceNow.toString()}) — auto-correcting.`);
+      }
     }
 
-    const { data: records, err } = await getAttendancesRaw(zk);
+    const raw = await getAttendancesRaw(zk);
+    const err = raw.err;
     if (err) log(tag, `Device reported a partial-read warning: ${err.message || err}`);
-    if (offsetHours) records.forEach((r) => { r.recordTime = new Date(r.recordTime.getTime() + offsetHours * 3600000); });
+    if (offsetHours) raw.data.forEach((r) => { r.recordTime = new Date(r.recordTime.getTime() + offsetHours * 3600000); });
+
+    // A record dated in the future can't be a real punch — it's a broken
+    // read (e.g. one of the partial-read warnings above). Pushing it would
+    // also move "last synced" to that future date, after which every real
+    // punch looks old and NOTHING is pushed again (this happened: a
+    // 2053-10-05 mark stopped a device for weeks). Drop them here.
+    const nowMs = Date.now();
+    const records = raw.data.filter((r) => !isNaN(r.recordTime.getTime()) && r.recordTime.getTime() <= nowMs + MAX_AHEAD_MS);
+    const dropped = raw.data.length - records.length;
+    if (dropped) log(tag, `Ignored ${dropped} record(s) with an impossible (future) date — broken read, not real punches.`);
 
     // First-ever run (no state file yet): default is a baseline only —
     // nothing existing on the device gets imported, to avoid flooding the
@@ -239,6 +267,17 @@ async function pollOnce(device, state) {
       }
     } else {
       since = new Date(state.lastSyncTime);
+      // Self-heal a "last synced" mark that is in the future (or garbage),
+      // left behind by an older agent that had no future-date check: go
+      // back HEAL_DAYS and push again. Safe — the backend skips any punch
+      // it already has (same person + same time), so nothing is doubled.
+      if (isNaN(since.getTime()) || since.getTime() > nowMs + MAX_AHEAD_MS) {
+        const healed = new Date(nowMs - HEAL_DAYS * 86400000);
+        log(tag, `"Last synced" mark in ${path.basename(device.stateFile)} is ${state.lastSyncTime} — in the future, so every real punch looked old and nothing was being pushed. Resetting it to ${healed.toISOString()} (${HEAL_DAYS} days back); punches already in the ERP are skipped as duplicates.`);
+        since = healed;
+        state.lastSyncTime = healed.toISOString();
+        saveState(device.stateFile, state);
+      }
     }
 
     const fresh = records.filter((r) => r.recordTime > since);
