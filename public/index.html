@@ -171,7 +171,14 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .qtr-tbl .qtr-f2{left:194px;width:140px;min-width:140px;max-width:140px}
 .qtr-tbl .qtr-f3{left:334px;width:230px;min-width:230px;max-width:230px}
 .qtr-tbl .qtr-edge{box-shadow:inset -1px 0 0 var(--line),6px 0 8px -6px rgba(20,20,28,.18)}
-@media (max-width:760px){.qtr-tbl .qtr-fix{position:static;box-shadow:none}}
+/* The table scrolls inside its own box (as tall as the screen allows), so
+   the header row with the client names stays on top while scrolling down,
+   and Service / Category / Sub Category stay on the left going sideways. */
+#qtr-table.tblwrap{max-height:calc(100vh - 140px);overflow:auto}
+.qtr-tbl thead th{position:sticky;top:0;z-index:3;background:#FAFAFB;box-shadow:inset 0 -1px 0 var(--line)}
+.qtr-tbl thead th.qtr-fix{z-index:4}
+.qtr-tbl thead th.qtr-edge{box-shadow:inset -1px 0 0 var(--line),inset 0 -1px 0 var(--line),6px 0 8px -6px rgba(20,20,28,.18)}
+@media (max-width:760px){.qtr-tbl td.qtr-fix{position:static;box-shadow:none}.qtr-tbl thead th.qtr-fix{left:auto;box-shadow:inset 0 -1px 0 var(--line)}}
 /* ---------- Live Attendance ---------- */
 .att-tabs{display:flex;gap:4px;background:var(--bg2,#F3F4F6);border-radius:10px;padding:4px;width:max-content;margin-bottom:16px}
 .att-tab{padding:7px 16px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--soft);background:transparent}
