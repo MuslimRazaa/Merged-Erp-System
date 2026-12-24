@@ -9265,7 +9265,7 @@ const CRM_CURRENCIES=[['AED','UAE Dirham'],['USD','US Dollar'],['PKR','Pakistani
 // Picking one of these on a Quotation swaps the payment-days sentence inside
 // the (shared) Terms Template for THIS quotation's PDF only — see
 // crmApplyPaymentTermsToHtml() — the saved template itself is untouched.
-const CRM_PAYMENT_TERMS=['Term 60 Days','Term 90 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT'];
+const CRM_PAYMENT_TERMS=['Term 60 Days','Term 90 Days','Term 120 Days','Term 150 Days','BALANCE AFTER DELIVERY AND INSPECTION','BALANCE PAYMENT AFTER DELIVERY','DELIVERY AGAINST PAYMENT','Term 30 Days','Term 15 Days','Advance Payment','Term 45 Days','Term 70 Days','SERVICE AGAINST PAYMENT'];
 let CRM_EQUIPMENT=[],CRM_STANDARDS=[],CRM_ITEMDESCS=[];
 async function crmLoadCatalogRef(){
   const ref=await api('/api/crm/equipment-catalog');
