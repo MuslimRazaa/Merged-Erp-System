@@ -212,6 +212,47 @@ async function notify(recipientId, actorId, kind, module, recordId, title, body)
   return true;
 }
 
+/* ---------------- work orders: Prepared By and Approved By ----------------
+   The printed work order names whoever first created it as Prepared By,
+   and whoever approved it as Approved By. Both are settled here from the
+   signed-in account, never taken from what the browser sends, so a work
+   order opened or saved later by somebody else keeps its own names. */
+async function personOf(code) {
+  if (!code) return null;
+  const [rows] = await pool.query(
+    `SELECT e.full_name, r.desig FROM employees e
+       LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
+      WHERE e.employee_id = ? LIMIT 1`, [code]);
+  return rows[0] ? { name: rows[0].full_name || '', desig: rows[0].desig || '' } : null;
+}
+/* Who pressed Approve on it, from the audit trail - for a work order
+   approved before Approved By was kept on the record. */
+async function approverOf(module, id) {
+  const [rows] = await pool.query(
+    "SELECT by_employee FROM erp_audit WHERE action = 'record-approve' AND target = ? ORDER BY id DESC LIMIT 1",
+    [module + '/' + id]);
+  return rows[0] ? personOf(rows[0].by_employee) : null;
+}
+async function woStampPeople(req, id, rec) {
+  const [old] = await pool.query(
+    "SELECT data, created_by FROM erp_records WHERE module = 'workorders' AND id = ? LIMIT 1", [id]);
+  let prev = {};
+  try { prev = old[0] ? JSON.parse(old[0].data) || {} : {}; } catch (e) { prev = {}; }
+  const me = { name: req.erpUser.name || '', desig: req.erpUser.desig || '' };
+  const prep = !old[0] ? me
+    : prev.preparedBy ? { name: prev.preparedBy, desig: prev.preparedDesig || '' }
+    : (await personOf(old[0].created_by)) || { name: '', desig: '' };
+  rec.preparedBy = prep.name; rec.preparedDesig = prep.desig;
+  if (apprOf(rec) === 'Approved') {
+    const appr = apprOf(prev) === 'Approved'
+      ? (prev.approvedBy ? { name: prev.approvedBy, desig: prev.approvedDesig || '' } : (await approverOf('workorders', id)) || { name: '', desig: '' })
+      : me;
+    rec.approvedBy = appr.name; rec.approvedDesig = appr.desig;
+  } else {
+    delete rec.approvedBy; delete rec.approvedDesig;
+  }
+}
+
 function cleanRecord(body, id) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const rec = { ...body, id };
@@ -303,6 +344,13 @@ router.post('/approvals/:module/:id/approve', requireWrite, async (req, res) => 
   }
   rec.approval = 'Approved';
   rec.id = id;
+  if (module === 'workorders') {
+    if (!rec.preparedBy) {
+      const p = await personOf(rows[0].created_by);
+      if (p) { rec.preparedBy = p.name; rec.preparedDesig = p.desig; }
+    }
+    rec.approvedBy = req.erpUser.name || ''; rec.approvedDesig = req.erpUser.desig || '';
+  }
   await pool.query(
     'UPDATE erp_records SET data = ?, updated_by = ? WHERE module = ? AND id = ?',
     [JSON.stringify(rec), req.erpUser.employeeId, module, id]
@@ -351,6 +399,29 @@ router.get('/:module', async (req, res) => {
   if (req.params.module === 'ncrs') {
     const [own] = await pool.query(`${ncr.ROW_SQL} WHERE r.module = 'ncrs' AND r.deleted_at IS NULL ORDER BY r.created_at ASC, r.id ASC`);
     return res.json(own.map((r) => ncr.decorate(req, r)));
+  }
+  if (req.params.module === 'workorders') {
+    /* A work order saved before Prepared By / Approved By were kept: the
+       names are worked out from who created it and who approved it, for
+       showing only - nothing is written back. */
+    const [rows] = await pool.query(
+      `SELECT r.id, r.data, e.full_name AS cName, er.desig AS cDesig
+         FROM erp_records r
+         LEFT JOIN employees e ON e.employee_id = r.created_by
+         LEFT JOIN erp_employee_roles er ON er.employee_id = e.id
+        WHERE r.module = 'workorders' AND r.deleted_at IS NULL
+        ORDER BY r.created_at ASC, r.id ASC`);
+    const out = [];
+    for (const r of rows) {
+      const rec = parseRow(r);
+      if (!rec.preparedBy && r.cName) { rec.preparedBy = r.cName; rec.preparedDesig = r.cDesig || ''; }
+      if (apprOf(rec) === 'Approved' && !rec.approvedBy) {
+        const a = await approverOf('workorders', r.id);
+        if (a) { rec.approvedBy = a.name; rec.approvedDesig = a.desig; }
+      }
+      out.push(rec);
+    }
+    return res.json(out);
   }
   const [rows] = await pool.query(
     'SELECT id, data FROM erp_records WHERE module = ? AND deleted_at IS NULL ORDER BY created_at ASC, id ASC',
@@ -415,6 +486,8 @@ async function upsert(req, res, id) {
     rec.approval = want;
     released = want === 'ReleasedForApproval' && was !== 'ReleasedForApproval';
   }
+
+  if (module === 'workorders') await woStampPeople(req, id, rec);
 
   // A Goods Receipt moves its PO's receiving status: remember which PO this
   // record was against before the save, in case the save changes it.
