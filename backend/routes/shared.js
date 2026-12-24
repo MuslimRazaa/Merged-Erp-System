@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
 const { canAccess, roleRank } = require('../roles');
+const pwVault = require('../pwVault');
 const { toYmd } = require('../fieldJobs');
 
 const router = express.Router();
@@ -199,9 +200,18 @@ router.put('/employees/:id/password', requireGroup('Human Resources'), async (re
   if (req.erpUser.role === 'Viewer') return res.status(403).json({ error: 'Viewer accounts are read-only.' });
   const password = String(req.body.password || '');
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+  // HR can't reset an admin's password (that would let them sign in as one);
+  // an admin can't reset a higher admin's.
+  const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [req.params.id]);
+  if (target.length && roleRank(target[0].role) > roleRank(req.erpUser.role) && roleRank(req.erpUser.role) < 3) {
+    return res.status(403).json({ error: `Only a higher admin can reset this employee's password (they are ${target[0].role}).` });
+  }
   const hashed = await bcrypt.hash(password, 10);
   const [result] = await pool.query('UPDATE employees SET password = ? WHERE id = ?', [hashed, req.params.id]);
   if (!result.affectedRows) return res.status(404).json({ error: 'Employee not found.' });
+  // a password someone else set: kept for the admins, and the employee
+  // picks their own at the next ERP login
+  await pwVault.store(+req.params.id, password, { mustChange: true, setBy: req.erpUser.employeeId });
   await audit(req.erpUser.employeeId, 'employee-password-reset', String(req.params.id));
   res.json({ ok: true });
 });
@@ -247,6 +257,7 @@ router.post('/employees', requireGroup('Human Resources'), async (req, res) => {
     'INSERT INTO employees (employee_id, full_name, email, password, department, location, status) VALUES (?,?,?,?,?,?,?)',
     [employeeId, name, email || null, hashed, department, location, status || 'Active']
   );
+  await pwVault.store(result.insertId, password, { mustChange: true, setBy: req.erpUser.employeeId });
   await audit(req.erpUser.employeeId, 'employee-created', employeeId);
   res.status(201).json({ id: result.insertId, employeeId, name, email, department, location, status: status || 'Active' });
 });

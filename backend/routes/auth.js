@@ -11,8 +11,9 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const pool = require('../db');
 const { issue, verify } = require('../token');
-const { ROLES, GROUPS_ALL, canAccess, isAdminTier, isFullAdmin, roleChangeBlock, canManageAccess } = require('../roles');
+const { ROLES, GROUPS_ALL, canAccess, isAdminTier, isFullAdmin, roleChangeBlock, canManageAccess, roleRank } = require('../roles');
 const sso = require('../sso');
+const pwVault = require('../pwVault');
 
 // A role is valid if it's one of the 9 named presets, OR a comma-separated
 // list of module names picked directly on the Employees form's multi-select
@@ -144,6 +145,7 @@ router.post('/login', async (req, res) => {
     return res.status(403).json({ error: 'This account has no ERP access yet. Ask your ERP Administrator to grant a role.' });
   }
   FAILS.delete(key);
+  try { await pwVault.refreshOnLogin(e.id, password); } catch (err) { console.error('[pw-vault] refresh failed:', err.message); }
   const sid = await ssoStart(req, res, e.id);
   const { token, expires } = issue(e.id, { role: e.role, ...(sid ? { sid } : {}) });
   await audit(employeeId, 'login', employeeId);
@@ -175,6 +177,40 @@ router.post('/claim-admin', async (req, res) => {
 });
 
 router.get('/me', requireAuth, (req, res) => res.json(req.erpUser));
+
+/* ---------------- own password ---------------- */
+// A password must be 8+ characters with at least one letter and one number.
+function weakPassword(p) {
+  if (p.length < 8) return 'Use at least 8 characters.';
+  if (p.length > 128) return 'Use at most 128 characters.';
+  if (!/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) return 'Use at least one letter and one number.';
+  return null;
+}
+
+// Does the signed-in user still have to set their own password?
+router.get('/password-status', requireAuth, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ mustSet: await pwVault.mustSet(req.erpUser.id), superAdmin: req.erpUser.role === 'Super Admin' });
+});
+
+// The signed-in user sets a new password (the first-login form).
+router.post('/set-password', requireAuth, async (req, res) => {
+  const password = String(req.body.password || '');
+  const weak = weakPassword(password);
+  if (weak) return res.status(400).json({ error: weak });
+  if (req.erpUser.role !== 'Super Admin' && req.body.acknowledged !== true) {
+    return res.status(400).json({ error: 'Please confirm you have read the notice about password visibility.' });
+  }
+  const [rows] = await pool.query('SELECT password FROM employees WHERE id = ?', [req.erpUser.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Employee not found.' });
+  if (await bcrypt.compare(password, rows[0].password).catch(() => false)) {
+    return res.status(400).json({ error: 'Choose a new password, different from your current one.' });
+  }
+  await pool.query('UPDATE employees SET password = ? WHERE id = ?', [await bcrypt.hash(password, 10), req.erpUser.id]);
+  await pwVault.store(req.erpUser.id, password, { mustChange: false, setBy: req.erpUser.employeeId });
+  await audit(req.erpUser.employeeId, 'password-set', req.erpUser.employeeId);
+  res.json({ ok: true });
+});
 
 // Signed in already in the ISO portal (or another ERP tab) on this browser?
 // Then the shared cookie is enough — no password asked. Same checks as
@@ -220,11 +256,36 @@ router.get('/roles', (req, res) => res.json(Object.keys(ROLES)));
 router.get('/erp-users', requireAuth, requireRoleManager, async (req, res) => {
   const [rows] = await pool.query(
     `SELECT e.id, e.employee_id, e.full_name, e.email, e.department, e.location, e.status,
-            r.role, r.desig, r.active AS erp_active
+            r.role, r.desig, r.active AS erp_active,
+            v.employee_id AS pw_row, v.must_change AS pw_must_change, v.enc IS NOT NULL AS pw_has_copy, v.set_by AS pw_set_by, v.set_at AS pw_set_at
      FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
+     LEFT JOIN erp_password_vault v ON v.employee_id = e.id
      ORDER BY e.full_name ASC`
   );
-  res.json(rows.map(pubEmployee).map((u, i) => ({ ...u, erpActive: rows[i].erp_active !== 0 })));
+  res.json(rows.map((row) => ({
+    ...pubEmployee(row), erpActive: row.erp_active !== 0,
+    // 'none' = never set in the ERP, 'temp' = set by HR/admin (user must change), 'own' = set by the user
+    pw: !row.pw_row ? 'none' : row.pw_must_change ? 'temp' : 'own',
+    pwHasCopy: !!row.pw_has_copy, pwSetBy: row.pw_set_by || '', pwSetAt: row.pw_set_at || null,
+  })));
+});
+
+// Admin tiers: look up an employee's password. Never a Super Admin's, and
+// never someone ranked above you (same rule as changing their role).
+router.get('/erp-users/:employeeId/password', requireAuth, requireRoleManager, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const id = +req.params.employeeId;
+  const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
+  const tRole = target.length ? target[0].role : null;
+  if (tRole === 'Super Admin') return res.status(403).json({ error: 'A Super Admin\'s password is never shown to anyone.' });
+  if (roleRank(tRole) > roleRank(req.erpUser.role)) return res.status(403).json({ error: `You cannot view a ${tRole}'s password.` });
+  const v = await pwVault.row(id);
+  if (!v || !v.enc) return res.status(404).json({ error: 'No password on file yet — it appears after the employee sets one at their next ERP login (or HR sets one).' });
+  let password;
+  try { password = pwVault.decrypt(v.enc); }
+  catch (_) { return res.status(500).json({ error: 'The stored copy cannot be read (the encryption key changed). Ask the employee to set a new password.' }); }
+  await audit(req.erpUser.employeeId, 'password-viewed', String(id));
+  res.json({ password, mustChange: !!v.must_change, setBy: v.set_by || '', setAt: v.set_at });
 });
 
 router.post('/erp-users/:employeeId/role', requireAuth, requireAccessManager, async (req, res) => {
@@ -246,6 +307,7 @@ router.post('/erp-users/:employeeId/role', requireAuth, requireAccessManager, as
     'INSERT INTO erp_employee_roles (employee_id, role, desig, active) VALUES (?,?,?,1) ON DUPLICATE KEY UPDATE role=VALUES(role), desig=VALUES(desig), active=1',
     [id, req.body.role, req.body.desig || '']
   );
+  if (req.body.role === 'Super Admin') await pwVault.forget(id); // a Super Admin's password is never kept
   await audit(req.erpUser.employeeId, 'erp-role-granted', `${id} -> ${req.body.role}`);
   res.json({ ok: true });
 });

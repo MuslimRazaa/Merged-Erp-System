@@ -45,6 +45,22 @@ async function migrate() {
     )
   `);
 
+  // Encrypted copy of each employee's login password, readable by the admin
+  // tiers in Users & Roles (see pwVault.js). No row / must_change = 1 means
+  // the employee is asked to set their own password at the next ERP login.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS erp_password_vault (
+      employee_id   INT PRIMARY KEY,
+      enc           TEXT NULL,
+      must_change   TINYINT(1) NOT NULL DEFAULT 1,
+      set_by        VARCHAR(255) NULL,
+      set_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT fk_erp_password_vault_employee
+        FOREIGN KEY (employee_id) REFERENCES employees(id)
+        ON DELETE CASCADE
+    )
+  `);
+
   // ERP-side audit trail (mirrors what erp-ptis-complete/server.js used to
   // keep in data/audit.json).
   await pool.query(`
