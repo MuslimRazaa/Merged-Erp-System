@@ -9,11 +9,12 @@
 const GROUPS_ALL = ['Home', 'CRM', 'Sales & AR', 'Inventory', 'Procurement', 'Fixed Assets', 'Human Resources', 'Compliance', 'Accounting', 'Inspection'];
 
 const ROLES = {
+  // The three admin roles all have full access to every module. They differ
+  // only in whose ERP role they may change (see roleChangeBlock below).
+  // They are granted from Administration > Users & Roles only — never from
+  // the HR Employees form.
+  'Super Admin':       '*',
   'Administrator':     '*',
-  // Same full access as Administrator, but the Employees form and the
-  // erp-users API keep Sub Admin from granting Administrator/Sub Admin to
-  // anyone else, and from touching an existing Administrator's access —
-  // see requireRoleManager() in routes/auth.js.
   'Sub Admin':         '*',
   'Management':        GROUPS_ALL,
   'Accounts':          ['Home', 'CRM', 'Sales & AR', 'Procurement', 'Accounting'],
@@ -49,4 +50,28 @@ function canAccess(role, group) {
   return !group || g.includes(group);
 }
 
-module.exports = { GROUPS_ALL, ROLES, canAccess, moduleListFor };
+/* ---- admin tiers ----
+   Super Admin 3 > Administrator 2 > Sub Admin 1 > everyone else 0.
+   - Super Admin can change anyone (and grant any role).
+   - Administrator can't change a Super Admin, or grant Super Admin.
+   - Sub Admin can't change an Administrator / Super Admin, or grant either.
+   Same rank is allowed (an Administrator may make another Administrator). */
+const ADMIN_RANK = { 'Super Admin': 3, 'Administrator': 2, 'Sub Admin': 1 };
+const roleRank = (role) => ADMIN_RANK[role] || 0;
+// Any of the three — manages roles, approves as "admin" everywhere.
+const isAdminTier = (role) => roleRank(role) > 0;
+// Administrator or Super Admin — the old "Administrator only" checks.
+const isFullAdmin = (role) => roleRank(role) >= 2;
+const ADMIN_ROLES = Object.keys(ADMIN_RANK);
+// Why `actorRole` may NOT change an employee whose role is `fromRole` (to
+// `toRole`, when given) — or null when it's allowed.
+function roleChangeBlock(actorRole, fromRole, toRole) {
+  const a = roleRank(actorRole);
+  if (!a) return 'Only a Super Admin, Administrator or Sub Admin can change ERP access.';
+  if (a === 3) return null;
+  if (roleRank(fromRole) > a) return `Only ${fromRole === 'Super Admin' ? 'a Super Admin' : 'a Super Admin or Administrator'} can change this employee's ERP access (they are ${fromRole}).`;
+  if (toRole !== undefined && roleRank(toRole) > a) return `Only ${toRole === 'Super Admin' ? 'a Super Admin' : 'a Super Admin or Administrator'} can grant the ${toRole} role.`;
+  return null;
+}
+
+module.exports = { GROUPS_ALL, ROLES, canAccess, moduleListFor, ADMIN_ROLES, roleRank, isAdminTier, isFullAdmin, roleChangeBlock };

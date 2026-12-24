@@ -304,7 +304,7 @@ app.get('/api/app-version', (req, res) => {
    build the field may run. Administrator only - this decides what twenty
    people in the field are running. */
 app.post('/api/app-version/release', requireAuth, (req, res) => {
-  if (req.erpUser.role !== 'Administrator') {
+  if (!require('./roles').isFullAdmin(req.erpUser.role)) {
     return res.status(403).json({ error: 'Administrator only.' });
   }
   const build = String((req.body && req.body.build) || '').trim();

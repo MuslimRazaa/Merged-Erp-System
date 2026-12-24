@@ -13,7 +13,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
-const { canAccess } = require('../roles');
+const { canAccess, roleRank } = require('../roles');
 const { toYmd } = require('../fieldJobs');
 
 const router = express.Router();
@@ -279,11 +279,10 @@ router.delete('/employees/:id', requireGroup('Human Resources'), async (req, res
   if (req.erpUser.role === 'Viewer') return res.status(403).json({ error: 'Viewer accounts are read-only.' });
   const id = +req.params.id;
   if (id === req.erpUser.id) return res.status(400).json({ error: 'You cannot delete your own employee record.' });
-  if (req.erpUser.role === 'Sub Admin') {
+  {
     const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
-    if (target.length && (target[0].role === 'Administrator' || target[0].role === 'Sub Admin')) {
-      return res.status(403).json({ error: 'Only an Administrator can delete this employee.' });
-    }
+    const block = target.length && roleRank(target[0].role) > roleRank(req.erpUser.role) && roleRank(req.erpUser.role) < 3;
+    if (block) return res.status(403).json({ error: `This employee is ${target[0].role} — only someone above that can delete them.` });
   }
   const [result] = await pool.query('DELETE FROM employees WHERE id = ?', [id]);
   if (!result.affectedRows) return res.status(404).json({ error: 'Employee not found.' });
@@ -312,10 +311,10 @@ router.delete('/employees', requireGroup('Human Resources'), async (req, res) =>
   const skipped = [];
   for (const id of ids) {
     if (id === req.erpUser.id) { skipped.push({ id, reason: 'This is your own account — cannot self-delete.' }); continue; }
-    if (req.erpUser.role === 'Sub Admin') {
+    {
       const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
-      if (target.length && (target[0].role === 'Administrator' || target[0].role === 'Sub Admin')) {
-        skipped.push({ id, reason: 'Only an Administrator can delete this employee.' });
+      if (target.length && roleRank(target[0].role) > roleRank(req.erpUser.role) && roleRank(req.erpUser.role) < 3) {
+        skipped.push({ id, reason: `${target[0].role} — only someone above that can delete them.` });
         continue;
       }
     }

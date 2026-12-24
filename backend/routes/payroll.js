@@ -65,7 +65,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
-const { canAccess } = require('../roles');
+const { canAccess, isAdminTier } = require('../roles');
 const { computeAttendanceRows } = require('./attendance');
 
 const router = express.Router();
@@ -566,8 +566,8 @@ router.get('/saved/:id', requireHr, async (req, res) => {
 // ever firing from anything other than the UI's own 2-step confirmation,
 // which shows the month label and makes the user type/confirm it first.
 router.delete('/saved/:id', async (req, res) => {
-  if (req.erpUser.role !== 'Administrator' && req.erpUser.role !== 'Sub Admin') {
-    return res.status(403).json({ error: 'Only an Administrator or Sub Admin can delete a saved payroll.' });
+  if (!isAdminTier(req.erpUser.role)) {
+    return res.status(403).json({ error: 'Only a Super Admin, Administrator or Sub Admin can delete a saved payroll.' });
   }
   const [rows] = await pool.query('SELECT month_key, month_label FROM erp_payroll_runs WHERE id = ?', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Not found.' });

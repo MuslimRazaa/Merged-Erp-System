@@ -11,7 +11,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const pool = require('../db');
 const { issue, verify } = require('../token');
-const { ROLES, GROUPS_ALL, canAccess } = require('../roles');
+const { ROLES, GROUPS_ALL, canAccess, isAdminTier, isFullAdmin, roleChangeBlock } = require('../roles');
 const sso = require('../sso');
 
 // A role is valid if it's one of the 9 named presets, OR a comma-separated
@@ -89,7 +89,7 @@ async function requireAuth(req, res, next) {
   next();
 }
 function requireAdmin(req, res, next) {
-  if (req.erpUser.role !== 'Administrator') return res.status(403).json({ error: 'Administrator only.' });
+  if (!isFullAdmin(req.erpUser.role)) return res.status(403).json({ error: 'Administrator only.' });
   next();
 }
 // Administrator OR Sub Admin can list/grant/revoke ERP access for other
@@ -98,8 +98,8 @@ function requireAdmin(req, res, next) {
 // privilege-escalation guard is enforced in each route handler below, not
 // here, since it depends on the specific request body / target employee.
 function requireRoleManager(req, res, next) {
-  if (req.erpUser.role !== 'Administrator' && req.erpUser.role !== 'Sub Admin') {
-    return res.status(403).json({ error: 'Administrator or Sub Admin only.' });
+  if (!isAdminTier(req.erpUser.role)) {
+    return res.status(403).json({ error: 'Super Admin, Administrator or Sub Admin only.' });
   }
   next();
 }
@@ -115,7 +115,9 @@ async function ssoStart(req, res, employeePk) {
 
 // Has anyone claimed the first Administrator seat yet?
 router.get('/status', async (req, res) => {
-  const [rows] = await pool.query("SELECT COUNT(*) c FROM erp_employee_roles WHERE role='Administrator' AND active=1");
+  // a Super Admin counts too — otherwise turning the only Administrator into
+  // a Super Admin would re-open the first-run "claim admin" seat
+  const [rows] = await pool.query("SELECT COUNT(*) c FROM erp_employee_roles WHERE role IN ('Administrator','Super Admin') AND active=1");
   res.json({ setup: rows[0].c > 0 });
 });
 
@@ -143,7 +145,7 @@ router.post('/login', async (req, res) => {
 // No new user/employee is created — it must be a real employees row (same
 // credentials as ISO).
 router.post('/claim-admin', async (req, res) => {
-  const [existing] = await pool.query("SELECT COUNT(*) c FROM erp_employee_roles WHERE role='Administrator' AND active=1");
+  const [existing] = await pool.query("SELECT COUNT(*) c FROM erp_employee_roles WHERE role IN ('Administrator','Super Admin') AND active=1");
   if (existing[0].c > 0) return res.status(403).json({ error: 'An ERP administrator already exists.' });
 
   const employeeId = String(req.body.employeeId || req.body.employee_id || '').trim();
@@ -219,16 +221,15 @@ router.get('/erp-users', requireAuth, requireRoleManager, async (req, res) => {
 router.post('/erp-users/:employeeId/role', requireAuth, requireRoleManager, async (req, res) => {
   const id = +req.params.employeeId;
   if (!isValidRole(req.body.role)) return res.status(400).json({ error: 'Unknown role / module list.' });
-  // A Sub Admin can hand out ordinary module access but can never mint another
-  // Administrator/Sub Admin, and can't touch an employee who already is one.
-  if (req.erpUser.role === 'Sub Admin') {
-    if (req.body.role === 'Administrator' || req.body.role === 'Sub Admin') {
-      return res.status(403).json({ error: 'Only an Administrator can grant Administrator or Sub Admin access.' });
-    }
-    const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
-    if (target.length && (target[0].role === 'Administrator' || target[0].role === 'Sub Admin')) {
-      return res.status(403).json({ error: 'Only an Administrator can change this employee\'s access.' });
-    }
+  // Super Admin > Administrator > Sub Admin: nobody changes someone above
+  // them or hands out a role above their own (roles.js roleChangeBlock).
+  const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
+  const fromRole = target.length ? target[0].role : null;
+  const block = roleChangeBlock(req.erpUser.role, fromRole, req.body.role);
+  if (block) return res.status(403).json({ error: block });
+  // no changing your own role (an admin demoting themselves by mistake)
+  if (id === req.erpUser.id && req.body.role !== fromRole) {
+    return res.status(400).json({ error: 'You cannot change your own ERP role. Ask another admin.' });
   }
   const [emp] = await pool.query('SELECT id FROM employees WHERE id = ?', [id]);
   if (!emp.length) return res.status(404).json({ error: 'Employee not found.' });
@@ -243,12 +244,9 @@ router.post('/erp-users/:employeeId/role', requireAuth, requireRoleManager, asyn
 router.post('/erp-users/:employeeId/revoke', requireAuth, requireRoleManager, async (req, res) => {
   const id = +req.params.employeeId;
   if (id === req.erpUser.id) return res.status(400).json({ error: 'You cannot revoke your own ERP access.' });
-  if (req.erpUser.role === 'Sub Admin') {
-    const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
-    if (target.length && (target[0].role === 'Administrator' || target[0].role === 'Sub Admin')) {
-      return res.status(403).json({ error: 'Only an Administrator can revoke this employee\'s access.' });
-    }
-  }
+  const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
+  const block = roleChangeBlock(req.erpUser.role, target.length ? target[0].role : null);
+  if (block) return res.status(403).json({ error: block });
   await pool.query('UPDATE erp_employee_roles SET active = 0 WHERE employee_id = ?', [id]);
   await audit(req.erpUser.employeeId, 'erp-role-revoked', String(id));
   res.json({ ok: true });

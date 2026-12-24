@@ -35,7 +35,7 @@ const router = express.Router();
 router.use(requireAuth);
 
 const SEP = ' | ';
-const isAdminTier = (role) => role === 'Administrator' || role === 'Sub Admin';
+const { isAdminTier } = require('../roles');
 function requireAdmin(req, res, next) {
   if (!isAdminTier(req.erpUser.role)) return res.status(403).json({ error: 'Only an administrator can change locations.' });
   next();

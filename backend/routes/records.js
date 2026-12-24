@@ -16,7 +16,7 @@ const express = require('express');
 const multer = require('multer');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
-const { canAccess } = require('../roles');
+const { canAccess, isAdminTier } = require('../roles');
 const docNumbers = require('../docNumbers');
 const ncr = require('./ncr');
 
@@ -178,7 +178,6 @@ function validId(id) { return typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.
 */
 const APPR_MODS = new Set(['ir_library', 'workorders']);
 const APPROVALS = ['InProcess', 'ReleasedForApproval', 'Approved'];
-function isAdminTier(role) { return role === 'Administrator' || role === 'Sub Admin'; }
 function apprOf(rec) {
   const v = rec && rec.approval;
   return APPROVALS.indexOf(v) >= 0 ? v : 'InProcess';

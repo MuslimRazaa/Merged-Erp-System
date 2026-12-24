@@ -142,6 +142,10 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .kpi:nth-child(4n+3){--kt:#F1F1F4;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314141C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
 .kpi:nth-child(4n+4){--kt:#FEF3E2;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D97706' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2'/%3E%3Cpath d='M16 2.5v4M8 2.5v4M3 10h18'/%3E%3C/svg%3E")}
 .kpi b.warn{color:var(--rose)}
+.ua-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ua-tier{border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;background:#fff}
+.ua-tier span{color:var(--soft);line-height:1.4}
+.ua-tier.me{border-color:var(--brand);box-shadow:0 0 0 2px rgba(215,38,61,.12)}
 /* ---------- Quotations stat cards + Quotation Report ---------- */
 .kpi.qk-won{--kt:#E6F7F5;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D9488' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'/%3E%3C/svg%3E")}
 .kpi.qk-sent{--kt:#ECFDF3;--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316A34A' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4z'/%3E%3C/svg%3E")}
@@ -2365,10 +2369,10 @@ function nav(){
     }
     return items?'<div class="ngrp"><h5>'+esc(grpLabel(g))+'</h5>'+items+'</div>':'';
   }).join('')+
-  (isAdmin()?'<div class="ngrp"><h5>Administration</h5><button class="nitem'+(route==='users'?' on':'')+'" onclick="go(\'users\')">'+navIc('users','\u26bf')+'<span>Users &amp; Roles</span></button></div>':'');
+  (canManageRoles()?'<div class="ngrp"><h5>Administration</h5><button class="nitem'+(route==='users'?' on':'')+'" onclick="go(\'users\')">'+navIc('users','\u26bf')+'<span>Users &amp; Roles</span></button></div>':'');
 }
 function go(r){if(r!=='users'&&!canSee(routeGroup(r))){alert('Your role ('+(SESSION?roleText(SESSION.role):'none')+') does not have access to this section.');return;}
-if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access required.');return;}if(r==='users'&&!isAdmin()){alert('Administrator access required.');return;}
+if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access required.');return;}if(r==='users'&&!canManageRoles()){alert('Admin access required.');return;}
 /* Leaving the report form resets it, however it is left - the Cancel
    button, the sidebar, a jump to another module. After the checks above,
    so a refused move does not clear the form the person is still on. */
@@ -2400,8 +2404,9 @@ function modKey(){return IM_KEY||route.slice(2);}
    Users stored hashed (SHA-256 + salt) in this browser / synced DB.
    ================================================================ */
 const ROLES={
- 'Administrator':{desc:'Full access + user management',groups:'*'},
- 'Sub Admin':{desc:'Full access + can create employees and grant roles, but cannot grant Administrator/Sub Admin or manage an existing admin',groups:'*'},
+ 'Super Admin':{desc:'Full access + can change anyone\'s role, including other Super Admins',groups:'*'},
+ 'Administrator':{desc:'Full access + manages roles, but cannot change a Super Admin or grant Super Admin',groups:'*'},
+ 'Sub Admin':{desc:'Full access + manages roles, but cannot change an Administrator / Super Admin or grant either',groups:'*'},
  'Management':{desc:'All modules, read/write, no user admin',groups:['Home','CRM','Sales & AR','Inventory','Procurement','Fixed Assets','Human Resources','Compliance','Accounting','Inspection']},
  'Accounts':{desc:'Finance: sales, procurement, accounting',groups:['Home','CRM','Sales & AR','Procurement','Accounting']},
  'HR Officer':{desc:'Human resources only',groups:['Home','Human Resources']},
@@ -2409,7 +2414,8 @@ const ROLES={
  'QHSE / Quality':{desc:'Compliance hub + inspection',groups:['Home','Compliance','Inspection']},
  'Sales / CRM':{desc:'CRM, quotations, sales & AR',groups:['Home','CRM','Sales & AR']},
  'Store / Logistics':{desc:'Inventory + procurement',groups:['Home','Inventory','Procurement']},
- 'Viewer':{desc:'Dashboard only (read)',groups:['Home']}
+ 'Viewer':{desc:'Dashboard only (read)',groups:['Home']},
+ 'User':{desc:'Can log in; Home + own Leave Requests only',groups:['Home']}
 };
 let SESSION=null;
 /* ---------------- backend API (shares the ISO/LMS MySQL database) ---------------- */
@@ -2707,7 +2713,7 @@ async function doLogin(){
     /* Admin and User are separate login tabs: same real credentials
        (same employees table ISO uses) either way, but each tab only
        accepts the matching role. */
-    const admin=r.user.role==='Administrator';
+    const admin=roleRank(r.user.role)>=2;
     if(LOGIN_TYPE==='admin'&&!admin)return lerr('This account does not have Administrator access. Use the User login instead.');
     if(LOGIN_TYPE==='user'&&admin)return lerr('This is an Administrator account. Use the Admin login instead.');
     applySession(r);
@@ -2727,7 +2733,7 @@ async function doLogin(){
           :'No connection to the server. Offline sign-in needs the app to be served over https (or from localhost) \u2014 tell your administrator.');
     }
     if(user===null)return lerr('Wrong employee ID or password.');
-    const admin=user.role==='Administrator';
+    const admin=roleRank(user.role)>=2;
     if(LOGIN_TYPE==='admin'&&!admin)return lerr('This account does not have Administrator access. Use the User login instead.');
     if(LOGIN_TYPE==='user'&&admin)return lerr('This is an Administrator account. Use the Admin login instead.');
     offlineApply(user);
@@ -2850,11 +2856,16 @@ function canSee(group){
   const mods=String(SESSION.role).split(',').map(s=>s.trim()).filter(Boolean);
   return group==='Home'||mods.includes(group);
 }
-function isAdmin(){return SESSION&&SESSION.role==='Administrator';}
-// Sub Admin can also create employees and grant ordinary roles (but never
-// Administrator/Sub Admin itself — see the Employee form's 'access' tab and
-// the backend's requireRoleManager()).
-function canManageRoles(){return SESSION&&(SESSION.role==='Administrator'||SESSION.role==='Sub Admin');}
+/* Admin tiers — same as backend roles.js: Super Admin 3 > Administrator 2 >
+   Sub Admin 1. All three have full access; nobody changes the role of
+   someone above them or grants a role above their own. The three are
+   granted in Administration > Users & Roles only, never on the HR form. */
+const ADMIN_RANK={'Super Admin':3,'Administrator':2,'Sub Admin':1};
+function roleRank(r){return ADMIN_RANK[r]||0;}
+// Administrator or Super Admin (the old "Administrator" checks)
+function isAdmin(){return !!SESSION&&roleRank(SESSION.role)>=2;}
+// any of the three admin tiers
+function canManageRoles(){return !!SESSION&&roleRank(SESSION.role)>0;}
 function routeGroup(r){
   if(r&&r.startsWith('m_')){const m=MODULES[r.slice(2)];return m?m.g:'Home';}
   const t=TITLES&&TITLES[r];if(t)return t[0]==='Accounting'?'Accounting':t[0]==='Inspection'?'Inspection':t[0]==='Inventory'?'Inventory':'Home';
@@ -2989,7 +3000,7 @@ function gsItems(){
       Object.entries(MODULES).filter(([k,m])=>m.g===g).forEach(([k,m])=>addM(k,m,g));
     }
   });
-  if(isAdmin())out.push({r:'users',n:'Users & Roles',g:'Administration',k:'users'});
+  if(canManageRoles())out.push({r:'users',n:'Users & Roles',g:'Administration',k:'users'});
   return out;
 }
 function gsMatches(){
@@ -3062,9 +3073,10 @@ function ucClose(){const u=document.getElementById('userchip');if(u)u.classList.
 document.addEventListener('click',ucClose);
 /* ---------- ERP access management page (admin only) — grants a role to an existing ISO/LMS employee ---------- */
 async function uaGrant(id){
-  const role=document.getElementById('ua-role-'+id).value,desig=document.getElementById('ua-desig-'+id).value.trim();
+  const sel=document.getElementById('ua-role-'+id),cur=(UA_LIST.find(u=>String(u.id)===String(id))||{}).role||'';
+  const role=sel?sel.value:cur,desig=document.getElementById('ua-desig-'+id).value.trim();
   if(!role)return uaRevoke(id);
-  try{await api('/api/auth/erp-users/'+id+'/role',{method:'POST',body:JSON.stringify({role,desig})});renderUsers();}
+  try{await api('/api/auth/erp-users/'+id+'/role',{method:'POST',body:JSON.stringify({role,desig})});toast('Saved.','ok');renderUsers();}
   catch(e){alert(e.message);}
 }
 async function uaRevoke(id){
@@ -3073,21 +3085,59 @@ async function uaRevoke(id){
   try{await api('/api/auth/erp-users/'+id+'/revoke',{method:'POST'});renderUsers();}
   catch(e){alert(e.message);}
 }
+/* Administration > Users & Roles — the only place the three admin roles
+   (Super Admin / Administrator / Sub Admin) are given. Each signed-in admin
+   is offered only roles up to their own rank, and a row ranked above them
+   is shown locked; your own role can't be changed here (ask another admin).
+   The server enforces the same rules (roles.js roleChangeBlock). */
+let UA_LIST=[],UA_Q='';
+function uaRoleLabel(r){
+  if(!r)return '';
+  if(ROLES[r])return r;
+  return 'Modules: '+String(r).split(',').map(x=>grpLabel(x.trim())).filter(Boolean).join(', ');
+}
 async function renderUsers(){
-  if(!isAdmin()){document.getElementById('content').innerHTML='<div class="empty">Administrator access required.</div>';return;}
+  if(!canManageRoles()){document.getElementById('content').innerHTML='<div class="empty">Super Admin, Administrator or Sub Admin access required.</div>';return;}
   document.getElementById('content').innerHTML='<div class="empty">Loading…</div>';
-  let list=[];
-  try{list=await api('/api/auth/erp-users');}catch(e){document.getElementById('content').innerHTML='<div class="empty">Failed to load: '+esc(e.message)+'</div>';return;}
-  const roleOpts=r=>'<option value="">— no ERP access —</option>'+Object.keys(ROLES).map(x=>'<option'+(x===r?' selected':'')+'>'+x+'</option>').join('');
+  try{UA_LIST=await api('/api/auth/erp-users');}catch(e){document.getElementById('content').innerHTML='<div class="empty">Failed to load: '+esc(e.message)+'</div>';return;}
+  const me=roleRank(SESSION.role);
+  const tier=(r,txt)=>'<div class="ua-tier'+(SESSION.role===r?' me':'')+'"><b>'+r+'</b><span>'+txt+'</span></div>';
   document.getElementById('content').innerHTML=
-  '<div class="hint" style="margin-bottom:10px">ERP access is granted to existing ISO/LMS employees — the same Employee ID + password signs into both systems. To add a brand-new person, add them as an employee first (Human Resources), then grant a role here.</div>'+
-  '<div class="card"><div class="card-h">Employees <span class="pill b">'+list.length+'</span></div><div class="card-b tblwrap">'+
-  '<table><thead><tr><th>Employee ID</th><th>Name</th><th>Dept / Location</th><th>ERP role</th><th>Designation</th><th class="no-print"></th></tr></thead><tbody>'+
-  list.map(u=>'<tr><td><b>'+esc(u.employeeId)+'</b></td><td>'+esc(u.name)+'</td><td>'+esc(u.department||'')+' · '+esc(u.location||'')+'</td>'+
-   '<td><select id="ua-role-'+u.id+'">'+roleOpts(u.role)+'</select></td>'+
-   '<td><input id="ua-desig-'+u.id+'" value="'+esc(u.desig||'')+'" placeholder="Designation" style="width:120px"></td>'+
-   '<td class="no-print"><button class="btn ghost small" onclick="uaGrant('+u.id+')">Save</button></td></tr>').join('')+
-  '</tbody></table></div></div>';
+  '<div class="card" style="margin-bottom:14px"><div class="card-h">Admin roles <span class="hint" style="font-weight:400">— given only here, not on the HR Employees form. You are <b>'+esc(SESSION.role)+'</b>.</span></div><div class="card-b"><div class="ua-tiers">'+
+    tier('Super Admin','Full access. Can change anyone’s role, and give any role — Super Admin included.')+
+    tier('Administrator','Full access. Can change everyone except a Super Admin; cannot give Super Admin.')+
+    tier('Sub Admin','Full access. Cannot change an Administrator or Super Admin, or give either role.')+
+  '</div><div class="hint" style="margin-top:10px">ERP access is granted to existing ISO/LMS employees — the same Employee ID + password signs into both systems. To add a brand-new person, add them as an employee first (Human Resources), then grant a role here. Nobody can change their own role.</div></div></div>'+
+  '<div class="card"><div class="card-h">Employees <span class="pill b" id="ua-count">'+UA_LIST.length+'</span>'+
+   '<span style="margin-left:auto"><input id="ua-q" placeholder="Search ID, name, role…" value="'+esc(UA_Q)+'" oninput="UA_Q=this.value;uaDraw()" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px"></span></div>'+
+   '<div class="card-b tblwrap" id="ua-table"></div></div>';
+  uaDraw();
+}
+function uaDraw(){
+  const t=document.getElementById('ua-table');if(!t)return;
+  const me=roleRank(SESSION.role);
+  const grantable=Object.keys(ROLES).filter(x=>me===3||roleRank(x)<=me);
+  const q=UA_Q.trim().toLowerCase();
+  const list=UA_LIST.filter(u=>!q||[u.employeeId,u.name,u.department,u.location,u.role,uaRoleLabel(u.role)].some(v=>String(v||'').toLowerCase().includes(q)));
+  const c=document.getElementById('ua-count');if(c)c.textContent=list.length;
+  const opts=r=>{
+    const l=grantable.slice();if(r&&!l.includes(r))l.push(r);
+    return '<option value="">— no ERP access —</option>'+l.map(x=>'<option value="'+esc(x)+'"'+(x===r?' selected':'')+'>'+esc(uaRoleLabel(x))+'</option>').join('');
+  };
+  const pill=r=>r?'<span class="pill '+(roleRank(r)?'r':'b')+'">'+esc(uaRoleLabel(r))+'</span>':'<span class="hint">— no ERP access —</span>';
+  t.innerHTML='<table><thead><tr><th>Employee ID</th><th>Name</th><th>Dept / Location</th><th>ERP role</th><th>Designation</th><th class="no-print"></th></tr></thead><tbody>'+
+  (list.length?list.map(u=>{
+    const self=String(u.id)===String(SESSION.uid);
+    const locked=me<3&&roleRank(u.role)>me;
+    const roleCell=locked?pill(u.role)+'<div class="hint">Only '+(u.role==='Super Admin'?'a Super Admin':'a Super Admin or Administrator')+' can change this</div>'
+      :self?pill(u.role)+'<div class="hint">This is you — ask another admin to change your role</div>'
+      :'<select id="ua-role-'+u.id+'">'+opts(u.role)+'</select>';
+    return '<tr><td><b>'+esc(u.employeeId)+'</b></td><td>'+esc(u.name)+'</td><td>'+esc(u.department||'')+' · '+esc(u.location||'')+'</td>'+
+     '<td>'+roleCell+'</td>'+
+     '<td><input id="ua-desig-'+u.id+'" value="'+esc(u.desig||'')+'" placeholder="Designation" style="width:120px"'+(locked?' disabled':'')+'></td>'+
+     '<td class="no-print">'+(locked?'':'<button class="btn ghost small" onclick="uaGrant('+u.id+')">Save</button>')+'</td></tr>';
+  }).join(''):'<tr><td colspan="6" class="empty">No employee matches.</td></tr>')+
+  '</tbody></table>';
 }
 /* ---------- Live Attendance (ZKTeco K70, via backend/routes/attendance.js) ---------- */
 let ATT_ROWS=[];
@@ -5661,15 +5711,13 @@ function empSectionHtml(k){
    '</div>'+
    '<div class="hint" style="margin:10px 0 6px">New employee: required. Editing: leave both blank to keep the current password.</div>'+
    (canManageRoles()?(
-   '<div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)">'+
+   '<div id="ef-adminrole-note" style="display:none;margin-top:14px;padding:12px;border:1px solid #F3B8C1;border-radius:8px;background:#FFF5F6;font-size:12.5px"></div>'+
+   '<div id="ef-erpgrant-box" style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)">'+
     '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ef-erpaccess" checked onchange="empToggleErpAccessOn()"> <b style="font-size:12.5px">Grant ERP login access</b></label>'+
     '<div class="hint" style="margin-top:4px">Unticked = this employee cannot log into the ERP at all. Ticked but nothing else selected below = a normal <b>User</b> account (can log in, sees Home/Dashboard + their own Leave Requests, no other module).</div>'+
    '</div>'+
    '<div id="ef-erpaccess-wrap">'+
-   '<div style="margin-top:14px"><b style="font-size:12.5px">Access to ERP modules</b><div class="hint" style="margin-bottom:6px">Administrator/Sub Admin = full access to everything. Otherwise, tick only the modules this person needs — or tick none for a plain User (Home only).</div>'+
-   (isAdmin()?'<label style="display:inline-flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="ef-erpadmin" onchange="empToggleAdmin(\'admin\')"> <b>Administrator (full access)</b></label>'+
-   '<div class="hint" style="margin-bottom:2px"></div><label style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px"><input type="checkbox" id="ef-erpsubadmin" onchange="empToggleAdmin(\'subadmin\')"> <b>Sub Admin (full access; cannot manage admins)</b></label>'
-   :'<div class="hint" style="margin-bottom:8px">Only an Administrator can grant Administrator or Sub Admin access.</div>')+
+   '<div style="margin-top:14px" id="ef-erpmods-box"><b style="font-size:12.5px">Access to ERP modules</b><div class="hint" style="margin-bottom:8px">Tick only the modules this person needs — or tick none for a plain User (Home only). The Super Admin, Administrator and Sub Admin roles are not given here: they are given in <b>Administration → Users &amp; Roles</b>.</div>'+
    '<div class="fgrid" id="ef-erpmods">'+EMP_MOD_GROUPS.map(g=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" class="ef-mod" value="'+esc(g)+'"> '+esc(grpLabel(g))+'</label>').join('')+'</div></div>'+
    '<div style="margin-top:16px"><b style="font-size:12.5px">Access to ISO modules</b><div class="hint" style="margin-bottom:6px">Same permission flags used on the ISO/LMS side.</div>'+
    '<div class="fgrid">'+EMP_ISO_GROUPS.map(g=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" id="ef-iso-'+g.k+'"> '+esc(g.l)+'</label>').join('')+'</div></div>'+
@@ -6374,6 +6422,13 @@ function empFillFormInner(){
   set('ef-bloodgroup',p.bloodGroup);
   if(canManageRoles()){
     const isAdminRole=e.erpRole==='Administrator',isSubAdminRole=e.erpRole==='Sub Admin';
+    // An admin-tier employee's role is managed in Users & Roles only: the
+    // ERP-login box and the module ticks are hidden, and Save leaves it alone.
+    if(roleRank(e.erpRole)>0){
+      const note=document.getElementById('ef-adminrole-note');
+      if(note){note.style.display='';note.innerHTML='<b>'+esc(e.name)+'</b> has the <b>'+esc(e.erpRole)+'</b> role (full access to every module). That role can only be changed in <b>Administration → Users &amp; Roles</b>'+(canManageRoles()?' — <a href="#" onclick="event.preventDefault();go(\'users\')">open Users &amp; Roles</a>':'')+'.';}
+      ['ef-erpgrant-box','ef-erpmods-box'].forEach(x=>{const el=document.getElementById(x);if(el)el.style.display='none';});
+    }
     const mods=(e.erpRole||'').split(',').map(s=>s.trim());
     const adminEl=document.getElementById('ef-erpadmin'),subEl=document.getElementById('ef-erpsubadmin');
     if(adminEl)adminEl.checked=isAdminRole;
@@ -6494,7 +6549,9 @@ async function empSave(){
 
     if(canManageRoles()){
       const erpAccessOn=document.getElementById('ef-erpaccess').checked;
-      if(!erpAccessOn){
+      if(EMP_EDIT&&roleRank(EMP_EDIT.erpRole)>0){
+        // admin-tier role: changed in Users & Roles only — leave it as it is
+      }else if(!erpAccessOn){
         // Explicit choice — "Grant ERP login access" unticked means exactly
         // that: no login at all. Distinct from just not picking Admin/any
         // module, which now means a plain User account (see below).

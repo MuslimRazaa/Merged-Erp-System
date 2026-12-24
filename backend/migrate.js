@@ -1058,6 +1058,23 @@ async function migrate() {
     if (n) console.log(`[erp-migrate] Risk & Opportunity: ${n} Severity value(s) moved to the 5+5 names.`);
   } catch (e) { console.error('[erp-migrate] Risk severity rename skipped:', e.message); }
 
+  // First Super Admin (the top admin tier, see roles.js). Only while nobody
+  // holds the role yet: employee 1878 gets it, so someone can hand out
+  // Super Admin from Users & Roles. Once a Super Admin exists this does
+  // nothing, so a later change made in Users & Roles is never undone.
+  try {
+    const [[{ n }]] = await pool.query("SELECT COUNT(*) n FROM erp_employee_roles WHERE role = 'Super Admin' AND active = 1");
+    if (!n) {
+      const [emp] = await pool.query("SELECT id FROM employees WHERE employee_id = '1878' LIMIT 1");
+      if (emp.length) {
+        await pool.query(
+          "INSERT INTO erp_employee_roles (employee_id, role, desig, active) VALUES (?, 'Super Admin', '', 1) ON DUPLICATE KEY UPDATE role = 'Super Admin', active = 1",
+          [emp[0].id]);
+        console.log('[erp-migrate] Employee 1878 is now the first Super Admin.');
+      }
+    }
+  } catch (e) { console.error('[erp-migrate] First Super Admin skipped:', e.message); }
+
   await require('./docNumbers').backfillAll();
 
   console.log('[erp-migrate] sso_sessions, erp_tax_rates,erp_employee_files, erp_records, erp_record_files, erp_kv_store, erp_employee_roles, erp_audit, erp_attendance_logs, erp_employee_shifts, erp_employee_profile, erp_leave_requests, erp_holidays, erp_employee_loans, erp_loan_payments, erp_late_sittings, erp_crm_customers, erp_crm_rfqs, erp_crm_rfq_items, erp_crm_rfq_attachments, erp_crm_equipment, erp_crm_standards, erp_crm_item_descriptions, erp_crm_services, erp_crm_quotations, erp_crm_quotation_items, erp_crm_quotation_revisions, erp_crm_config, erp_banks, erp_payroll_runs, erp_notifications ready (no ISO tables were altered).');

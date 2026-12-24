@@ -29,7 +29,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
-const { canAccess } = require('../roles');
+const { canAccess, isAdminTier } = require('../roles');
 const docNumbers = require('../docNumbers');
 
 const MOD = 'ncrs';
@@ -39,7 +39,6 @@ const APPROVER_FIELDS = ['rootcause', 'correction', 'ca', 'due'];
 // (`pa`, preventive action, is no longer asked for; what was written in it stays.)
 const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
 
-const isAdminTier = (role) => role === 'Administrator' || role === 'Sub Admin';
 const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(s));
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const todayYmd = () => ymd(new Date());

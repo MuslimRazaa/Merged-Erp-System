@@ -28,7 +28,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth, audit } = require('./auth');
-const { canAccess } = require('../roles');
+const { canAccess, isAdminTier } = require('../roles');
 const { computeFieldBreaks } = require('./attendance');
 const { toYmd, daysBetween, financialYearRange } = require('../fieldJobs');
 
@@ -50,7 +50,6 @@ function requireHr(req, res, next) {
   if (!canAccess(req.erpUser.role, 'Human Resources')) return res.status(403).json({ error: `Your role (${req.erpUser.role}) has no access to Human Resources.` });
   next();
 }
-function isAdminTier(role) { return role === 'Administrator' || role === 'Sub Admin'; }
 
 // A "Field Break" leave draws on the balance earned by working Sundays /
 // holidays out on a field job (see computeFieldBreaks in routes/attendance.js).
