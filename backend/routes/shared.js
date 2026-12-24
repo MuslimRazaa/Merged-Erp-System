@@ -214,6 +214,11 @@ router.put('/employees/:id/password', requireGroup('Human Resources'), async (re
 router.put('/employees/:id/iso-access', requireGroup('Human Resources'), async (req, res) => {
   if (req.erpUser.role === 'Viewer') return res.status(403).json({ error: 'Viewer accounts are read-only.' });
   const id = +req.params.id;
+  // HR can't change an admin's access; an admin can't change a higher admin's.
+  const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
+  if (target.length && roleRank(target[0].role) > roleRank(req.erpUser.role) && roleRank(req.erpUser.role) < 3) {
+    return res.status(403).json({ error: `Only a higher admin can change this employee's ISO access (they are ${target[0].role}).` });
+  }
   const sets = []; const values = [];
   for (const col of ISO_ACCESS_COLUMNS) {
     const key = col.replace(/_([a-z])/g, (m, l) => l.toUpperCase());

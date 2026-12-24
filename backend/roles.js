@@ -67,11 +67,21 @@ const ADMIN_ROLES = Object.keys(ADMIN_RANK);
 // `toRole`, when given) — or null when it's allowed.
 function roleChangeBlock(actorRole, fromRole, toRole) {
   const a = roleRank(actorRole);
-  if (!a) return 'Only a Super Admin, Administrator or Sub Admin can change ERP access.';
+  // HR (anyone with the Human Resources module) handles the access of
+  // ordinary employees only: no admin-tier employee, no admin-tier role.
+  if (!a && canAccess(actorRole, 'Human Resources')) {
+    if (roleRank(fromRole) > 0) return `Only a Super Admin, Administrator or Sub Admin can change this employee's ERP access (they are ${fromRole}).`;
+    if (toRole !== undefined && roleRank(toRole) > 0) return `The ${toRole} role is given only by an admin, in Administration > Users & Roles.`;
+    return null;
+  }
+  if (!a) return 'Only HR or a Super Admin, Administrator or Sub Admin can change ERP access.';
   if (a === 3) return null;
   if (roleRank(fromRole) > a) return `Only ${fromRole === 'Super Admin' ? 'a Super Admin' : 'a Super Admin or Administrator'} can change this employee's ERP access (they are ${fromRole}).`;
   if (toRole !== undefined && roleRank(toRole) > a) return `Only ${toRole === 'Super Admin' ? 'a Super Admin' : 'a Super Admin or Administrator'} can grant the ${toRole} role.`;
   return null;
 }
 
-module.exports = { GROUPS_ALL, ROLES, canAccess, moduleListFor, ADMIN_ROLES, roleRank, isAdminTier, isFullAdmin, roleChangeBlock };
+// Who may change another employee's ERP / ISO access: the admin tiers and HR.
+const canManageAccess = (role) => isAdminTier(role) || canAccess(role, 'Human Resources');
+
+module.exports = { GROUPS_ALL, ROLES, canAccess, moduleListFor, ADMIN_ROLES, roleRank, isAdminTier, isFullAdmin, roleChangeBlock, canManageAccess };

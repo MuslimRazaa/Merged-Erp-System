@@ -2866,6 +2866,9 @@ function roleRank(r){return ADMIN_RANK[r]||0;}
 function isAdmin(){return !!SESSION&&roleRank(SESSION.role)>=2;}
 // any of the three admin tiers
 function canManageRoles(){return !!SESSION&&roleRank(SESSION.role)>0;}
+/* Admins and HR may change an ordinary employee's ERP / ISO access on the
+   HR Employees form. Admin-tier employees and roles stay in Users & Roles. */
+function canManageAccess(){return canManageRoles()||(!!SESSION&&canSee('Human Resources'));}
 function routeGroup(r){
   if(r&&r.startsWith('m_')){const m=MODULES[r.slice(2)];return m?m.g:'Home';}
   const t=TITLES&&TITLES[r];if(t)return t[0]==='Accounting'?'Accounting':t[0]==='Inspection'?'Inspection':t[0]==='Inventory'?'Inventory':'Home';
@@ -5710,7 +5713,7 @@ function empSectionHtml(k){
    efField('ef-pw2','Confirm Password','password')+
    '</div>'+
    '<div class="hint" style="margin:10px 0 6px">New employee: required. Editing: leave both blank to keep the current password.</div>'+
-   (canManageRoles()?(
+   (canManageAccess()?(
    '<div id="ef-adminrole-note" style="display:none;margin-top:14px;padding:12px;border:1px solid #F3B8C1;border-radius:8px;background:#FFF5F6;font-size:12.5px"></div>'+
    '<div id="ef-erpgrant-box" style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)">'+
     '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ef-erpaccess" checked onchange="empToggleErpAccessOn()"> <b style="font-size:12.5px">Grant ERP login access</b></label>'+
@@ -6420,7 +6423,7 @@ function empFillFormInner(){
   set('ef-gender',p.gender);set('ef-email',e.email);set('ef-status',e.status);
   set('ef-join',(p.joinDate||'').slice(0,10));set('ef-jobend',(p.jobEndDate||'').slice(0,10));
   set('ef-bloodgroup',p.bloodGroup);
-  if(canManageRoles()){
+  if(canManageAccess()){
     const isAdminRole=e.erpRole==='Administrator',isSubAdminRole=e.erpRole==='Sub Admin';
     // An admin-tier employee's role is managed in Users & Roles only: the
     // ERP-login box and the module ticks are hidden, and Save leaves it alone.
@@ -6547,7 +6550,7 @@ async function empSave(){
       await api('/api/attendance/shift/'+id,{method:'PUT',body:JSON.stringify({shiftStart:v('ef-shiftstart'),shiftEnd:v('ef-shiftend')||'',graceMinutes:15})});
     }
 
-    if(canManageRoles()){
+    if(canManageAccess()){
       const erpAccessOn=document.getElementById('ef-erpaccess').checked;
       if(EMP_EDIT&&roleRank(EMP_EDIT.erpRole)>0){
         // admin-tier role: changed in Users & Roles only — leave it as it is

@@ -11,7 +11,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const pool = require('../db');
 const { issue, verify } = require('../token');
-const { ROLES, GROUPS_ALL, canAccess, isAdminTier, isFullAdmin, roleChangeBlock } = require('../roles');
+const { ROLES, GROUPS_ALL, canAccess, isAdminTier, isFullAdmin, roleChangeBlock, canManageAccess } = require('../roles');
 const sso = require('../sso');
 
 // A role is valid if it's one of the 9 named presets, OR a comma-separated
@@ -100,6 +100,15 @@ function requireAdmin(req, res, next) {
 function requireRoleManager(req, res, next) {
   if (!isAdminTier(req.erpUser.role)) {
     return res.status(403).json({ error: 'Super Admin, Administrator or Sub Admin only.' });
+  }
+  next();
+}
+
+// Admins and HR may grant / revoke an ordinary employee's ERP access (the
+// HR Employees form). roleChangeBlock keeps HR off admin-tier employees/roles.
+function requireAccessManager(req, res, next) {
+  if (!canManageAccess(req.erpUser.role)) {
+    return res.status(403).json({ error: 'HR or an admin only.' });
   }
   next();
 }
@@ -218,7 +227,7 @@ router.get('/erp-users', requireAuth, requireRoleManager, async (req, res) => {
   res.json(rows.map(pubEmployee).map((u, i) => ({ ...u, erpActive: rows[i].erp_active !== 0 })));
 });
 
-router.post('/erp-users/:employeeId/role', requireAuth, requireRoleManager, async (req, res) => {
+router.post('/erp-users/:employeeId/role', requireAuth, requireAccessManager, async (req, res) => {
   const id = +req.params.employeeId;
   if (!isValidRole(req.body.role)) return res.status(400).json({ error: 'Unknown role / module list.' });
   // Super Admin > Administrator > Sub Admin: nobody changes someone above
@@ -241,7 +250,7 @@ router.post('/erp-users/:employeeId/role', requireAuth, requireRoleManager, asyn
   res.json({ ok: true });
 });
 
-router.post('/erp-users/:employeeId/revoke', requireAuth, requireRoleManager, async (req, res) => {
+router.post('/erp-users/:employeeId/revoke', requireAuth, requireAccessManager, async (req, res) => {
   const id = +req.params.employeeId;
   if (id === req.erpUser.id) return res.status(400).json({ error: 'You cannot revoke your own ERP access.' });
   const [target] = await pool.query('SELECT role FROM erp_employee_roles WHERE employee_id = ? AND active = 1', [id]);
