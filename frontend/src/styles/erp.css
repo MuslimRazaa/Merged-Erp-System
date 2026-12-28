@@ -3409,24 +3409,6 @@ table:has(.nc-acts) td {
   opacity: 0.6;
   cursor: default;
 }
-#login .lbtn.busy {
-  opacity: 0.85;
-  cursor: progress;
-  transform: none;
-}
-#login .lbtn.busy::before {
-  content: '';
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  margin-right: 9px;
-  vertical-align: -3px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
-  animation: pbSpin 0.8s linear infinite;
-}
 #login .lnote {
   background: rgba(29, 129, 76, 0.16);
   color: #8fe0b3;
@@ -3606,7 +3588,7 @@ body.locked #app {
     padding: 14px 14px 60px;
   }
 }
-/* Inspection: the full page "in progress" screen (pbShow). Under the toasts, over everything else. */
+/* Sign-in and Inspection: the full page "in progress" screen (pbShow). Under the toasts, over everything else. */
 #pagebusy {
   position: fixed;
   inset: 0;

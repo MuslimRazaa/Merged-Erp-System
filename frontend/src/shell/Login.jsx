@@ -1,30 +1,31 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import ForgotPassword from './ForgotPassword.jsx';
 import PasswordInput from '../ui/PasswordInput.jsx';
-import { doLogin, doSetup, switchLoginType } from '../modules/core/auth.js';
+import { doLogin, doSetup, pbHide, pbShow, switchLoginType } from '../modules/core/auth.js';
 
 export default function Login() {
   const [forgot, setForgot] = useState(null); // the ID typed so far, while a password is being reset
   const [done, setDone] = useState(false);
   const [shown, setShown] = useState(false);
-  const [busy, setBusy] = useState(false); // from the press until signed in or refused
+  const sending = useRef(false);
+  // Under the "in progress" screen until signed in or refused, as on the ISO portal.
   // The password is hidden again on submit: this page stays loaded behind the app until sign-out.
   const submit = async (send) => {
-    if (busy) return;
+    if (sending.current) return;
+    sending.current = true;
     setShown(false);
     setDone(false);
     document.getElementById('l-err').style.display = 'none';
-    setBusy(true);
+    pbShow('Signing in…');
     try {
       await send();
     } finally {
-      setBusy(false);
+      sending.current = false;
+      pbHide();
     }
   };
   const login = () => submit(doLogin);
   const setup = () => submit(doSetup);
-  // The label is left to core/auth.js, so the ring is drawn by the style sheet.
-  const button = { className: busy ? 'lbtn busy' : 'lbtn', disabled: busy, 'aria-busy': busy };
   const openForgot = () => {
     setDone(false);
     setForgot(document.getElementById('l-user').value.trim());
@@ -75,7 +76,7 @@ export default function Login() {
                 if (event.key === 'Enter') login();
               }}
             />{' '}
-            <button {...button} onClick={login} id="l-submit">
+            <button className="lbtn" onClick={login} id="l-submit">
               User Login
             </button>
             <div className="llinks">
@@ -102,7 +103,7 @@ export default function Login() {
             />{' '}
             <label>Designation (optional)</label>
             <input id="s-desig" placeholder="General Manager" />{' '}
-            <button {...button} onClick={setup}>
+            <button className="lbtn" onClick={setup}>
               Claim administrator & sign in
             </button>
           </div>
