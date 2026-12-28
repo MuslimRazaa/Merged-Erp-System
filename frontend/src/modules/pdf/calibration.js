@@ -47,29 +47,8 @@ export function calGlyph(f,u){
   const F=CAL_FONTS[f[0]];
   return (f[1]==='#'&&F.tnum[u])||F.map[u]||F.map[63];
 }
-PdfDoc.prototype.ttWidth=function(s,f,size,ls){
-  const F=CAL_FONTS[f[0]];let w=0,n=0;
-  for(const ch of String(s==null?'':s)){w+=calGlyph(f,ch.codePointAt(0))[1];n++;}
-  return w*size/F.upm+(ls||0)*n;
-};
-PdfDoc.prototype.ttText=function(x,base,s,f,size,color,ls,rot){
-  s=String(s==null?'':s);
-  if(!s)return;
-  const F=CAL_FONTS[f[0]];
-  this.ttUsed=this.ttUsed||{};
-  const used=this.ttUsed[f[0]]=this.ttUsed[f[0]]||{};
-  let hex='';
-  for(const ch of s){
-    const u=ch.codePointAt(0),m=calGlyph(f,u);
-    used[m[0]]=[m[1],F.map[u]?u:63];
-    hex+=m[0].toString(16).padStart(4,'0');
-  }
-  const y=this.h-base;
-  let tm='1 0 0 1 '+calN(x)+' '+calN(y)+' Tm';
-  if(rot){const a=rot*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);
-    tm=[c,sn,-sn,c,x,y].map(v=>+v.toFixed(4)).join(' ')+' Tm';}
-  this.cur.ops.push('BT /T'+f[0]+' '+size+' Tf '+(+(ls||0).toFixed(3))+' Tc '+calRgb(color)+' rg '+tm+' <'+hex+'> Tj ET');
-};
+
+
 /* The font objects for one face: the whole subset as FontFile2, the
    widths of the glyphs used, and a ToUnicode map so the finished PDF can
    be searched and copied from. Called from PdfDoc.bytes. */
@@ -1210,4 +1189,32 @@ export function calPdf(){
   const f=calF().f;
   doc.out('CAL-'+String(f.certNo||IR.fields.docId||IR.fields.no||'draft').replace(/[^A-Za-z0-9_-]+/g,'-'));
   return true;
+}
+
+/* Added once every file is loaded: pdf/engine.js sets PdfDoc.prototype as a
+   whole, and anything put on it before that would be lost. */
+export function setup(){
+  PdfDoc.prototype.ttWidth=function(s,f,size,ls){
+    const F=CAL_FONTS[f[0]];let w=0,n=0;
+    for(const ch of String(s==null?'':s)){w+=calGlyph(f,ch.codePointAt(0))[1];n++;}
+    return w*size/F.upm+(ls||0)*n;
+  };
+  PdfDoc.prototype.ttText=function(x,base,s,f,size,color,ls,rot){
+    s=String(s==null?'':s);
+    if(!s)return;
+    const F=CAL_FONTS[f[0]];
+    this.ttUsed=this.ttUsed||{};
+    const used=this.ttUsed[f[0]]=this.ttUsed[f[0]]||{};
+    let hex='';
+    for(const ch of s){
+      const u=ch.codePointAt(0),m=calGlyph(f,u);
+      used[m[0]]=[m[1],F.map[u]?u:63];
+      hex+=m[0].toString(16).padStart(4,'0');
+    }
+    const y=this.h-base;
+    let tm='1 0 0 1 '+calN(x)+' '+calN(y)+' Tm';
+    if(rot){const a=rot*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);
+      tm=[c,sn,-sn,c,x,y].map(v=>+v.toFixed(4)).join(' ')+' Tm';}
+    this.cur.ops.push('BT /T'+f[0]+' '+size+' Tf '+(+(ls||0).toFixed(3))+' Tc '+calRgb(color)+' rg '+tm+' <'+hex+'> Tj ET');
+  };
 }

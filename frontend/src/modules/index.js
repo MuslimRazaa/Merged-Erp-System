@@ -193,6 +193,7 @@ export function setupAll(){
   inventoryStockLines.setup();
   inventoryStockTransactionReport.setup();
   procurementGoodsReceipt.setup();
+  pdfCalibration.setup();
   inspectionReportSchemas.setup();
   inspectionEntryCard.setup();
   inspectionSignatures.setup();
