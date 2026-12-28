@@ -105,6 +105,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth/forgot', require('./routes/forgotPassword'));
 app.use('/api/auth', authRouter);
+app.use('/api/iso-admin-password', require('./routes/isoAdmin'));
 app.use('/api/shared', sharedRouter);
 app.use('/api/sync', syncRouter);
 app.use('/sync', syncRouter); // alias — matches the front end's existing cfg.url + '/sync/pull' calls verbatim

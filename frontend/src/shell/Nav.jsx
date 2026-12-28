@@ -10,7 +10,7 @@ import {
   route,
 } from '../modules/core/navigation.js';
 import { MODULES } from '../modules/core/modules.jsx';
-import { canManageRoles, canSee } from '../modules/core/masterData.jsx';
+import { canManageRoles, canSee, isSuperAdmin } from '../modules/core/masterData.jsx';
 import { LEAVE_PENDING_COUNT } from '../modules/hr/leave.jsx';
 import { NCR_BOX } from '../modules/compliance/ncr.jsx';
 import { NavIcon } from '../ui/parts.jsx';
@@ -109,6 +109,7 @@ export default function Nav() {
         <div className="ngrp">
           <h5>Administration</h5>
           <Item id="users" icon="users" glyph={'\u26bf'} name="Users & Roles" />
+          {isSuperAdmin() && <Item id="iso_admin" icon="iso_admin" glyph={'\u26bf'} name="ISO Admin Password" />}
         </div>
       )}
     </>

@@ -9,6 +9,7 @@ import * as coreAuth from './core/auth.js';
 import * as coreMasterData from './core/masterData.jsx';
 import * as coreShell from './core/shell.jsx';
 import * as adminUsers from './admin/users.jsx';
+import * as adminIsoAdmin from './admin/isoAdmin.jsx';
 import * as hrAttendance from './hr/attendance.jsx';
 import * as hrAttendanceReport from './hr/attendanceReport.jsx';
 import * as hrHolidays from './hr/holidays.jsx';
@@ -79,6 +80,7 @@ export const all = [
   coreMasterData,
   coreShell,
   adminUsers,
+  adminIsoAdmin,
   hrAttendance,
   hrAttendanceReport,
   hrHolidays,

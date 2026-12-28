@@ -130,6 +130,9 @@ export function roleRank(r) {
 export function isAdmin() {
   return !!SESSION && roleRank(SESSION.role) >= 2;
 }
+export function isSuperAdmin() {
+  return !!SESSION && SESSION.role === 'Super Admin';
+}
 // any of the three admin tiers
 export function canManageRoles() {
   return !!SESSION && roleRank(SESSION.role) > 0;

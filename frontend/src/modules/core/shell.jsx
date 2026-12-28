@@ -6,7 +6,7 @@ import { EXTRA_NAV, GROUPS, GROUP_NAV_ORDER, go, grpLabel, modAdminOnly, roleTex
 import { SESSION, logout, modKey } from './auth.js';
 import { backup } from './backup.js';
 import { offlineWhoRender, syncNow } from './sync.jsx';
-import { canManageRoles, canSee } from './masterData.jsx';
+import { canManageRoles, canSee, isSuperAdmin } from './masterData.jsx';
 
 /* ================================================================
    App shell: line icons (sidebar, top bar, page banner), global page
@@ -448,6 +448,7 @@ export const NAV_ICON = {
   insp_wo_view: 'eye',
   insp_map: 'map',
   users: 'usercog',
+  iso_admin: 'shield',
 };
 export const GROUP_ICON = {
   Home: 'home',
@@ -528,6 +529,7 @@ export function gsItems() {
     }
   });
   if (canManageRoles()) out.push({ r: 'users', n: 'Users & Roles', g: 'Administration', k: 'users' });
+  if (isSuperAdmin()) out.push({ r: 'iso_admin', n: 'ISO Admin Password', g: 'Administration', k: 'iso_admin' });
   return out;
 }
 export function gsMatches() {

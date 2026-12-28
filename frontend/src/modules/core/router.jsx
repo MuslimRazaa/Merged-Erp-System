@@ -5,6 +5,7 @@ import { modAdminOnly, route, set_route } from './navigation.js';
 import { SESSION, modKey } from './auth.js';
 import { canSee, routeGroup } from './masterData.jsx';
 import { pageHeroSet } from './shell.jsx';
+import { renderIsoAdmin } from '../admin/isoAdmin.jsx';
 import { renderUsers } from '../admin/users.jsx';
 import { renderLiveAttendance } from '../hr/attendance.jsx';
 import { renderAttendanceReport } from '../hr/attendanceReport.jsx';
@@ -87,6 +88,7 @@ export const TITLES = {
   inv_stock_txn_report: ['Inventory', 'Stock Transaction Report'],
   dcr_list: ['Compliance', 'Document Change Request'],
   users: ['Administration', 'Users & Roles'],
+  iso_admin: ['Administration', 'ISO Admin Password'],
 };
 /* Only ever seen on a first visit: the inspection code is fetched soon
    after signing in and then kept on the machine. */
@@ -196,6 +198,7 @@ export function render() {
           inv_stock_txn_report: renderStockTxnReport,
           dcr_list: renderDcrList,
           users: renderUsers,
+          iso_admin: renderIsoAdmin,
         })[route] || renderDashboard
       )();
   }

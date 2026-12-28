@@ -3,7 +3,7 @@ import { drawMenu } from '../../shell/drawMenu.jsx';
 import { closeModal, lsGet, lsSet } from './storage.jsx';
 import { MODULES } from './modules.jsx';
 import { SESSION, set_ADD_SCREEN, set_LIST_PG, set_editId } from './auth.js';
-import { canManageRoles, canSee, isAdmin, routeGroup } from './masterData.jsx';
+import { canManageRoles, canSee, isAdmin, isSuperAdmin, routeGroup } from './masterData.jsx';
 import { imViewClose } from './recordEditor.jsx';
 import { NCR_BOX, set_NCR_STAGE } from '../compliance/ncr.jsx';
 import { render } from './router.jsx';
@@ -164,6 +164,10 @@ export function go(r) {
   }
   if (r === 'users' && !canManageRoles()) {
     alert('Admin access required.');
+    return;
+  }
+  if (r === 'iso_admin' && !isSuperAdmin()) {
+    alert('Super Admin access required.');
     return;
   }
   /* Leaving the report form resets it, however it is left - the Cancel

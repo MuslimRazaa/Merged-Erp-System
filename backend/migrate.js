@@ -83,6 +83,22 @@ async function migrate() {
     )
   `);
 
+  // The ISO portal's admin password (routes/isoAdmin.js; the ISO server reads
+  // it at sign-in). One row. It starts as the password the portal always had,
+  // and is changed in Administration > ISO Admin Password. IGNORE: once the row
+  // is there, starting the server never touches it.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS iso_admin_login (
+      id            TINYINT PRIMARY KEY,
+      password_hash VARCHAR(255) NOT NULL,
+      is_starting   TINYINT NOT NULL DEFAULT 0,
+      changed_by    VARCHAR(255) NULL,
+      changed_at    DATETIME NULL
+    )
+  `);
+  await pool.query('INSERT IGNORE INTO iso_admin_login (id, password_hash, is_starting) VALUES (1, ?, 1)',
+    [await require('bcrypt').hash('admin123', 10)]);
+
   // ERP-side audit trail (mirrors what erp-ptis-complete/server.js used to
   // keep in data/audit.json).
   await pool.query(`
