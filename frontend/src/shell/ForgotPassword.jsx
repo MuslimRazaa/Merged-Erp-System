@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { api } from '../modules/core/auth.js';
+import PasswordInput from '../ui/PasswordInput.jsx';
 
 const post = (path, body) => api('/api/auth/forgot' + path, { method: 'POST', body: JSON.stringify(body) });
 const RULES = [
@@ -17,6 +18,7 @@ export default function ForgotPassword({ startId, onBack, onDone }) {
   const [code, setCode] = useState('');
   const [pass, setPass] = useState('');
   const [again, setAgain] = useState('');
+  const [shown, setShown] = useState(false);
   const [seen, setSeen] = useState(false);
   const [grant, setGrant] = useState(null);          // what a right code gives: { token, superAdmin }
   const [note, setNote] = useState('');
@@ -77,10 +79,10 @@ export default function ForgotPassword({ startId, onBack, onDone }) {
         <>
           <input type="text" autoComplete="username" value={who.employeeId} readOnly hidden />
           <label htmlFor="fp-new">New password</label>
-          <input id="fp-new" type="password" autoFocus autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+          <PasswordInput shown={shown} setShown={setShown} id="fp-new" autoFocus autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
           <ul className="lrules">{RULES.map(([t, ok]) => <li key={t} className={ok(pass) ? 'ok' : undefined}>{t}</li>)}</ul>
           <label htmlFor="fp-again">Confirm new password</label>
-          <input id="fp-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          <PasswordInput shown={shown} setShown={setShown} id="fp-again" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
           {!grant.superAdmin && (
             <label className="lack">
               <input id="fp-seen" type="checkbox" checked={seen} onChange={(e) => setSeen(e.target.checked)} />

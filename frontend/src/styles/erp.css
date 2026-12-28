@@ -606,6 +606,11 @@ table:has(.nc-acts) th,table:has(.nc-acts) td{padding-left:8px;padding-right:8px
 #login .ltype-opt.active{border-color:rgba(255,93,93,.8);background:rgba(215,38,61,.2);color:#fff}
 #login .lfoot{margin-top:16px;font-size:11px;color:#7A7A8C;text-align:center}
 #login .lfoot a{color:#FF8A8A}
+#login .pwbox{position:relative}
+#login .pwbox input{padding-right:46px}
+#login .pwbox input::-ms-reveal{display:none}
+#login .pwbox button{position:absolute;top:0;right:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.6);border-radius:12px}
+#login .pwbox button:hover,#login .pwbox button:focus-visible{color:#fff}
 #login .llinks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:14px}
 #login .llinks button{color:#FF8A8A;font-size:12.5px;font-weight:600;padding:4px}
 #login .llinks button:hover{text-decoration:underline}

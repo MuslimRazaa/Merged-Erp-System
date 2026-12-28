@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import ForgotPassword from './ForgotPassword.jsx';
+import PasswordInput from '../ui/PasswordInput.jsx';
 import { doLogin, doSetup, switchLoginType } from '../modules/core/auth.js';
 
 export default function Login() {
   const [forgot, setForgot] = useState(null);     // the ID typed so far, while a password is being reset
   const [done, setDone] = useState(false);
+  const [shown, setShown] = useState(false);
+  // Hidden again on submit: this page stays loaded behind the app until sign-out.
+  const login = () => { setShown(false); setDone(false); doLogin(); };
+  const setup = () => { setShown(false); doSetup(); };
   const openForgot = () => { setDone(false); setForgot(document.getElementById('l-user').value.trim()); };
   const finished = (id) => {
     setForgot(null); setDone(true);
@@ -35,14 +40,14 @@ export default function Login() {
            />
           {' '}
           <label>Password</label>
-          <input
+          <PasswordInput
+            shown={shown} setShown={setShown}
             id="l-pass"
-            type="password"
             autoComplete="current-password"
-            onKeyDown={event => { if(event.key==='Enter')doLogin(); }}
+            onKeyDown={event => { if(event.key==='Enter')login(); }}
            />
           {' '}
-          <button className="lbtn" onClick={() => { setDone(false); doLogin(); }} id="l-submit">User Login</button>
+          <button className="lbtn" onClick={login} id="l-submit">User Login</button>
           <div className="llinks"><button type="button" id="l-forgot" onClick={openForgot}>Forgot password?</button></div>
           {done && <div className="lnote" role="status">Your password is changed. Sign in with the new one.</div>}
         </div>
@@ -51,12 +56,12 @@ export default function Login() {
           <input id="s-user" placeholder="Same ID you use on the ISO/LMS portal" />
           {' '}
           <label>Your ISO/LMS password</label>
-          <input id="s-pass" type="password" onKeyDown={event => { if(event.key==='Enter')doSetup(); }} />
+          <PasswordInput shown={shown} setShown={setShown} id="s-pass" onKeyDown={event => { if(event.key==='Enter')setup(); }} />
           {' '}
           <label>Designation (optional)</label>
           <input id="s-desig" placeholder="General Manager" />
           {' '}
-          <button className="lbtn" onClick={() => doSetup()}>Claim administrator & sign in</button>
+          <button className="lbtn" onClick={setup}>Claim administrator & sign in</button>
         </div>
         <div className="lerr" id="l-err" />
         <div className="lfoot">Same login as the ISO/LMS portal. Contact your ERP administrator for access.</div>
