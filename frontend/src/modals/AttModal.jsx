@@ -1,4 +1,4 @@
-import { closeModal } from '../modules/core/storage.js';
+import { closeModal } from '../modules/core/storage.jsx';
 
 export default function AttModal() {
   return (
@@ -7,7 +7,9 @@ export default function AttModal() {
         <h3 id="attmodal-title">Punches</h3>
         <div id="attmodal-body" />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('attmodal')}>Close</button>
+          <button className="btn ghost" onClick={() => closeModal('attmodal')}>
+            Close
+          </button>
         </div>
       </div>
     </div>

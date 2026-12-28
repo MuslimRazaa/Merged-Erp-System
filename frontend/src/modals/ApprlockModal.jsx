@@ -1,5 +1,5 @@
-import { closeModal } from '../modules/core/storage.js';
-import { apprLockBack } from '../modules/inspection/equipmentPicker.js';
+import { closeModal } from '../modules/core/storage.jsx';
+import { apprLockBack } from '../modules/inspection/equipmentPicker.jsx';
 
 export default function ApprlockModal() {
   return (
@@ -8,9 +8,12 @@ export default function ApprlockModal() {
         <h3 id="apprlock-title">Closed to editing</h3>
         <div id="apprlock-body" />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('apprlockmodal')}>Close</button>
-          {' '}
-          <button className="btn" id="apprlock-back" onClick={() => apprLockBack()}>Set back to In Process</button>
+          <button className="btn ghost" onClick={() => closeModal('apprlockmodal')}>
+            Close
+          </button>{' '}
+          <button className="btn" id="apprlock-back" onClick={() => apprLockBack()}>
+            Set back to In Process
+          </button>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { expT } from '../modules/core/export.js';
-import { NAV_ICON, NAV_SVG } from '../modules/core/shell.js';
+import { NAV_ICON, NAV_SVG } from '../modules/core/shell.jsx';
 
 /* The number tiles across the top of a screen: [{ l: label, n: value, warn }] */
 export function Kpis({ items }) {
@@ -19,9 +19,15 @@ export function Kpis({ items }) {
 export function ExportButtons({ id, name }) {
   return (
     <>
-      <button className="btn ghost small" title="Download CSV" onClick={() => expT(id, name, 'csv')}>CSV</button>
-      <button className="btn ghost small" title="Download Excel" onClick={() => expT(id, name, 'xls')}>Excel</button>
-      <button className="btn ghost small" title="Print / save as PDF" onClick={() => expT(id, name, 'pdf')}>PDF</button>
+      <button className="btn ghost small" title="Download CSV" onClick={() => expT(id, name, 'csv')}>
+        CSV
+      </button>
+      <button className="btn ghost small" title="Download Excel" onClick={() => expT(id, name, 'xls')}>
+        Excel
+      </button>
+      <button className="btn ghost small" title="Print / save as PDF" onClick={() => expT(id, name, 'pdf')}>
+        PDF
+      </button>
     </>
   );
 }
@@ -30,10 +36,16 @@ export function Icon({ name }) {
   if (!NAV_SVG[name]) return null;
   return (
     <svg
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: NAV_SVG[name] }}
-    />
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {NAV_SVG[name]}
+    </svg>
   );
 }
 

@@ -1,5 +1,5 @@
-import { closeModal } from '../modules/core/storage.js';
-import { recEditSave } from '../modules/core/recordModals.js';
+import { closeModal } from '../modules/core/storage.jsx';
+import { recEditSave } from '../modules/core/recordModals.jsx';
 
 export default function ReciModal() {
   return (
@@ -9,8 +9,12 @@ export default function ReciModal() {
         <div id="recedit-body" />
         <div className="lerr" id="recedit-err" style={{ display: 'none' }} />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('recimodal')}>Cancel</button>
-          <button className="btn" onClick={() => recEditSave()}>Save</button>
+          <button className="btn ghost" onClick={() => closeModal('recimodal')}>
+            Cancel
+          </button>
+          <button className="btn" onClick={() => recEditSave()}>
+            Save
+          </button>
         </div>
       </div>
     </div>

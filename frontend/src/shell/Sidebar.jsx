@@ -1,4 +1,4 @@
-import { supportOpen } from '../modules/core/shell.js';
+import { supportOpen } from '../modules/core/shell.jsx';
 
 export default function Sidebar() {
   return (
@@ -23,8 +23,7 @@ export default function Sidebar() {
         <svg className="wave" viewBox="0 0 248 120" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 30 C70 46 150 2 248 16 L248 120 L0 120 Z" fill="rgba(215,38,61,.14)" />
           <path d="M0 30 C70 46 150 2 248 16" fill="none" stroke="#D7263D" strokeWidth="1.6" opacity=".75" />
-        </svg>
-        {' '}
+        </svg>{' '}
         <button className="helpcard" onClick={() => supportOpen()}>
           <span className="hic" id="help-ic" />
           <span>

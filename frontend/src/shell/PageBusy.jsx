@@ -10,7 +10,9 @@ export default function PageBusy() {
         <div className="pb-long">
           This is taking longer than usual. It is still in progress, so there is no need to press again.
           <br />
-          <button className="btn ghost small" onClick={() => pbDismiss()}>Hide and keep working</button>
+          <button className="btn ghost small" onClick={() => pbDismiss()}>
+            Hide and keep working
+          </button>
         </div>
       </div>
     </div>

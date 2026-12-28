@@ -1,26 +1,36 @@
+import { Fragment } from 'react';
 import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
-const shown = new Map();   // element -> { host, root }
+const shown = new WeakMap(); // element -> { root, nodes, times }
 
-/* Puts a component into an element that the older screens also write to with
-   innerHTML. The component gets a holder of its own; when an older screen has
-   since replaced it, the old one is closed and a new holder is made. Drawn at
-   once, because callers read the page on the very next line. */
+/* Draws JSX into an element, at once: callers read the page on the very next
+   line. Every call starts afresh (new key), so what was typed or changed by
+   hand in the old copy does not linger. The nodes React made are put back
+   first, because other code may have added or taken some away. */
 export function show(el, node) {
-  for (const [key, was] of shown) {
-    if (was.host.parentNode !== key || !key.isConnected) { was.root.unmount(); shown.delete(key); }
-  }
   let now = shown.get(el);
   if (!now) {
+    if (node == null) {
+      el.textContent = '';
+      return;
+    }
     el.textContent = '';
-    const host = document.createElement('div');
-    host.style.display = 'contents';
-    el.appendChild(host);
-    now = { host, root: createRoot(host) };
+    now = { root: createRoot(el), nodes: [], times: 0 };
     shown.set(el, now);
   }
-  flushSync(() => now.root.render(node));
+  el.replaceChildren(...now.nodes);
+  now.times += 1;
+  flushSync(() => now.root.render(<Fragment key={now.times}>{node}</Fragment>));
+  now.nodes = [...el.childNodes];
+}
+
+/* Adds JSX to what an element already holds. */
+export function append(el, node, first) {
+  const before = el.childNodes.length;
+  const root = createRoot(document.createElement('div'));
+  flushSync(() => root.render(createPortal(node, el)));
+  if (first) el.prepend(...[...el.childNodes].slice(before));
 }
 
 /* The screen itself. */

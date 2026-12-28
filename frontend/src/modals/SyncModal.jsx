@@ -1,5 +1,5 @@
-import { closeModal } from '../modules/core/storage.js';
-import { saveSyncSettings } from '../modules/core/sync.js';
+import { closeModal } from '../modules/core/storage.jsx';
+import { saveSyncSettings } from '../modules/core/sync.jsx';
 
 export default function SyncModal() {
   return (
@@ -7,9 +7,8 @@ export default function SyncModal() {
       <div className="box">
         <h3>Server sync settings</h3>
         <p>
-          All work is always saved in this browser first. With a server URL set, changes push automatically when online and pull on load. Point at the tubular-suite backend{' '}
-          <code>/api</code>
-          {' '}base URL.
+          All work is always saved in this browser first. With a server URL set, changes push automatically when online and pull
+          on load. Point at the tubular-suite backend <code>/api</code> base URL.
         </p>
         <div className="field">
           <label>Server API base URL</label>
@@ -23,7 +22,9 @@ export default function SyncModal() {
           <label>Auto-sync interval (minutes, 0 = manual)</label>
           <input id="sync-interval" type="number" defaultValue="5" min="0" />
         </div>
-        <div className="synclog" id="synclog">No sync activity yet.</div>
+        <div className="synclog" id="synclog">
+          No sync activity yet.
+        </div>
         <div className="field" style={{ marginTop: '12px', borderTop: '1px solid var(--line)', paddingTop: '12px' }}>
           <label>Offline app on this machine</label>
           <div id="sw-panel" style={{ fontSize: '12.5px', lineHeight: '1.5' }} />
@@ -45,8 +46,12 @@ export default function SyncModal() {
           <div id="offline-who" style={{ fontSize: '12.5px', lineHeight: '1.5' }} />
         </div>
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('syncmodal')}>Close</button>
-          <button className="btn" onClick={() => saveSyncSettings()}>Save settings</button>
+          <button className="btn ghost" onClick={() => closeModal('syncmodal')}>
+            Close
+          </button>
+          <button className="btn" onClick={() => saveSyncSettings()}>
+            Save settings
+          </button>
         </div>
       </div>
     </div>

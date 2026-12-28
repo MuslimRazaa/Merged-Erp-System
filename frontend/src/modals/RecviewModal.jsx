@@ -1,4 +1,4 @@
-import { closeModal } from '../modules/core/storage.js';
+import { closeModal } from '../modules/core/storage.jsx';
 
 export default function RecviewModal() {
   return (
@@ -7,7 +7,9 @@ export default function RecviewModal() {
         <h3 id="recview-title">View record</h3>
         <div id="recview-body" />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('recviewmodal')}>Close</button>
+          <button className="btn ghost" onClick={() => closeModal('recviewmodal')}>
+            Close
+          </button>
         </div>
       </div>
     </div>

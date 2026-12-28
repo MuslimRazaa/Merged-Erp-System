@@ -1,4 +1,4 @@
-import { closeModal } from '../modules/core/storage.js';
+import { closeModal } from '../modules/core/storage.jsx';
 
 export default function GlformModal() {
   return (
@@ -8,8 +8,12 @@ export default function GlformModal() {
         <div id="glform-body" />
         <div className="lerr" id="glform-err" style={{ display: 'none' }} />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => closeModal('glformmodal')}>Cancel</button>
-          <button className="btn" id="glform-save-btn">Save</button>
+          <button className="btn ghost" onClick={() => closeModal('glformmodal')}>
+            Cancel
+          </button>
+          <button className="btn" id="glform-save-btn">
+            Save
+          </button>
         </div>
       </div>
     </div>

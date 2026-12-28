@@ -1,4 +1,4 @@
-import { closeModal } from '../modules/core/storage.js';
+import { closeModal } from '../modules/core/storage.jsx';
 
 export default function BdayModal() {
   return (
@@ -7,7 +7,9 @@ export default function BdayModal() {
         <h3>🎂 Upcoming Birthdays</h3>
         <div id="bdaymodal-body" />
         <div className="actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn" onClick={() => closeModal('bdaymodal')}>Close</button>
+          <button className="btn" onClick={() => closeModal('bdaymodal')}>
+            Close
+          </button>
         </div>
       </div>
     </div>
