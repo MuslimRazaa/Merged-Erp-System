@@ -1,11 +1,11 @@
+import { woDmy } from '../pdf/company.js';
+import { irRecHeader } from './recordHeader.jsx';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { closeModal, esc, lsGet, lsSet, openModal, toast, uid } from '../core/storage.jsx';
-import { APPR_APPROVED, APPR_INPROC, apprLabel, apprLocked, apprOf, apprPill } from '../core/approval.jsx';
+import { closeModal, lsGet, lsSet, openModal, toast, uid } from '../core/storage.jsx';
+import { APPR_APPROVED, APPR_INPROC, apprLabel, apprLocked, apprOf } from '../core/approval.jsx';
 import { pbImg, pbQueue } from '../core/auth.js';
-import { isAdmin } from '../core/masterData.jsx';
 import { coll } from '../crm/services.jsx';
-import { woDmy } from './workOrderPdf.js';
 import { IR, irStampEmp, set_IR } from './reportSchemas.jsx';
 import { irNextReportNo, irStampDocId } from './report.jsx';
 import { DP_IMG_BOT, DP_ROW_BOUNDS } from './reportScreen.jsx';
@@ -13,7 +13,6 @@ import { irtEqMax, irtF, irtFor, irtMteFill } from './signatures.jsx';
 import { irtPendingClear, irtPendingFiles } from './filedDocuments.jsx';
 import { irSave } from './criteria.jsx';
 import { irImgQueue } from '../core/photos.js';
-import { irRecHeader } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ---- picking equipment off the M&TE register ------------------------------
@@ -336,75 +335,7 @@ export function irUnrelease(id) {
   toast('Back in process \u2014 the report can be opened and corrected.', 'ok');
   render();
 }
-/* Said once, at the top, in the words an inspector would use. */
-export function apprBarHtml(rec) {
-  const a = apprOf(rec);
-  if (a === APPR_INPROC) return '';
-  return (
-    <div className="appr-bar">
-      {apprPill(a)}
-      <span>
-        {a === APPR_APPROVED
-          ? 'Approved on the live system. This report is closed to editing.'
-          : 'Released for approval, so it is closed to editing. To correct it, ' + 'set Approval back to In Process.'}
-      </span>
-    </div>
-  );
-}
-/* Clicking Open on a closed document used to land you in a form that
-   swallowed every keystroke without a word. The reason is given first,
-   and then it opens anyway: reading and printing a released report is
-   the ordinary thing to want, and setting one back to In Process is
-   done on the form itself. */
-export let APPR_LOCK_BACK = null;
-// a dead end is only a dead end if nobody says who holds the key
-export function apprLockAsk(rec, what, go, back) {
-  if (!apprLocked(rec)) {
-    go();
-    return;
-  }
-  const a = apprOf(rec);
-  /* Undoing a release is an administrator's act, whatever the state. An
-     inspector who could take their own report back out of approval
-     could edit one the office has already been told is finished, which
-     is the thing this whole gate exists to stop. */
-  APPR_LOCK_BACK = back && isAdmin() ? back : null;
-  document.getElementById('apprlock-title').textContent = apprLabel(a);
-  show(
-    document.getElementById('apprlock-body'),
-    <>
-      <div className="appr-bar">
-        {apprPill(a)}
-        <span>
-          {'This '}
-          {what}
-          {' is '}
-          {apprLabel(a).toLowerCase()}, so it is closed to editing.
-        </span>
-      </div>
-      <p style={{ margin: '12px 0 0', fontSize: '13px', lineHeight: '1.6' }}>
-        {a === APPR_APPROVED
-          ? 'It has been accepted on the live system and cannot be changed as it stands. '
-          : 'It cannot be changed while it is waiting. '}
-        {APPR_LOCK_BACK
-          ? 'Set it back to In Process to correct it, and release it again ' + 'when it is right.'
-          : 'Only an Administrator can set it back to In Process.'}
-      </p>
-      <p className="hint" style={{ margin: '10px 0 0' }}>
-        The ↓ PDF and Print buttons on its line still work.
-      </p>
-    </>,
-  );
-  const b = document.getElementById('apprlock-back');
-  if (b) b.style.display = APPR_LOCK_BACK ? '' : 'none';
-  openModal('apprlockmodal');
-}
-export function apprLockBack() {
-  closeModal('apprlockmodal');
-  const back = APPR_LOCK_BACK;
-  APPR_LOCK_BACK = null;
-  if (back) back();
-}
+
 /* Releasing explains itself when it matters - in the modal that refuses
    to open the filed report. Saying it under the picker as well said it
    before it was true, to somebody still writing. */
@@ -479,13 +410,3 @@ export function irStore() {
   toast('Report ' + (rec.fields.no || '(no number)') + ' saved to the library — form cleared for the next one.', 'ok');
   render();
 }
-/* ---- the report library lives on the server ------------------------------
-   Reports used to sit in localStorage, so a report written on one computer
-   was invisible everywhere else. They now go through the same records API the
-   other shared modules use, under the module name "ir_library".
-
-   Nothing here blocks on the network: if the server can't be reached the
-   report is still saved on this machine and flagged, and the flagged ones are
-   pushed on the next pull that does get through — which is what the field
-   inspectors need. */
-export const IR_LIB = 'ir_library';

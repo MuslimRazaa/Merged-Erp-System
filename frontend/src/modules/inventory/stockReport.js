@@ -1,5 +1,5 @@
 import { ASSET_ITEM_CATS, fmt, toast, today } from '../core/storage.jsx';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { grnStockLines, stockAvailable, stockUnitPrice } from './stockLines.js';
 import { PdfDoc } from '../pdf/engine.js';
 
@@ -11,7 +11,7 @@ import { PdfDoc } from '../pdf/engine.js';
    just a plain computed view + a PDF export, wired into EXTRA_NAV. */
 export function stockReportRows() {
   const grn = grnStockLines();
-  return coll('items')
+  return collRead('items')
     .filter((it) => !ASSET_ITEM_CATS.includes(it.cat))
     .slice()
     .sort((a, b) => (a.code || '').localeCompare(b.code || ''))

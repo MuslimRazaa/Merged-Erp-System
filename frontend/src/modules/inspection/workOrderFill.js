@@ -1,4 +1,4 @@
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { calF, calOf, calOn } from '../pdf/calibration.jsx';
 import { IR } from './reportSchemas.jsx';
 import { DP_TALLY_TYPE, dpF } from './tallySheet.jsx';
@@ -45,14 +45,14 @@ export const WOF_KEYS = {
 export function wofFind(no) {
   const n = String(no == null ? '' : no).trim();
   if (!n) return null;
-  return coll('workorders').find((w) => String(w.no || '').trim() === n) || null;
+  return collRead('workorders').find((w) => String(w.no || '').trim() === n) || null;
 }
 /* Every work order number there is to pick from, newest first - an
    inspector is nearly always filing against one of the last few. */
 export function wofNumbers() {
   return [
     ...new Set(
-      coll('workorders')
+      collRead('workorders')
         .map((w) => String(w.no || '').trim())
         .filter(Boolean),
     ),

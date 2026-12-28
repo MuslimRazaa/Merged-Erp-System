@@ -1,9 +1,11 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, toast } from './storage.jsx';
+import { openModal, toast } from './storage.jsx';
 import { MODULES } from './modules.jsx';
 import { EXTRA_NAV, GROUPS, GROUP_NAV_ORDER, go, grpLabel, modAdminOnly, roleText, route } from './navigation.js';
-import { SESSION, modKey } from './auth.js';
+import { SESSION, logout, modKey } from './auth.js';
+import { backup } from './backup.js';
+import { offlineWhoRender, syncNow } from './sync.jsx';
 import { canManageRoles, canSee } from './masterData.jsx';
 
 /* ================================================================
@@ -460,10 +462,6 @@ export const GROUP_ICON = {
   Inspection: 'clipcheck',
   Administration: 'usercog',
 };
-export function navIc(id, glyph) {
-  const svg = navSvg(NAV_ICON[id]);
-  return <span className="ic">{svg || glyph || ''}</span>;
-}
 // Page banner: the page's own icon, section kicker, title, breadcrumb.
 export function pageHeroSet(group, title) {
   const key = route.startsWith('m_') ? modKey() : route;

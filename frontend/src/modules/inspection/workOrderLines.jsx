@@ -1,7 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc } from '../core/storage.jsx';
-import { CRM_EQUIPMENT, coll } from '../crm/services.jsx';
+import { CRM_EQUIPMENT, collRead } from '../crm/services.jsx';
 import { selxId } from '../core/searchSelect.jsx';
 import { renderModule } from '../core/moduleScreen.jsx';
 import { plGrid } from './contracts.jsx';
@@ -161,7 +160,7 @@ export function woContractLines() {
   const ce = document.getElementById('f-contract');
   const no = ce ? String(ce.value || '') : '';
   if (!no) return null;
-  const c = coll('contracts').find((r) => String(r.no) === no);
+  const c = collRead('contracts').find((r) => String(r.no) === no);
   return c ? (c.pricelist || []).filter((l) => l && l.code) : null;
 }
 export function wlLinePick(i, code) {

@@ -1,7 +1,7 @@
+import { set_ttObjects } from './engine.js';
 import { Fragment } from 'react';
 import { str } from '../../ui/dom.js';
 import { CAL_FONTS, CAL_IMAGES } from '../inspection/printData.js';
-import { esc } from '../core/storage.jsx';
 import { PdfDoc } from './engine.js';
 import { IR, irStampEmp } from '../inspection/reportSchemas.jsx';
 import { irInspName, irNextReportNo, irRevStaff, irStampDocId } from '../inspection/report.jsx';
@@ -2477,6 +2477,7 @@ export function calPdf() {
 /* Added once every file is loaded: pdf/engine.js sets PdfDoc.prototype as a
    whole, and anything put on it before that would be lost. */
 export function setup() {
+  set_ttObjects(calTtObjects);
   PdfDoc.prototype.ttWidth = function (s, f, size, ls) {
     const F = CAL_FONTS[f[0]];
     let w = 0,

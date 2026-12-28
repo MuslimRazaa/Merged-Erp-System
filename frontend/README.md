@@ -4,6 +4,7 @@
 cd frontend
 npm install        # once
 npm run dev        # http://localhost:5174, talks to the backend on port 5050
+npm run format     # one code style everywhere (prettier)
 npm run build      # writes ../public/index.html and ../public/assets
 ```
 
@@ -13,21 +14,28 @@ The live server does not build. Run `npm run build` and commit `public/` togethe
 |---|---|
 | `src/shell` | Login, sidebar and menu, top bar |
 | `src/modals` | Every popup |
-| `src/pages` | Screens written in JSX |
-| `src/modules` | One file per area (HR, CRM, Inventory…): data, rules, PDFs, and the screens not yet in JSX |
+| `src/pages` | Dashboard, reports and the contract map |
+| `src/modules` | One folder per area (HR, CRM, Inventory…): its screens, data, rules and PDFs |
 | `src/ui` | Shared parts |
 
-## Moving a screen to JSX
+## Writing a screen
 
-1. Write the component in `src/pages`, ending with `export function renderX() { showPage(<X />); }`.
-2. Delete the old `renderX` from `src/modules` and import the new one in `src/modules/core/router.js`.
-3. Compare it with the same screen at `/classic.html`.
-
-Things to know:
-
+- `showPage(<X />)` draws the screen, `show(element, <X />)` fills one element, and `append` adds to it. Each call starts
+  afresh, so nothing typed in the old copy stays behind.
 - An imported `let` is read-only. Change it with its setter, for example `set_route('dashboard')`.
 - Code that touches the page as the app starts goes in the file's `setup()`; `src/modules/index.js` runs those in order.
-- A button that starts disabled uses `ref={startDisabled}`. With a `disabled` prop, React ignores its clicks even after other code enables it.
+- A button that starts disabled uses `ref={startDisabled}`. With a `disabled` prop, React ignores its clicks even after
+  other code enables it.
+- JSX is always truthy. Write `list.length ? <List /> : 'Nothing here'`, not `<List /> || 'Nothing here'`.
+
+## Keeping it fast
+
+- **Reading a list:** `collRead(name)` returns one shared copy, parsed once. Never change what it returns; the
+  development server freezes it, so a change throws. To change records, take your own copy with `coll(name)` and save it.
+- **Inspection forms** are a separate download (`modules/inspection/all.js`). The router waits for it on Inspection
+  screens. Elsewhere, call `await loadEngine()` first and use `engine().name`; a plain `import` of those files would put
+  them back into the first download.
+- The service worker keeps every built file on the machine, so the app opens without internet.
 
 ## The old page
 

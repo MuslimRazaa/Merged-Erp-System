@@ -5,7 +5,7 @@ import { MODULES } from './modules.jsx';
 import { route } from './navigation.js';
 import { ROLES, SESSION, api } from './auth.js';
 import { crmLoadCustomers, crmLoadQuotationRefs } from '../crm/customers.js';
-import { coll, collSet } from '../crm/services.jsx';
+import { collRead, collSet } from '../crm/services.jsx';
 import { TITLES, render } from './router.jsx';
 
 /* ---------------- shared master data (employees / departments / locations — same rows ISO uses) ---------------- */
@@ -25,7 +25,7 @@ export async function pullSharedMaster() {
     collSet('shared_departments', deps);
     collSet('shared_locations', locs);
     jobLocPull(true).catch(() => {});
-    const local = coll('employees');
+    const local = collRead('employees');
     const byEmpno = Object.fromEntries(local.map((r) => [r.empno, r]));
     emps.forEach((e) => {
       const row = byEmpno[e.employeeId] || { id: uid(), empno: e.employeeId };

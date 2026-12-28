@@ -1,5 +1,5 @@
-/* Screens not yet written in JSX build their markup as text, with handlers
-   such as onclick="go('users')". Those look names up on window, so every
+/* Some screens are named in data (customList, editModal, rowPdf in modules.jsx)
+   and looked up on window, as are functions called from the console, so every
    module's exports are made visible there. Reading gives the live value,
    and assigning goes through the module's own setter. */
 export function shareWithPage(modules) {

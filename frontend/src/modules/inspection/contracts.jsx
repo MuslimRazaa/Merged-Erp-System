@@ -1,11 +1,11 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, lsGet } from '../core/storage.jsx';
+import { lsGet } from '../core/storage.jsx';
 import { financialYearLabelJs } from '../core/fields.jsx';
 import { MODULES } from '../core/modules.jsx';
 import { api, editId, modKey } from '../core/auth.js';
 import { crmMoney } from '../crm/quotations.jsx';
-import { CRM_EQUIPMENT, CRM_ITEMDESCS, CRM_STANDARDS, coll } from '../crm/services.jsx';
+import { CRM_EQUIPMENT, CRM_ITEMDESCS, CRM_STANDARDS, collRead } from '../crm/services.jsx';
 import { fieldInput, selxId, selxPick } from '../core/searchSelect.jsx';
 import { plRefresh } from './workOrderLines.jsx';
 
@@ -36,7 +36,7 @@ export function nextContractNo(code) {
     .replace(/\s+/g, '');
   const prefix = code + '-CTR-' + financialYearLabelJs() + '-';
   const re = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(\\d+)$');
-  const maxSeq = coll('contracts').reduce((mx, r) => {
+  const maxSeq = collRead('contracts').reduce((mx, r) => {
     const mt = re.exec(r.no || '');
     return mt ? Math.max(mx, +mt[1]) : mx;
   }, 0);
@@ -366,24 +366,6 @@ export function plTotals() {
   const pct = PLTAX.key ? +PLTAX.pct || 0 : 0,
     tax = +((cost * pct) / 100).toFixed(2);
   return { cost, pct, tax, grand: cost + tax };
-}
-// The tax is the quotation's own (key + %), fixed: shown, never edited here.
-export function plTotalsHtml() {
-  const t = plTotals();
-  const taxLbl = PLTAX.key ? str(PLTAX.key) + ' ' + (+PLTAX.pct || 0) + '%' : 'Tax';
-  return (
-    <div id="pl-totals" style={{ textAlign: 'right', fontSize: '13px', lineHeight: '1.9', minWidth: '280px' }}>
-      <div>
-        <b>Total Cost:</b> <span id="pl-tc">{crmMoney(t.cost)}</span> <span className="pl-cur">{plCur()}</span>
-      </div>
-      <div title="Taken from the selected quotation">
-        <b>{taxLbl}:</b> <span id="pl-taxamt">{crmMoney(t.tax)}</span>
-      </div>
-      <div style={{ fontSize: '15px' }}>
-        <b>GRAND TOTAL:</b> <span id="pl-gt">{crmMoney(t.grand)}</span> <span className="pl-cur">{plCur()}</span>
-      </div>
-    </div>
-  );
 }
 export function plCur() {
   const el = document.getElementById('f-cur');

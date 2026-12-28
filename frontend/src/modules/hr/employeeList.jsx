@@ -3,7 +3,7 @@ import { startDisabled, str } from '../../ui/dom.js';
 import { go } from '../core/navigation.js';
 import { empOpenImport, empOpenShiftBulk } from './employeeBulk.jsx';
 import { empOpenView } from './employeeView.jsx';
-import { esc, toast } from '../core/storage.jsx';
+import { toast } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { canManageAccess, canManageRoles, roleRank } from '../core/masterData.jsx';
 import { EMP_ISO_GROUPS } from './employees.js';

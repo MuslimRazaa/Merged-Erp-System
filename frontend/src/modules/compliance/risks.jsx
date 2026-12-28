@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
-import { closeModal, esc, openModal, toast, today } from '../core/storage.jsx';
+import { closeModal, openModal, toast, today } from '../core/storage.jsx';
 import { MODULES } from '../core/modules.jsx';
 import { api, modKey } from '../core/auth.js';
 import { coll, collSet } from '../crm/services.jsx';

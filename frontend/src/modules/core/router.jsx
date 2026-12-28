@@ -1,6 +1,6 @@
+import { engine, engineReady, loadEngine } from '../inspection/engine.js';
 import { show } from '../../ui/show.jsx';
 import { MODULES } from './modules.jsx';
-import { loadPrintData, printDataReady } from '../inspection/printData.js';
 import { modAdminOnly, route, set_route } from './navigation.js';
 import { SESSION, modKey } from './auth.js';
 import { canSee, routeGroup } from './masterData.jsx';
@@ -31,8 +31,6 @@ import { renderNcrHome } from '../compliance/ncr.jsx';
 import { renderStockTxnReport } from '../inventory/stockTransactionReport.jsx';
 import { glEnsure, renderGlCoa, renderGlCompanies, renderGlFx, renderGlJe } from '../accounting/ledger.jsx';
 import { renderGlTaxes } from '../accounting/taxes.jsx';
-import { renderInspReport } from '../inspection/reportScreen.jsx';
-import { renderInspList } from '../inspection/savedReports.jsx';
 import { renderWoView } from '../inspection/viewWorkOrders.jsx';
 import { renderStockReport } from '../../pages/StockReport.jsx';
 import {
@@ -90,9 +88,9 @@ export const TITLES = {
   dcr_list: ['Compliance', 'Document Change Request'],
   users: ['Administration', 'Users & Roles'],
 };
-/* Inspection screens need the drawings and ruled sheets. They are fetched
-   as the app starts, so this wait is only ever seen on a first visit. */
-function waitForPrintData() {
+/* Only ever seen on a first visit: the inspection code is fetched soon
+   after signing in and then kept on the machine. */
+function waitForEngine() {
   const here = () => routeGroup(route) === 'Inspection';
   const el = document.getElementById('content');
   show(
@@ -103,7 +101,7 @@ function waitForPrintData() {
       </div>
     </div>,
   );
-  loadPrintData().then(
+  loadEngine().then(
     () => {
       if (here()) render();
     },
@@ -140,7 +138,7 @@ export function render() {
   // (glcompanies/glcurrencies/gljournals), so it needs its own sync hook.
   // Dashboard also needs it for the "Net income" KPI tile.
   if ((route.startsWith('gl_') || route === 'dashboard') && canSee('Accounting')) glEnsure();
-  const wait = routeGroup(route) === 'Inspection' && !printDataReady();
+  const wait = routeGroup(route) === 'Inspection' && !engineReady();
   if (route.startsWith('m_')) {
     const m = MODULES[modKey()];
     crumb = m.g;
@@ -190,8 +188,8 @@ export function render() {
           gl_cons: renderGlCons,
           gl_taxes: renderGlTaxes,
           gl_refs: renderGlRefs,
-          insp_report: renderInspReport,
-          insp_list: renderInspList,
+          insp_report: () => engine().renderInspReport(),
+          insp_list: () => engine().renderInspList(),
           insp_wo_view: renderWoView,
           insp_map: renderInspMap,
           inv_stock_report: renderStockReport,
@@ -201,7 +199,7 @@ export function render() {
         })[route] || renderDashboard
       )();
   }
-  if (wait) waitForPrintData();
+  if (wait) waitForEngine();
   document.getElementById('crumb').textContent = crumb.toUpperCase();
   document.getElementById('title').textContent = title;
   pageHeroSet(crumb, title);

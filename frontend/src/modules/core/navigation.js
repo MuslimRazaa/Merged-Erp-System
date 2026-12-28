@@ -1,3 +1,4 @@
+import { engine } from '../inspection/engine.js';
 import { drawMenu } from '../../shell/drawMenu.jsx';
 import { closeModal, lsGet, lsSet } from './storage.jsx';
 import { MODULES } from './modules.jsx';
@@ -5,7 +6,6 @@ import { SESSION, set_ADD_SCREEN, set_LIST_PG, set_editId } from './auth.js';
 import { canManageRoles, canSee, isAdmin, routeGroup } from './masterData.jsx';
 import { imViewClose } from './recordEditor.jsx';
 import { NCR_BOX, set_NCR_STAGE } from '../compliance/ncr.jsx';
-import { irFormLeave } from '../inspection/criteria.jsx';
 import { render } from './router.jsx';
 
 /* ============ navigation / routing ============ */
@@ -169,7 +169,7 @@ export function go(r) {
   /* Leaving the report form resets it, however it is left - the Cancel
    button, the sidebar, a jump to another module. After the checks above,
    so a refused move does not clear the form the person is still on. */
-  if (route === 'insp_report' && r !== 'insp_report' && typeof irFormLeave === 'function') irFormLeave();
+  if (route === 'insp_report' && r !== 'insp_report' && engine()) engine().irFormLeave();
   imViewClose();
   closeModal('imedit');
   if (r !== route) {

@@ -1,3 +1,4 @@
+import { apprBarHtml, apprLockAsk } from './approvalLock.jsx';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import {
@@ -5,7 +6,6 @@ import {
   assetTaggedQty,
   assetTotalQty,
   closeModal,
-  esc,
   fmt,
   lsDel,
   openModal,
@@ -19,7 +19,7 @@ import { pagerHtml } from './jobLocations.jsx';
 import { MODULES } from './modules.jsx';
 import { LIST_PG, SESSION, api, editId, filterQ, modKey, set_ADD_SCREEN, set_LIST_PG, set_editId } from './auth.js';
 import { showErrEl } from '../hr/payroll.jsx';
-import { coll, collSet, grnSyncPoStatus } from '../crm/services.jsx';
+import { coll, collRead, collSet, grnSyncPoStatus } from '../crm/services.jsx';
 import { REC_AT, isSrv, recPull } from './records.jsx';
 import { fieldInput } from './searchSelect.jsx';
 import { applyConditionalFields, listTable, recRuleBroken, renderModule, reqFieldMissingLabel } from './moduleScreen.jsx';
@@ -32,7 +32,6 @@ import { POL, poTotals } from '../procurement/purchaseOrderLines.jsx';
 import { SML, set_SML } from '../inventory/stockLines.js';
 import { GRL } from '../procurement/goodsReceipt.jsx';
 import { VBL } from '../procurement/vendorBill.jsx';
-import { apprBarHtml, apprLockAsk } from '../inspection/equipmentPicker.jsx';
 import { obEnqueue } from './outbox.js';
 import { render } from './router.jsx';
 
@@ -249,7 +248,7 @@ export function listTabRows(m, k, rows) {
   return t && t.test ? rows.filter(t.test) : rows;
 }
 export function listTabsHtml(m, k) {
-  const all = coll(k),
+  const all = collRead(k),
     on = LIST_TAB[k] || m.tabs[0].id;
   return m.tabs.map((t, i) => (
     <button
@@ -272,7 +271,7 @@ export function renderListOnly() {
   const rows = listTabRows(
     m,
     k,
-    coll(k).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)),
+    collRead(k).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)),
   );
   if (m.sort) rows.sort(m.sort);
   const tz = document.getElementById('list-tabs');
@@ -318,7 +317,7 @@ export function listTableAll(m, k) {
     rows = listTabRows(
       m,
       k,
-      coll(k).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)),
+      collRead(k).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)),
     );
   if (m.sort) rows.sort(m.sort);
   const d = document.createElement('div');

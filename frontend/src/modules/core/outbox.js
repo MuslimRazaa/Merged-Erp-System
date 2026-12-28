@@ -1,8 +1,8 @@
+import { IR_LIB } from './photos.js';
 import { lsDel, lsGet, lsSet, toast, uid } from './storage.jsx';
 import { APPR_INPROC, APPR_MODS, APPR_RELEASED, apprOf } from './approval.jsx';
 import { SESSION, api } from './auth.js';
 import { coll, collSet } from '../crm/services.jsx';
-import { IR_LIB } from '../inspection/equipmentPicker.jsx';
 import { irImgHaveAdd } from './photos.js';
 import { irLibLocal, irLibSetLocal, obPanelRender } from './installedApp.jsx';
 import { updateSyncBar } from './sync.jsx';

@@ -1,10 +1,9 @@
+import { wofOwns, wofPickHtml, wofWoBox } from './recordHeader.jsx';
 import { str } from '../../ui/dom.js';
-import { esc } from '../core/storage.jsx';
 import { IR } from './reportSchemas.jsx';
 import { irNextReportNo } from './report.jsx';
 import { irSave } from './criteria.jsx';
 import { WOF_KEYS } from './workOrderFill.js';
-import { wofOwns, wofPickHtml, wofWoBox } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ================================================================
@@ -57,24 +56,6 @@ export function dpField(label, key) {
           irSave();
         }}
       />
-    </div>
-  );
-}
-export function dpSelect2(label, key, optA, optB) {
-  const v = dpF()[key] || '';
-  return (
-    <div className="field">
-      <label>{label}</label>
-      <select
-        onChange={(event) => {
-          dpF()[key] = event.currentTarget.value;
-          irSave();
-        }}
-      >
-        <option value="" selected={v === ''} />
-        <option selected={v === optA}>{optA}</option>
-        <option selected={v === optB}>{optB}</option>
-      </select>
     </div>
   );
 }

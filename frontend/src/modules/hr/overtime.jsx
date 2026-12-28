@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { closeModal, esc, openModal, toast, today } from '../core/storage.jsx';
+import { closeModal, openModal, toast, today } from '../core/storage.jsx';
 import { SESSION, api } from '../core/auth.js';
 import { canSee, isAdmin } from '../core/masterData.jsx';
 import { rptFmtDate } from './attendanceReport.jsx';
@@ -9,7 +9,7 @@ import { LV_EDIT, LV_MINE, LV_QUEUE, LV_TYPES, set_LV_EDIT, set_LV_MINE } from '
 import { lvPollPending } from './leaveRecords.jsx';
 import { EMP_LIST, set_EMP_LIST } from './businessCard.jsx';
 import { evBuildLeaveBalanceTable } from './employeeView.jsx';
-import { coll } from '../crm/services.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { selxId, selxIdPick } from '../core/searchSelect.jsx';
 
 /* ================================================================
@@ -448,7 +448,7 @@ export function otAdminLogCardHtml() {
           {selxId(
             'otad-emp',
             '',
-            coll('employees')
+            collRead('employees')
               .filter((e) => e.name)
               .map((e) => ({ id: e.isoId, label: e.empno + ' — ' + e.name })),
             null,
@@ -1092,9 +1092,6 @@ export async function lvSaveInternal() {
     return null;
   }
 }
-export async function lvSave() {
-  await lvSaveInternal();
-}
 /* Field Break leave draws on breaks earned by working Sundays / holidays on
    a field job (per July–June year). Shown as soon as that type is picked so
    nobody files one the balance can't cover — the server enforces it either way. */
@@ -1234,12 +1231,6 @@ export async function lvSubmitWfh() {
     err.textContent = e.message;
     err.style.display = 'block';
   }
-}
-export async function lvRelease() {
-  await lvChangeStatus(LV_EDIT && LV_EDIT.id, 'ReleasedForApproval');
-}
-export async function lvCancelReq() {
-  if (LV_EDIT && confirm('Cancel this leave request?')) await lvChangeStatus(LV_EDIT.id, 'Cancelled');
 }
 export async function lvChangeStatus(id, status) {
   if (!id) return;

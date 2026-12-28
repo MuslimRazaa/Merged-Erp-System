@@ -1,8 +1,9 @@
+import { IR_LIB } from '../core/photos.js';
+import { engine, loadEngine } from '../inspection/engine.js';
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { loadPrintData } from '../inspection/printData.js';
-import { closeModal, esc, fmt, openModal, toast } from '../core/storage.jsx';
+import { closeModal, fmt, openModal, toast } from '../core/storage.jsx';
 import { APPR_RELEASED, apprPill, set_APPR_IS_HOD } from '../core/approval.jsx';
 import { go, nav, route } from '../core/navigation.js';
 import { SESSION, api, modKey } from '../core/auth.js';
@@ -18,7 +19,6 @@ import {
   set_APPR_PENDING,
   set_APPR_PENDING_COUNT,
   set_LEAVE_PENDING_COUNT,
-  set_LV_QUEUE,
   set_PO_PENDING_COUNT,
 } from './leave.jsx';
 import { lvCanDecide, lvDecideHint, lvDecisionInfo, lvLoadMine, lvStatusPill } from './overtime.jsx';
@@ -26,9 +26,7 @@ import { recUpsertLocal } from '../crm/services.jsx';
 import { recEnsure } from '../core/records.jsx';
 import { ncrPoll } from '../compliance/ncr.jsx';
 import { viewRec } from '../core/recordModals.jsx';
-import { IR_LIB } from '../inspection/equipmentPicker.jsx';
 import { irLibLocal, irLibPull } from '../core/installedApp.jsx';
-import { irPdfSaved } from '../inspection/savedReports.jsx';
 import { render } from '../core/router.jsx';
 
 /* ---- Leave Records (HR/Admin): every employee's current & previous leave
@@ -263,102 +261,6 @@ export async function lvConfirmOverride() {
     await lvRecordsReload();
   } catch (e) {
     showErrEl(err, e.message);
-  }
-}
-export async function lvLoadQueue() {
-  const body = document.getElementById('lv-queue-body');
-  if (!body) return;
-  try {
-    set_LV_QUEUE(await api('/api/leave'));
-    set_LEAVE_PENDING_COUNT(LV_QUEUE.filter((r) => r.status === 'ReleasedForApproval').length);
-    nav();
-    lvUpdateInboxBadge();
-    show(
-      body,
-      LV_QUEUE.length ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Doc No.</th>
-              <th>Employee</th>
-              <th>Department</th>
-              <th>Type of Leave</th>
-              <th>From</th>
-              <th>To</th>
-              <th>Status</th>
-              <th>Decided By</th>
-              <th>Decision</th>
-            </tr>
-          </thead>
-          <tbody>
-            {LV_QUEUE.map((r, i) => {
-              const canDecide = lvCanDecide(r, hasHr);
-              return (
-                <tr key={i}>
-                  <td>
-                    <b>{r.docNo}</b>
-                  </td>
-                  <td>
-                    {r.employeeCode}
-                    {' — '}
-                    {r.employeeName}
-                    {r.createdBy !== r.employeeId ? (
-                      <>
-                        {' '}
-                        <span className="hint">
-                          {'(filed by '}
-                          {r.createdByName})
-                        </span>
-                      </>
-                    ) : null}
-                  </td>
-                  <td>{r.department || ''}</td>
-                  <td>
-                    {r.leaveType} <span className="hint">({r.leaveRequestType})</span>
-                  </td>
-                  <td>{String(r.fromDate).slice(0, 10)}</td>
-                  <td>{String(r.toDate).slice(0, 10)}</td>
-                  <td>
-                    {lvStatusPill(r.status, r)}
-                    {r.requiresAdminApproval ? (
-                      <>
-                        {' '}
-                        <span
-                          className="pill v"
-                          title="Self-filed by an HR-tier employee — only Administrator/Sub Admin can decide"
-                        >
-                          Admin only
-                        </span>
-                      </>
-                    ) : null}
-                  </td>
-                  <td>{lvDecisionInfo(r)}</td>
-                  <td className="no-print">
-                    {canDecide ? (
-                      <button className="btn small" onClick={() => lvOpenDecide(r.id)}>
-                        {r.status === 'ReleasedForApproval' ? 'Recommend…' : 'Decide…'}
-                      </button>
-                    ) : (
-                      lvDecideHint(r, hasHr)
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      ) : (
-        <div className="empty">No leave requests to review.</div>
-      ),
-    );
-  } catch (e) {
-    show(
-      body,
-      <div className="empty">
-        {'Failed to load: '}
-        {e.message}
-      </div>,
-    );
   }
 }
 // Lightweight real-time-ish notification: poll the pending count for HR-tier
@@ -696,11 +598,11 @@ export async function apprReqOpen(module, id) {
   const panel = document.getElementById('lv-inbox-panel');
   if (panel) panel.style.display = 'none';
   try {
-    await loadPrintData();
+    await loadEngine();
     if (module === IR_LIB) {
       if (!irLibLocal().some((r) => r.id === id)) await irLibPull(true);
       if (!irLibLocal().some((r) => r.id === id)) throw new Error('this machine has not got that report yet');
-      await irPdfSaved(id);
+      await engine().irPdfSaved(id);
     } else {
       await recEnsure(module);
       go('m_' + module);
@@ -860,7 +762,6 @@ export async function lvConfirmDecide() {
       wasHodTurn ? 'Recommendation sent to HR — you recommended ' + status + '.' : 'Leave request ' + status.toLowerCase() + '.',
       'ok',
     );
-    if (document.getElementById('lv-queue-body')) await lvLoadQueue();
     if (document.getElementById('lv-inbox-list')) await lvLoadInboxPanel();
     if (route === 'leave_requests') await lvLoadMine();
     await lvPollPending();

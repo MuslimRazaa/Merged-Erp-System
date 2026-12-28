@@ -3,7 +3,7 @@ import { lsDel, lsGet, lsSet } from '../core/storage.jsx';
 import { route } from '../core/navigation.js';
 import { pbImg } from '../core/auth.js';
 import { evFetchBlob } from '../hr/employeeView.jsx';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { IR } from './reportSchemas.jsx';
 import { irNextReportNo } from './report.jsx';
 import { dropsPart } from './dropsPack.js';
@@ -38,7 +38,7 @@ export function signEmp(name) {
     .toLowerCase();
   if (!n) return null;
   return (
-    coll('employees').find(
+    collRead('employees').find(
       (x) =>
         String(x.name || '')
           .trim()
@@ -473,18 +473,6 @@ export function irtEqShared(t) {
     const r = irtEqMatch(label, rows);
     return r ? { equipment: label, sn: r.sn || '', cal: r.cal || '', due: r.due || '' } : { equipment: label };
   });
-}
-/* What the card could not find a place for, so the page can say so. */
-export function irtEqUnplaced(t) {
-  // a sheet that owns the whole row prints as many as it rules slots, so
-  // what it cannot take is whatever is past the end
-  if (!t.eq.fixed) return (IR.eq || []).filter(Boolean).slice(irtEqMax(t));
-  const used = {};
-  (t.eq.fixed || []).forEach((label) => {
-    const r = irtEqMatch(label, IR.eq || []);
-    if (r) used[r.sn || r.desc] = 1;
-  });
-  return (IR.eq || []).filter((r) => r && !used[r.sn || r.desc]);
 }
 export function irtEqCols(t) {
   return t.eq.cols || IRT_EQ_COLS;

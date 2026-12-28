@@ -1,7 +1,7 @@
+import { wofPickHtml, wofWoBox } from './recordHeader.jsx';
 import { Fragment } from 'react';
 import { str } from '../../ui/dom.js';
 import { dropsSet } from './dropsPack.js';
-import { esc } from '../core/storage.jsx';
 import { PDF_W_B, PDF_W_N } from '../pdf/engine.js';
 import {
   IRT_B30,
@@ -76,7 +76,6 @@ import { DROPS_HEAD, IRT_DV, dropsF, dropsFailed, dropsOn, dropsPart, dropsSync 
 import { irtCols, irtF, irtRowFilled } from './signatures.jsx';
 import { irtRowsHtml } from './filedDocuments.jsx';
 import { irSave } from './criteria.jsx';
-import { wofPickHtml, wofWoBox } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ---- the entry card ------------------------------------------------- */

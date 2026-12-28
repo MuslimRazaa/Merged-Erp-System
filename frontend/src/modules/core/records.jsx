@@ -1,11 +1,11 @@
 import { show } from '../../ui/show.jsx';
-import { P, esc, kvGet, lsDel, lsGet, lsSet } from './storage.jsx';
+import { P, kvGet, lsDel, lsGet, lsSet } from './storage.jsx';
 import { MODULES } from './modules.jsx';
 import { route } from './navigation.js';
 import { IM_KEY, api, editId, modKey } from './auth.js';
 import { canSee } from './masterData.jsx';
 import { set_CRM_QREF_AT } from '../crm/customers.js';
-import { coll } from '../crm/services.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { selxOptsHtml } from './searchSelect.jsx';
 import { formBusy } from './moduleScreen.jsx';
 import { attGet, attSet } from './attachments.jsx';
@@ -161,7 +161,7 @@ export function recRefreshRefs(collName) {
       if (box) {
         const opts = [
           ...new Set(
-            coll(f.coll)
+            collRead(f.coll)
               .filter((r) => !f.filter || f.filter(r))
               .map((r) => r[f.dk])
               .filter(Boolean),

@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
-import { esc, fmt } from '../core/storage.jsx';
-import { coll } from '../crm/services.jsx';
+import { fmt } from '../core/storage.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { renderModule } from '../core/moduleScreen.jsx';
 
 /* ---- quotation line grid ---- */
@@ -22,7 +22,7 @@ export function qlLineTotal(l) {
   return q * p * (1 - d / 100);
 }
 export function qlGrid(rec) {
-  const svc = coll('services');
+  const svc = collRead('services');
   const itemOpts = (
     <>
       {svc.map((x, i) => (
@@ -32,7 +32,7 @@ export function qlGrid(rec) {
             (x.price ? ' — ' + x.price + ' ' + (x.cur || '') + '/' + (x.unit || '') : '')}
         </option>
       ))}
-      {coll('items').map((x, i) => (
+      {collRead('items').map((x, i) => (
         <option key={i} value={str(x.name)}>
           {(x.code ? x.code + ' · ' : '') + 'Inventory item'}
         </option>

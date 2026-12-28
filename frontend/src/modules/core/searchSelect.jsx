@@ -2,13 +2,12 @@ import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { fileFieldPick } from './fields.jsx';
 import { append } from '../../ui/show.jsx';
-import { esc } from './storage.jsx';
 import { apprFromLabel, apprLabel, apprOf, apprOptions } from './approval.jsx';
 import { jobLocNames } from './jobLocations.jsx';
 import { route } from './navigation.js';
 import { SESSION } from './auth.js';
 import { routeGroup } from './masterData.jsx';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { ACCT_COMPANIES, CTR_WON_QTNS, ctrDefaultCompanyCode } from '../inspection/contracts.jsx';
 import { woAllocFree } from '../inspection/allocation.jsx';
 
@@ -901,7 +900,7 @@ export function fieldInput(f, v, idPrefix, onSelectChange) {
     return selx(idPrefix + f.k, v, jobLocNames(), onSelectChange || null, '— choose —', true);
   }
   if (f.t === 'ref') {
-    let rows = coll(f.coll).filter((r) => !f.filter || f.filter(r));
+    let rows = collRead(f.coll).filter((r) => !f.filter || f.filter(r));
     if (f.narrowOn) {
       /* Read off the form as it stands, so the list matches what is on
          screen rather than what was saved. Before the parent has been
@@ -957,7 +956,7 @@ export function fieldInput(f, v, idPrefix, onSelectChange) {
     return selxMulti(
       idPrefix + f.k,
       v,
-      coll(f.coll)
+      collRead(f.coll)
         .map((r) => r[f.dk])
         .filter(Boolean),
       onSelectChange || null,

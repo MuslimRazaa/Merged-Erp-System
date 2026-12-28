@@ -60,7 +60,9 @@ self.addEventListener('install', (e) => {
        with no offline copy at all because one icon was missing. */
     await Promise.all(SHELL.map(async (url) => {
       try {
-        const res = await fetch(url, { cache: 'reload' });
+        /* A file under /assets/ never changes under its name, so the copy
+           the page has just downloaded will do. */
+        const res = await fetch(url, { cache: url.startsWith('/assets/') ? 'default' : 'reload' });
         if (res && res.ok) await cache.put(url, res.clone());
       } catch (err) { /* recorded by its absence; the fetch handler copes */ }
     }));

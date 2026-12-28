@@ -424,11 +424,7 @@ export let DC_DIAG_IMG,
   IRT_SIGN_SLOTS,
   IRT_SIGN_NAMES;
 
-let ready = false,
-  loading = null;
-export function printDataReady() {
-  return ready;
-}
+let loading = null;
 export function loadPrintData() {
   if (!loading)
     loading = Promise.all([import('./printData.files.js'), import('./drawings.files.js')])
@@ -854,7 +850,6 @@ export function loadPrintData() {
         FIOD_DIAG_IMG = w.FIOD_DIAG_IMG;
         FIDD_DIAG_IMG = w.FIDD_DIAG_IMG;
         DCLD_DIAG_IMG = w.DCLD_DIAG_IMG;
-        ready = true;
       })
       .catch((e) => {
         loading = null;

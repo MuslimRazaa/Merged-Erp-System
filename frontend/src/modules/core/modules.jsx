@@ -1,16 +1,5 @@
 import { str } from '../../ui/dom.js';
-import {
-  ASSET_ITEM_CATS,
-  assetDisposalDate,
-  assetTaggedQty,
-  assetTotalQty,
-  esc,
-  fmt,
-  lsGet,
-  lsSet,
-  today,
-  uid,
-} from './storage.jsx';
+import { ASSET_ITEM_CATS, assetDisposalDate, assetTaggedQty, assetTotalQty, fmt, lsGet, lsSet, today, uid } from './storage.jsx';
 import {
   A,
   A2,
@@ -42,7 +31,7 @@ import {
 import { APPROVALS, APPR_APPROVED, APPR_INPROC, STOCK_LOCATIONS, apprLabel, apprOf } from './approval.jsx';
 import { SESSION } from './auth.js';
 import { soApplyQuoteRef } from '../crm/customers.js';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { applyConditionalFields } from './moduleScreen.jsx';
 import { riskTypePill } from '../compliance/risks.jsx';
 import {
@@ -62,14 +51,6 @@ import { smTypeChanged } from '../inventory/stockLines.js';
 import { WO_ALLOC_MAX, woAllocNumbers, woAllocWhy } from '../inspection/allocation.jsx';
 
 export let MODULES;
-export function C_NET() {
-  return {
-    k: 'net',
-    l: 'Net pay',
-    t: 'computed',
-    fn: (r) => ((+r.basic || 0) + (+r.allow || 0) + (+r.ot || 0) - (+r.ded || 0)).toFixed(2),
-  };
-}
 
 /* ---- migration: calibration equipment id field renamed to eqid ----
    Called from the boot sequence, once the store has been read: run while
@@ -384,7 +365,7 @@ export function setup() {
           l: 'Status',
           t: 'computed',
           auto: 1,
-          fn: (r) => (coll('purchaseorders').find((p) => p.no === r.po) || {}).status || 'Draft',
+          fn: (r) => (collRead('purchaseorders').find((p) => p.no === r.po) || {}).status || 'Draft',
         },
         {
           ...T('who', 'Received by'),
@@ -407,7 +388,7 @@ export function setup() {
           l: 'Bill no.',
           t: 'computed',
           auto: 1,
-          fn: (r) => r.no || (r.po ? nextVendorBillNo((coll('purchaseorders').find((p) => p.no === r.po) || {}).potype) : ''),
+          fn: (r) => r.no || (r.po ? nextVendorBillNo((collRead('purchaseorders').find((p) => p.no === r.po) || {}).potype) : ''),
         },
         D('date', 'Date'),
         REF('vendor', 'Vendor', 'vendors', 'name'),
@@ -535,7 +516,7 @@ export function setup() {
           ...REF('insp', 'Inspector Name', 'employees', 'name'),
           req: 1,
           optLabel: (n) => {
-            const e = coll('employees').find((x) => x.name === n);
+            const e = collRead('employees').find((x) => x.name === n);
             if (!e) return n;
             return (
               n + (e.jobtitle ? ' \u2014 ' + e.jobtitle : '') + (e.status && e.status !== 'Active' ? ' (' + e.status + ')' : '')

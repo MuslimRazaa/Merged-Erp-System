@@ -2,7 +2,7 @@ import { fmt } from '../core/storage.jsx';
 import { GIN_TYPE, GRN_TYPE, nextFyAutoCode, smDocPrefix, smSign, smType } from '../core/fields.jsx';
 import { route } from '../core/navigation.js';
 import { editId } from '../core/auth.js';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { isSrv, recPull } from '../core/records.jsx';
 import { SELX_CB } from '../core/searchSelect.jsx';
 import { assetPickItem } from '../procurement/purchaseOrderLines.jsx';
@@ -30,7 +30,7 @@ export function stockAvailable(itemName) {
   // (shown as "N/A") means it's never appeared on one yet.
   let total = 0,
     found = false;
-  coll('stockmoves').forEach((r) => {
+  collRead('stockmoves').forEach((r) => {
     const sign = smSign(r.type);
     if (!sign) return;
     (r.smlines || []).forEach((l) => {
@@ -48,8 +48,8 @@ export function stockAvailable(itemName) {
    Received (GRN) and Unit Price; worked out again only when they change. */
 export let GRN_STOCK_CACHE = { key: null, rows: [] };
 export function grnStockLines() {
-  const grns = coll('stockmoves').filter((g) => smType(g.type) === GRN_TYPE),
-    pos = coll('purchaseorders');
+  const grns = collRead('stockmoves').filter((g) => smType(g.type) === GRN_TYPE),
+    pos = collRead('purchaseorders');
   const key = JSON.stringify([
     grns
       .map(

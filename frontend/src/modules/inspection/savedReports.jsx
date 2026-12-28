@@ -1,6 +1,10 @@
+import { set_IR_PDF_AFTER } from '../pdf/engine.js';
+import { IR_LIB } from '../core/photos.js';
+import { apprLockAsk } from '../core/approvalLock.jsx';
+import { irRecHeader } from './recordHeader.jsx';
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
-import { esc, lsGet, lsSet, toast } from '../core/storage.jsx';
+import { lsGet, lsSet, toast } from '../core/storage.jsx';
 import { apprOf, apprPill } from '../core/approval.jsx';
 import { go } from '../core/navigation.js';
 import { pbQueue, pbRun } from '../core/auth.js';
@@ -9,13 +13,12 @@ import { imAskDel, imDate, imIc } from '../core/recordEditor.jsx';
 import { dlBlob, pdfPreview } from '../core/export.js';
 import { IR, set_IR } from './reportSchemas.jsx';
 import { signNames, signWarm } from './signatures.jsx';
-import { irJoinBytes, irPdf, irPdfBuild, pdfLibLoad, set_IR_PDF_AFTER } from './printSheet.js';
+import { irJoinBytes, irPdf, irPdfBuild, pdfLibLoad } from './printSheet.js';
 import { irSave } from './criteria.jsx';
-import { IR_LIB, apprLockAsk, irUnrelease } from './equipmentPicker.jsx';
+import { irUnrelease } from './equipmentPicker.jsx';
 import { irImgEnsure, irImgHydrate } from '../core/photos.js';
 import { obBlocked, obEnqueue, obPendingFor } from '../core/outbox.js';
 import { irLibEnsure } from './specimens.js';
-import { irRecHeader } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ---- saved reports: search, open, download, print ---- */

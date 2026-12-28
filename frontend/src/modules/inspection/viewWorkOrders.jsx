@@ -1,15 +1,14 @@
+import { engine } from './engine.js';
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
 import { imView } from '../core/recordEditor.jsx';
-import { esc } from '../core/storage.jsx';
 import { APPROVALS, APPR_INPROC, apprLabel, apprOf, apprPill } from '../core/approval.jsx';
 import { route } from '../core/navigation.js';
 import { pbRun } from '../core/auth.js';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { recPull } from '../core/records.jsx';
 import { selx } from '../core/searchSelect.jsx';
 import { imActs, imIc } from '../core/recordEditor.jsx';
-import { woPdfNow } from './workOrderPdf.js';
 import { ExportButtons } from '../../ui/parts.jsx';
 import { render } from '../core/router.jsx';
 
@@ -25,7 +24,7 @@ import { render } from '../core/router.jsx';
 export let WOV = { q: '', from: '', to: '', status: '' };
 export function woViewRows() {
   const q = (WOV.q || '').trim().toLowerCase();
-  return coll('workorders')
+  return collRead('workorders')
     .filter((r) => {
       if (WOV.status && apprLabel(apprOf(r)) !== WOV.status) return false;
       if (WOV.from && (!r.date || r.date < WOV.from)) return false;
@@ -75,7 +74,7 @@ export function woViewTable() {
             {imActs(
               'workorders',
               r.id,
-              imIc('pdf', 'Download PDF', () => woPdf(r.id)),
+              imIc('pdf', 'Download PDF', () => engine().woPdf(r.id)),
             )}
           </tr>
         ))}
@@ -107,7 +106,7 @@ export function woViewPdfAll() {
     return;
   pbRun('Preparing ' + rows.length + ' PDF' + (rows.length > 1 ? 's' : '') + '…', async () => {
     for (const r of rows) {
-      woPdfNow(r.id);
+      engine().woPdfNow(r.id);
       await new Promise((n) => setTimeout(n, 350));
     }
   }); // staggered — browsers drop simultaneous downloads
@@ -118,7 +117,7 @@ export function renderWoView() {
   recPull('workorders').then((c) => {
     if (c && route === 'insp_wo_view') render();
   });
-  const all = coll('workorders'),
+  const all = collRead('workorders'),
     rows = woViewRows();
   const statuses = APPROVALS.map(apprLabel);
   show(

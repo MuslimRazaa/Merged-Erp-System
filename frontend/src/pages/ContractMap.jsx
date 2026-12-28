@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { coll } from '../modules/crm/services.jsx';
+import { collRead } from '../modules/crm/services.jsx';
 import { fmt, lsGet } from '../modules/core/storage.jsx';
 import { APPR_APPROVED, apprOf, woApprCls } from '../modules/core/approval.jsx';
 import { imView } from '../modules/core/recordEditor.jsx';
@@ -84,9 +84,9 @@ function Client({ name, contracts, orders, reports }) {
 }
 
 function ContractMap() {
-  const custs = coll('customers'),
-    ctrs = coll('contracts'),
-    wos = coll('workorders'),
+  const custs = collRead('customers'),
+    ctrs = collRead('contracts'),
+    wos = collRead('workorders'),
     lib = lsGet('ir_library', []);
   const names = [
     ...new Set(

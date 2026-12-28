@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, openModal, toast, today } from '../core/storage.jsx';
+import { openModal, toast, today } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { attDayTag, rptDayTypeLabel } from './attendanceReport.jsx';
 

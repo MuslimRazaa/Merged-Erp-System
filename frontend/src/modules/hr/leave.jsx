@@ -1,12 +1,12 @@
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
 import { lvNewForm, lvSubmit, lvTogglePrevious } from './overtime.jsx';
-import { esc, today } from '../core/storage.jsx';
+import { today } from '../core/storage.jsx';
 import { SESSION } from '../core/auth.js';
 import { canSee } from '../core/masterData.jsx';
 import { lvFbHint, lvFillForm } from './overtime.jsx';
 import { lvPollPending } from './leaveRecords.jsx';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { selxId } from '../core/searchSelect.jsx';
 
 /* ================================================================
@@ -77,7 +77,7 @@ export async function renderLeaveRequests() {
                 {selxId(
                   'lv-emp',
                   SESSION ? SESSION.uid : '',
-                  coll('employees')
+                  collRead('employees')
                     .filter((e) => e.name)
                     .map((e) => ({ id: e.isoId, label: e.empno + ' — ' + e.name })),
                   lvFbHint,

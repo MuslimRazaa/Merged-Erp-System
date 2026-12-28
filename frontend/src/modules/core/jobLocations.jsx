@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { on, startDisabled, str } from '../../ui/dom.js';
-import { esc, toast, today } from './storage.jsx';
+import { toast, today } from './storage.jsx';
 import { STOCK_LOCATIONS } from './approval.jsx';
 import { MODULES } from './modules.jsx';
 import { route } from './navigation.js';

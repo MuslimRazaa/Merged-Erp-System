@@ -1,11 +1,11 @@
+import { IR_LIB } from './photos.js';
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { obDiscard, obRetryAll } from './outbox.js';
-import { esc, lsDel, lsGet, lsSet, toast } from './storage.jsx';
+import { lsDel, lsGet, lsSet, toast } from './storage.jsx';
 import { api } from './auth.js';
 import { isAdmin } from './masterData.jsx';
-import { IR_LIB } from '../inspection/equipmentPicker.jsx';
 import { IR_LIB_AT, IR_LIB_BUSY, irImgPrune, irImgQueue, set_IR_LIB_AT, set_IR_LIB_BUSY } from './photos.js';
 import { OB_HALT, obAll, obDrain, obJobLabel, obPendingFor } from './outbox.js';
 

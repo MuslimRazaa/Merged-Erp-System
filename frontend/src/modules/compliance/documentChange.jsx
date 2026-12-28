@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { closeModal, esc, openModal, toast, today, uid } from '../core/storage.jsx';
+import { closeModal, openModal, toast, today, uid } from '../core/storage.jsx';
 import { nextAutoCode } from '../core/fields.jsx';
 import { SESSION, api } from '../core/auth.js';
 import { isAdmin } from '../core/masterData.jsx';

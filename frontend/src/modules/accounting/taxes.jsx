@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { append } from '../../ui/show.jsx';
-import { esc, toast } from '../core/storage.jsx';
+import { toast } from '../core/storage.jsx';
 import { SESSION, api } from '../core/auth.js';
 import { render } from '../core/router.jsx';
 

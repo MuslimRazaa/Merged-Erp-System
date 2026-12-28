@@ -1,3 +1,4 @@
+import { apprBarHtml } from './approvalLock.jsx';
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
@@ -9,7 +10,7 @@ import { set_NCR_STAGE } from '../compliance/ncr.jsx';
 import { quoteEmail, quotePdf, quotePreview } from '../procurement/purchaseOrderPdf.js';
 import { docPdf } from '../procurement/vendorBill.jsx';
 import { imView } from './recordEditor.jsx';
-import { MODAL_EDIT_ID, esc, fmt, openModal } from './storage.jsx';
+import { MODAL_EDIT_ID, fmt, openModal } from './storage.jsx';
 import { FILE_STAGE, FILE_SUMMARY, fileSummaryLoad, smIsGrnPo } from './fields.jsx';
 import { APPR_MODS, apprLocked } from './approval.jsx';
 import { jobLocMount, jobLocPull, jobLocRefreshField } from './jobLocations.jsx';
@@ -17,7 +18,7 @@ import { MODULES } from './modules.jsx';
 import { route } from './navigation.js';
 import { ADD_SCREEN, IM_KEY, editId, filterQ, modKey } from './auth.js';
 import { crmQuoteRefEnsure } from '../crm/customers.js';
-import { coll, crmEquipRefEnsure } from '../crm/services.jsx';
+import { coll, collRead, crmEquipRefEnsure } from '../crm/services.jsx';
 import { recEnsure } from './records.jsx';
 import { fieldInput } from './searchSelect.jsx';
 import { imActs, imEditDress } from './recordEditor.jsx';
@@ -33,7 +34,6 @@ import { smGrid } from '../inventory/stockTransactionReport.jsx';
 import { grnGrid, set_GRL } from '../procurement/goodsReceipt.jsx';
 import { DOCPDF, set_VBL, vbGrid } from '../procurement/vendorBill.jsx';
 import { ExportButtons } from '../../ui/parts.jsx';
-import { apprBarHtml } from '../inspection/equipmentPicker.jsx';
 
 // Conditional fields — opt-in per field via showIf:{field,values}, e.g.
 // Item Master's Asset Tag Number only applies to Tool/Equipment and its
@@ -101,7 +101,7 @@ export function applyConditionalFields(m, idPrefix) {
         was !== undefined &&
         was !== pv &&
         (!pv ||
-          !coll(f.coll).some(
+          !collRead(f.coll).some(
             (r) =>
               String(r[f.dk]) === keep &&
               String(r[f.narrowBy] || '')
@@ -137,7 +137,7 @@ export function applyConditionalFields(m, idPrefix) {
         f.narrowOn && pv
           ? [
               ...new Set(
-                coll(f.coll)
+                collRead(f.coll)
                   .filter(
                     (r) =>
                       String(r[f.narrowBy] || '')
@@ -531,7 +531,7 @@ export function listTable(m, rows, k) {
   if (!rows.length)
     return (
       <div className="empty">
-        {m.tabs && coll(k).length ? 'Nothing here for this tab or filter.' : 'No records yet — add the first one above.'}
+        {m.tabs && collRead(k).length ? 'Nothing here for this tab or filter.' : 'No records yet — add the first one above.'}
       </div>
     );
   const cols = m.list;

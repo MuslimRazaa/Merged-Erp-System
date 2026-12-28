@@ -2,7 +2,7 @@ import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { go } from '../core/navigation.js';
 import { crmDownloadQuotationPdf, crmDownloadQuotationXlsx } from './quotationPdf.js';
-import { closeModal, esc, lsSet, openModal, toast } from '../core/storage.jsx';
+import { closeModal, lsSet, openModal, toast } from '../core/storage.jsx';
 import { nav, route, set_route } from '../core/navigation.js';
 import { api } from '../core/auth.js';
 import { evField } from '../hr/employeeView.jsx';

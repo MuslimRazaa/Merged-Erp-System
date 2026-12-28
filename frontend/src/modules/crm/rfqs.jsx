@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { crmOpenQuotationView } from './quotationRevisions.jsx';
-import { closeModal, esc, lsSet, openModal, toast, today } from '../core/storage.jsx';
+import { closeModal, lsSet, openModal, toast, today } from '../core/storage.jsx';
 import { go, nav, route, set_route } from '../core/navigation.js';
 import { api } from '../core/auth.js';
 import { showErrEl } from '../hr/payroll.jsx';

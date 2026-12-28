@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { css, str } from '../../ui/dom.js';
 import { empOpenForm } from './employeeList.jsx';
-import { esc, fmt, lsSet, toast, today } from '../core/storage.jsx';
+import { fmt, lsSet, toast, today } from '../core/storage.jsx';
 import { go, nav, route, set_route } from '../core/navigation.js';
 import { api } from '../core/auth.js';
 import { rptDayTypeLabel, rptFmtDate, rptFmtDay, rptTimeMode } from './attendanceReport.jsx';

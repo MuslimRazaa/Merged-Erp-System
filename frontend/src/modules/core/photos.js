@@ -1,11 +1,20 @@
 import { P, kvDel, kvGet, lsGet, lsSet, toast, uid } from './storage.jsx';
 import { api } from './auth.js';
-import { irtQueueFile } from '../inspection/filedDocuments.jsx';
-import { IR_LIB } from '../inspection/equipmentPicker.jsx';
+import { engine } from '../inspection/engine.js';
 import { obEnqueue, obFileKey } from './outbox.js';
 import { irLibClean, irLibLocal } from './installedApp.jsx';
 import { allKeys } from './backup.js';
 
+/* ---- the report library lives on the server ------------------------------
+   Reports used to sit in localStorage, so a report written on one computer
+   was invisible everywhere else. They now go through the same records API the
+   other shared modules use, under the module name "ir_library".
+
+   Nothing here blocks on the network: if the server can't be reached the
+   report is still saved on this machine and flagged, and the flagged ones are
+   pushed on the next pull that does get through — which is what the field
+   inspectors need. */
+export const IR_LIB = 'ir_library';
 export let IR_LIB_AT = 0,
   IR_LIB_BUSY = null;
 /* ================================================================
@@ -234,7 +243,7 @@ export async function irImgQueue(rec, att) {
     lsSet(obFileKey(jobId), { name: irImgName(h), type: 'image/jpeg', data: imgs[h] });
     obEnqueue({ id: jobId, kind: 'file', module: IR_LIB, recId: rec.id, fileName: irImgName(h), imgHash: h });
   });
-  await Promise.all((att || []).map((f) => irtQueueFile(rec.id, f)));
+  await Promise.all((att || []).map((f) => engine().irtQueueFile(rec.id, f)));
 }
 /* Pictures this machine is holding that no report refers to any more.
    Run after a pull, which is when a report can stop referring to one. */

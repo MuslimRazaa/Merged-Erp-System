@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { offlineForget } from './auth.js';
-import { P, closeModal, esc, kvGet, kvSet, openModal, toast, today } from './storage.jsx';
+import { P, closeModal, kvGet, kvSet, openModal, toast, today } from './storage.jsx';
 import { roleText } from './navigation.js';
 import { offVault, offlineAble } from './auth.js';
 import { isAdmin } from './masterData.jsx';

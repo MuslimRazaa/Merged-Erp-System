@@ -1,13 +1,13 @@
+import { PTIS_LOGO_JPEG, WO_CO, woDmy } from '../pdf/company.js';
 import { show } from '../../ui/show.jsx';
-import { esc, fmt, toast } from '../core/storage.jsx';
+import { fmt, toast } from '../core/storage.jsx';
 import { nextVendorBillNo } from '../core/fields.jsx';
 import { SESSION, editId, modKey, set_editId } from '../core/auth.js';
-import { coll, grnReceivedQty } from '../crm/services.jsx';
+import { coll, collRead, grnReceivedQty } from '../crm/services.jsx';
 import { SELX_CB, selxPick } from '../core/searchSelect.jsx';
 import { renderModule } from '../core/moduleScreen.jsx';
 import { smRefresh } from '../inventory/stockTransactionReport.jsx';
 import { set_VBL, vbRefresh } from './vendorBill.jsx';
-import { PTIS_LOGO_JPEG, WO_CO, woDmy } from '../inspection/workOrderPdf.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { render } from '../core/router.jsx';
 
@@ -176,7 +176,7 @@ export function vbPickPo() {
 export function grnPoFor(rec) {
   const el = document.getElementById('f-po');
   const poNo = rec && rec.po ? rec.po : el ? el.value : '';
-  return coll('purchaseorders').find((p) => p.no === poNo);
+  return collRead('purchaseorders').find((p) => p.no === poNo);
 }
 export function grnLineAmount(l, i, po) {
   return grnLineTotal(l) * (po && po.polines && po.polines[i] ? +po.polines[i].price || 0 : 0);

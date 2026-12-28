@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { append } from '../../ui/show.jsx';
-import { closeModal, esc, lsSet, openModal, toast } from '../core/storage.jsx';
+import { closeModal, lsSet, openModal, toast } from '../core/storage.jsx';
 import { nav, route, set_route } from '../core/navigation.js';
 import { api } from '../core/auth.js';
 import { showErrEl } from '../hr/payroll.jsx';

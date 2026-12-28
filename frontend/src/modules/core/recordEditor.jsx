@@ -1,24 +1,24 @@
+import { engine, engineReady, loadEngine } from '../inspection/engine.js';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { docPdf } from '../procurement/vendorBill.jsx';
-import { woPdf } from '../inspection/workOrderPdf.js';
 import { delRec } from './recordModals.jsx';
 import { append } from '../../ui/show.jsx';
-import { closeModal, esc, fmt, lsGet, openModal, toast } from './storage.jsx';
+import { closeModal, fmt, lsGet, openModal, toast } from './storage.jsx';
 import { APPR_APPROVED, apprLabel, apprOf, apprPill } from './approval.jsx';
 import { MODULES } from './modules.jsx';
 import { route } from './navigation.js';
 import { IM_KEY, api, set_IM_KEY, set_editId } from './auth.js';
 import { set_FORM_GUARD } from '../hr/employeeForm.jsx';
 import { crmMoney } from '../crm/quotations.jsx';
-import { CRM_EQUIPMENT, CRM_STANDARDS, coll, crmLoadCatalogRef } from '../crm/services.jsx';
+import { CRM_EQUIPMENT, CRM_STANDARDS, coll, collRead, crmLoadCatalogRef } from '../crm/services.jsx';
 import { recPull } from './records.jsx';
 import { renderModule } from './moduleScreen.jsx';
 import { pillCls } from './recordModals.jsx';
 import { ATT_SRV, attRowsSrv } from './attachments.jsx';
 import { ACCT_COMPANIES, PL, plLineTotal, set_ACCT_COMPANIES } from '../inspection/contracts.jsx';
 import { WL, wlCc } from '../inspection/workOrderLines.jsx';
-import { irRecHeader, woAllocRange } from '../inspection/allocation.jsx';
+import { woAllocRange } from '../inspection/allocation.jsx';
 import { render } from './router.jsx';
 
 /* ---------------- Inspection: View / Edit / Delete ----------------
@@ -174,7 +174,7 @@ export function imTable(heads, rows) {
   );
 }
 export function imWoUsing(no) {
-  return no ? coll('workorders').filter((w) => String(w.contract || '') === String(no)) : [];
+  return no ? collRead('workorders').filter((w) => String(w.contract || '') === String(no)) : [];
 }
 /* Work orders inside another record's view: a line opens that work order, with a way back. */
 export function imWoRows(list) {
@@ -197,7 +197,7 @@ export function imWoRows(list) {
 }
 export function imUsedOf(r) {
   const nums = new Set(woAllocRange(r));
-  return coll('workorders')
+  return collRead('workorders')
     .filter((w) => nums.has(String(w.no || '').trim()))
     .sort((a, b) => +a.no - +b.no);
 }
@@ -441,10 +441,10 @@ export const IM_VIEW = {
       ),
       foot: (
         <>
-          <button className="btn ghost" onClick={() => woPdf(str(r.id), 'view')}>
+          <button className="btn ghost" onClick={() => engine().woPdf(str(r.id), 'view')}>
             Print preview
           </button>
-          <button className="btn ghost" onClick={() => woPdf(str(r.id))}>
+          <button className="btn ghost" onClick={() => engine().woPdf(str(r.id))}>
             ↓ PDF
           </button>
         </>
@@ -488,7 +488,8 @@ export const IM_NEEDS = {
   woalloc: ['woalloc', 'workorders'],
 };
 export function imView(k, id, back) {
-  if (!coll(k).some((x) => x.id === id)) return toast('This record is no longer there.', 'err');
+  if (k === 'workorders' && !engineReady()) return loadEngine().then(() => imView(k, id, back));
+  if (!collRead(k).some((x) => x.id === id)) return toast('This record is no longer there.', 'err');
   IM_V = { k, id, back: back && IM_V ? { k: IM_V.k, id: IM_V.id } : null };
   imViewDraw();
   openModal('imview');
@@ -595,7 +596,7 @@ export async function imAttLoad(k, id) {
    the module's own (View Work Orders, the contract map), IM_KEY says whose
    form it is, and that screen stays behind it. */
 export function imEdit(k, id) {
-  if (!coll(k).some((x) => x.id === id)) return toast('This record is no longer there.', 'err');
+  if (!collRead(k).some((x) => x.id === id)) return toast('This record is no longer there.', 'err');
   imViewClose();
   set_editId(id);
   renderModule._lk = false;
@@ -741,7 +742,7 @@ export function imDelAsk(k, r) {
     });
   }
   if (k === 'workorders') {
-    const n = r.no ? lsGet('ir_library', []).filter((x) => irRecHeader(x).wo === String(r.no)).length : 0;
+    const n = r.no ? lsGet('ir_library', []).filter((x) => engine().irRecHeader(x).wo === String(r.no)).length : 0;
     return imAskDel({
       title: 'Delete work order ' + (r.no || '') + '?',
       facts: [

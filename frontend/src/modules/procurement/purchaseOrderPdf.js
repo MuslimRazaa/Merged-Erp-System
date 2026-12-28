@@ -1,8 +1,8 @@
+import { PTIS_LOGO_JPEG, WO_CO, woDmy } from '../pdf/company.js';
 import { fmt } from '../core/storage.jsx';
 import { SESSION } from '../core/auth.js';
 import { coll, collSet } from '../crm/services.jsx';
 import { quoteDoc } from './vendorBill.jsx';
-import { PTIS_LOGO_JPEG, WO_CO, woDmy } from '../inspection/workOrderPdf.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { pdfPreview } from '../core/export.js';
 import { render } from '../core/router.jsx';

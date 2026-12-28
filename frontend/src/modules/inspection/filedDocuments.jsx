@@ -1,3 +1,5 @@
+import { IR_LIB } from '../core/photos.js';
+import { wofOwns, wofPickHtml, wofWoBox } from './recordHeader.jsx';
 import { Fragment } from 'react';
 import { startDisabled, str } from '../../ui/dom.js';
 import {
@@ -17,7 +19,7 @@ import {
   irtSetSum,
 } from './signatures.jsx';
 import { IRT_SIGN_NAMES } from './printData.js';
-import { esc, lsSet, toast, uid } from '../core/storage.jsx';
+import { lsSet, toast, uid } from '../core/storage.jsx';
 import { attPanelSrv, attSize } from '../core/attachments.jsx';
 import { IR } from './reportSchemas.jsx';
 import { irInspName } from './report.jsx';
@@ -38,10 +40,8 @@ import {
   irtRowPics,
   irtTickOn,
 } from './signatures.jsx';
-import { IR_LIB } from './equipmentPicker.jsx';
 import { obEnqueue, obFileKey } from '../core/outbox.js';
 import { WOF_KEYS } from './workOrderFill.js';
-import { wofOwns, wofPickHtml, wofWoBox } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ---- a document filed with the report ------------------------------------

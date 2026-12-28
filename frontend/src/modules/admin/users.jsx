@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, toast } from '../core/storage.jsx';
+import { toast } from '../core/storage.jsx';
 import { grpLabel } from '../core/navigation.js';
 import { ROLES, SESSION, api, logout } from '../core/auth.js';
 import { canManageRoles, roleRank } from '../core/masterData.jsx';

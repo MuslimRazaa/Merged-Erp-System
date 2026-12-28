@@ -2714,17 +2714,6 @@ export const SCHEMA_CATS = Object.assign(
     ],
   },
 );
-export function irTypeOptions(sel) {
-  return Object.entries(SCHEMA_CATS).map(([cat, list], i) => (
-    <optgroup key={i} label={cat}>
-      {list.map((t, i) => (
-        <option key={i} selected={t === sel}>
-          {t}
-        </option>
-      ))}
-    </optgroup>
-  ));
-}
 
 /* An empty report. One function, so a reload, "New report" and the first
    visit of the day all start from exactly the same thing. */

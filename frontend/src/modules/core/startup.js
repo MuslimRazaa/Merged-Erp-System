@@ -1,3 +1,4 @@
+import { engine, warmEngine } from '../inspection/engine.js';
 import { idbBoot, lsGet, lsSet, toast } from './storage.jsx';
 import { jobLocApply } from './jobLocations.jsx';
 import { calibMigrate } from './modules.jsx';
@@ -8,9 +9,6 @@ import { drawUserChip } from './shell.jsx';
 import { pwCheck } from '../admin/users.jsx';
 import { lvPollPending } from '../hr/leaveRecords.jsx';
 import { recBootstrap } from './records.jsx';
-import { irMigrateReportNos } from '../inspection/report.jsx';
-import { irFormLeave } from '../inspection/criteria.jsx';
-import { irPhotos } from '../inspection/equipmentPicker.jsx';
 import { obDrain } from './outbox.js';
 import { swRegister } from './installedApp.jsx';
 import { scheduleAutoSync, syncCfg, syncLog, syncNow, updateSyncBar } from './sync.jsx';
@@ -35,7 +33,7 @@ export function setup() {
     if (dz) {
       e.preventDefault();
       dz.classList.remove('drag');
-      if (route === 'insp_report') irPhotos(e.dataTransfer.files);
+      if (route === 'insp_report' && engine()) engine().irPhotos(e.dataTransfer.files);
     }
   });
   /* ---- init ---- */
@@ -46,11 +44,6 @@ export function setup() {
     jobLocApply(); // the cached locations list, until a fresh one arrives
     calibMigrate();
     set_route(lsGet('ui_route', 'dashboard'));
-    /* A reload starts a fresh report rather than reopening what was in the
-     editor: a report filed yesterday sitting in the editor this morning is
-     how one gets filed twice. */
-    irFormLeave();
-    irMigrateReportNos();
     const cfg = syncCfg();
     if (cfg.url) document.getElementById('sync-url').value = cfg.url;
     if (cfg.token) document.getElementById('sync-token').value = cfg.token;
@@ -80,6 +73,7 @@ export function setup() {
         restored = true;
         pullSharedMaster();
         recBootstrap();
+        if (canSee('Inspection')) warmEngine();
         lvPollPending();
         pwCheck();
       } catch (e) {

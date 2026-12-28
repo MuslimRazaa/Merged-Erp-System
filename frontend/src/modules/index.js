@@ -1,6 +1,7 @@
 import * as coreStorage from './core/storage.jsx';
 import * as coreFields from './core/fields.jsx';
 import * as coreApproval from './core/approval.jsx';
+import * as coreApprovalLock from './core/approvalLock.jsx';
 import * as coreJobLocations from './core/jobLocations.jsx';
 import * as coreModules from './core/modules.jsx';
 import * as coreNavigation from './core/navigation.js';
@@ -49,45 +50,28 @@ import * as inventoryStockReport from './inventory/stockReport.js';
 import * as inventoryStockTransactionReport from './inventory/stockTransactionReport.jsx';
 import * as procurementGoodsReceipt from './procurement/goodsReceipt.jsx';
 import * as procurementVendorBill from './procurement/vendorBill.jsx';
-import * as inspectionWorkOrderPdf from './inspection/workOrderPdf.js';
 import * as procurementPurchaseOrderPdf from './procurement/purchaseOrderPdf.js';
 import * as pdfEngine from './pdf/engine.js';
-import * as pdfCalibration from './pdf/calibration.jsx';
+import * as pdfCompany from './pdf/company.js';
 import * as coreExport from './core/export.js';
 import * as accountingLedger from './accounting/ledger.jsx';
 import * as accountingTaxes from './accounting/taxes.jsx';
-import * as inspectionReportSchemas from './inspection/reportSchemas.jsx';
-import * as inspectionReport from './inspection/report.jsx';
-import * as inspectionTallySheet from './inspection/tallySheet.jsx';
-import * as inspectionReportScreen from './inspection/reportScreen.jsx';
-import * as inspectionMpiSheet from './inspection/mpiSheet.jsx';
-import * as inspectionFormTemplates from './inspection/formTemplates.jsx';
-import * as inspectionDropsPack from './inspection/dropsPack.js';
-import * as inspectionEntryCard from './inspection/entryCard.jsx';
-import * as inspectionSignatures from './inspection/signatures.jsx';
-import * as inspectionFiledDocuments from './inspection/filedDocuments.jsx';
-import * as inspectionPrintSheet from './inspection/printSheet.js';
-import * as inspectionCriteria from './inspection/criteria.jsx';
-import * as inspectionEquipmentPicker from './inspection/equipmentPicker.jsx';
 import * as corePhotos from './core/photos.js';
 import * as coreOutbox from './core/outbox.js';
 import * as coreInstalledApp from './core/installedApp.jsx';
-import * as inspectionSpecimens from './inspection/specimens.js';
-import * as inspectionWorkOrderFill from './inspection/workOrderFill.js';
 import * as inspectionAllocation from './inspection/allocation.jsx';
-import * as inspectionSavedReports from './inspection/savedReports.jsx';
 import * as homeDashboard from './home/dashboard.js';
 import * as coreBackup from './core/backup.js';
 import * as coreSync from './core/sync.jsx';
 import * as inspectionViewWorkOrders from './inspection/viewWorkOrders.jsx';
 import * as coreRouter from './core/router.jsx';
 import * as coreStartup from './core/startup.js';
-import * as inspectionPrintData from './inspection/printData.js';
 
 export const all = [
   coreStorage,
   coreFields,
   coreApproval,
+  coreApprovalLock,
   coreJobLocations,
   coreModules,
   coreNavigation,
@@ -136,40 +120,22 @@ export const all = [
   inventoryStockTransactionReport,
   procurementGoodsReceipt,
   procurementVendorBill,
-  inspectionWorkOrderPdf,
   procurementPurchaseOrderPdf,
   pdfEngine,
-  pdfCalibration,
+  pdfCompany,
   coreExport,
   accountingLedger,
   accountingTaxes,
-  inspectionReportSchemas,
-  inspectionReport,
-  inspectionTallySheet,
-  inspectionReportScreen,
-  inspectionMpiSheet,
-  inspectionFormTemplates,
-  inspectionDropsPack,
-  inspectionEntryCard,
-  inspectionSignatures,
-  inspectionFiledDocuments,
-  inspectionPrintSheet,
-  inspectionCriteria,
-  inspectionEquipmentPicker,
   corePhotos,
   coreOutbox,
   coreInstalledApp,
-  inspectionSpecimens,
-  inspectionWorkOrderFill,
   inspectionAllocation,
-  inspectionSavedReports,
   homeDashboard,
   coreBackup,
   coreSync,
   inspectionViewWorkOrders,
   coreRouter,
   coreStartup,
-  inspectionPrintData,
 ];
 
 /* In the order the old page ran them. */
@@ -191,10 +157,6 @@ export function setupAll() {
   inventoryStockLines.setup();
   inventoryStockTransactionReport.setup();
   procurementGoodsReceipt.setup();
-  pdfCalibration.setup();
-  inspectionReportSchemas.setup();
-  inspectionEntryCard.setup();
-  inspectionSignatures.setup();
   coreSync.setup();
   coreStartup.setup();
 }

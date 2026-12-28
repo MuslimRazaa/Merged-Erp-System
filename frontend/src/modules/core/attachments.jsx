@@ -1,9 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, lsGet, lsSet, toast, today } from './storage.jsx';
-import { MODULES } from './modules.jsx';
+import { lsGet, lsSet, toast, today } from './storage.jsx';
 import { api, pbHold, pbOn, pbRun } from './auth.js';
-import { coll } from '../crm/services.jsx';
 import { isSrv } from './records.jsx';
 import { imAskDel } from './recordEditor.jsx';
 import { REC_EDIT_ID, editRecModalNow } from './recordModals.jsx';
@@ -424,27 +422,4 @@ export function empPic(id, list) {
     img.src = r.result;
   };
   r.readAsDataURL(f);
-}
-
-export function exportCsv(k) {
-  const m = MODULES[k],
-    data = coll(k);
-  const cols = m.fields.map((f) => f.k);
-  const csv = [m.fields.map((f) => f.l).join(',')]
-    .concat(
-      data.map((r) =>
-        cols
-          .map((c) => {
-            const f = m.fields.find((f2) => f2.k === c);
-            let v = f && f.t === 'computed' ? f.fn(r) : r[c] || '';
-            return '"' + String(v).replace(/"/g, '""') + '"';
-          })
-          .join(','),
-      ),
-    )
-    .join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = k + '.csv';
-  a.click();
 }

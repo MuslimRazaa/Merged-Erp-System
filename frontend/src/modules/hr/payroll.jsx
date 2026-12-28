@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
-import { esc, fmt, toast, today } from '../core/storage.jsx';
+import { fmt, toast, today } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { buildXlsxBlob, dlBlob, dlXlsx } from '../core/export.js';

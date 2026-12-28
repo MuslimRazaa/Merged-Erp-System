@@ -1,4 +1,4 @@
-import { coll } from '../modules/crm/services.jsx';
+import { collRead } from '../modules/crm/services.jsx';
 import { fmt, lsGet, today } from '../modules/core/storage.jsx';
 import { go } from '../modules/core/navigation.js';
 import { stdList } from '../modules/home/dashboard.js';
@@ -24,11 +24,11 @@ const QUICK = [
 const STANDARDS = ['ISO 9001', 'ISO 14001', 'ISO 45001', 'API Q2', 'ISO 17020', 'ISO 17025', 'ISO 27001'];
 
 function ComplianceSnapshot() {
-  const docs = coll('docs'),
-    audits = coll('audits'),
-    ncrs = coll('ncrs'),
-    risks = coll('risks'),
-    tr = coll('trainings');
+  const docs = collRead('docs'),
+    audits = collRead('audits'),
+    ncrs = collRead('ncrs'),
+    risks = collRead('risks'),
+    tr = collRead('trainings');
   const yr = String(new Date().getFullYear());
   const openRisks = risks.filter((r) => r.status !== 'Closed' && r.status !== 'Accepted');
   const noStdRisks = openRisks.filter((r) => !stdList(r).some((x) => STANDARDS.includes(x))).length;
@@ -81,10 +81,10 @@ function Dashboard() {
   const g = glData(),
     c = glCo(g),
     t = c ? glTypeTotals(g, c) : null;
-  const inv = coll('invoices'),
-    ncr = coll('ncrs'),
-    cal = coll('calibrations'),
-    emp = coll('employees'),
+  const inv = collRead('invoices'),
+    ncr = collRead('ncrs'),
+    cal = collRead('calibrations'),
+    emp = collRead('employees'),
     lib = lsGet('ir_library', []);
   const ar = inv
     .filter((r) => ['Issued', 'Partially paid', 'Overdue'].includes(r.status))

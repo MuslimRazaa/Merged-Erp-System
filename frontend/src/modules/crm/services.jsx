@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { css, str } from '../../ui/dom.js';
-import { closeModal, esc, lsGet, lsSet, openModal, toast } from '../core/storage.jsx';
+import { closeModal, lsGet, lsSet, openModal, toast, P, kvGet } from '../core/storage.jsx';
 import { GRN_TYPE, smLineAccepted, smType } from '../core/fields.jsx';
 import { api } from '../core/auth.js';
 import { showErrEl } from '../hr/payroll.jsx';
@@ -629,8 +629,29 @@ export async function crmSvcImportRun() {
   }
 }
 
+/* A fresh copy, the caller's to change. */
 export function coll(k) {
   return lsGet(k, []);
+}
+/* The same list without a copy, for code that only looks. It is parsed once
+   and kept until the list is saved again: a table that looks up another list
+   for every row would otherwise parse that list for every row. */
+const seen = new Map(); // key -> { text, rows }
+export function collRead(k) {
+  const text = kvGet(P + k);
+  let now = seen.get(k);
+  if (!now || now.text !== text) {
+    now = { text, rows: coll(k) };
+    if (import.meta.env.DEV) freeze(now.rows); // changing it is a mistake: say so while developing
+    seen.set(k, now);
+  }
+  return now.rows;
+}
+function freeze(v) {
+  if (v && typeof v === 'object') {
+    Object.values(v).forEach(freeze);
+    Object.freeze(v);
+  }
 }
 export function collSet(k, v) {
   lsSet(k, v);
@@ -667,7 +688,7 @@ export function recRemoveLocal(k, id) {
 export function grnReceivedQty(po, excludeId) {
   // Goods Receipts are Stock Transactions of type GRN (the old Goods Receipts
   // page's records were moved in there); each line knows its PO line (poIdx).
-  const grnsForPo = coll('stockmoves').filter((g) => smType(g.type) === GRN_TYPE && g.po === po.no && g.id !== excludeId);
+  const grnsForPo = collRead('stockmoves').filter((g) => smType(g.type) === GRN_TYPE && g.po === po.no && g.id !== excludeId);
   return (po.polines || []).map((l, i) =>
     grnsForPo.reduce((s, g) => {
       const gl = (g.smlines || []).find((x) => x && x.poIdx != null && +x.poIdx === i) || (g.smlines || [])[i];
@@ -684,7 +705,7 @@ export function grnReceivedQty(po, excludeId) {
 // fails the GRN itself has already saved, so it's not worth blocking or
 // alarming the user over.
 export async function grnSyncPoStatus(poNo) {
-  const po = coll('purchaseorders').find((r) => r.no === poNo);
+  const po = collRead('purchaseorders').find((r) => r.no === poNo);
   if (!po || !po.polines || !po.polines.length) return;
   const received = grnReceivedQty(po);
   const allDone = po.polines.every((l, i) => received[i] >= (+l.qty || 0));

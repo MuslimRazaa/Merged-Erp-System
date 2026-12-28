@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { css, on, str } from '../../ui/dom.js';
-import { esc, toast, today } from '../core/storage.jsx';
+import { toast, today } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import {
   CRM_QT_STATUSES,

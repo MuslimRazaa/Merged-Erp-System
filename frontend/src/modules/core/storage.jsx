@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { set_IM_KEY } from './auth.js';
 import { set_FORM_GUARD } from '../hr/employeeForm.jsx';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { renderModule } from './moduleScreen.jsx';
 import { stockAvailable } from '../inventory/stockLines.js';
 
@@ -244,7 +244,7 @@ export function assetTotalQty(itemName) {
 }
 export function assetTaggedQty(itemName) {
   if (!itemName) return 0;
-  return coll('assets').filter((a) => a.item === itemName).length;
+  return collRead('assets').filter((a) => a.item === itemName).length;
 }
 
 /* Runs once the page is on screen (see src/legacy.js). */

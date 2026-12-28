@@ -1,5 +1,5 @@
 import { show } from '../../ui/show.jsx';
-import { esc, today } from '../core/storage.jsx';
+import { today } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { canSee } from '../core/masterData.jsx';
 import { set_RPT_SUMMARY_KEY } from './attendanceReport.jsx';

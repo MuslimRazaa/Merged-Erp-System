@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "clean": "node -e \"require('fs').rmSync('../public/assets',{recursive:true,force:true})\"",
+    "format": "prettier --write src",
     "build": "npm run clean && vite build",
     "preview": "vite preview"
   },

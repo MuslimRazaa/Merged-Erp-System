@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, lsSet } from '../core/storage.jsx';
+import { lsSet } from '../core/storage.jsx';
 import { go } from '../core/navigation.js';
 import { IR, irBlank, irSchema, set_IR } from './reportSchemas.jsx';
 import { irtFor } from './signatures.jsx';

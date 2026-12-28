@@ -1,4 +1,4 @@
-import { mtePickAdd, mtePickSearch } from '../modules/inspection/equipmentPicker.jsx';
+import { engine } from '../modules/inspection/engine.js';
 import { closeModal } from '../modules/core/storage.jsx';
 import { startDisabled } from '../ui/startDisabled.js';
 
@@ -15,7 +15,7 @@ export default function MtepickModal() {
           <input
             id="mtepick-q"
             placeholder="Search equipment, make, serial, certificate, calibrated by, status…"
-            onInput={(event) => mtePickSearch(event.currentTarget.value)}
+            onInput={(event) => engine().mtePickSearch(event.currentTarget.value)}
           />
         </div>
         <div id="mtepick-body" />
@@ -23,7 +23,7 @@ export default function MtepickModal() {
           <button className="btn ghost" onClick={() => closeModal('mtepickmodal')}>
             Cancel
           </button>{' '}
-          <button className="btn" id="mtepick-go" onClick={() => mtePickAdd()} ref={startDisabled}>
+          <button className="btn" id="mtepick-go" onClick={() => engine().mtePickAdd()} ref={startDisabled}>
             Add selected
           </button>
         </div>

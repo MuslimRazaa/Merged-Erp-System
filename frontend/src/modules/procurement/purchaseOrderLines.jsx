@@ -1,8 +1,8 @@
 import { show } from '../../ui/show.jsx';
-import { esc, fmt, toast } from '../core/storage.jsx';
+import { fmt, toast } from '../core/storage.jsx';
 import { PR_TYPE } from '../core/fields.jsx';
 import { editId, modKey } from '../core/auth.js';
-import { coll } from '../crm/services.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { SELX_CB, selx, selxPick } from '../core/searchSelect.jsx';
 import { renderModule } from '../core/moduleScreen.jsx';
 import { wlGrid } from '../inspection/workOrderLines.jsx';
@@ -43,7 +43,7 @@ export function poTotals(rec) {
   return { sub, taxpct, tax, grand: sub + tax };
 }
 export function poGrid(rec) {
-  const itemNames = coll('items')
+  const itemNames = collRead('items')
     .map((x) => x.name)
     .filter(Boolean);
   const t = poTotals(rec);
@@ -219,7 +219,7 @@ export function poSyncAmountField() {
    are still empty; everything else (vendor, PO type, prices …) is filled in
    by hand. A PR already used by another PO is not offered again. */
 export function prUsedByOtherPo(no) {
-  return !!no && coll('purchaseorders').some((p) => p.prno === no && p.id !== editId);
+  return !!no && collRead('purchaseorders').some((p) => p.prno === no && p.id !== editId);
 }
 export function poApplyPr(idPrefix) {
   const h = document.getElementById(idPrefix + 'prno');
@@ -229,14 +229,14 @@ export function poApplyPr(idPrefix) {
   const lines = (pr.smlines || []).filter((l) => l.item);
   if (POL.some((l) => l.item) && !confirm('Replace the line items already on this PO with the items of ' + no + '?')) return;
   POL = lines.map((l) => {
-    const it = coll('items').find((x) => x.name === l.item) || {};
+    const it = collRead('items').find((x) => x.name === l.item) || {};
     return { item: l.item, cat: it.cat || '', uom: it.unit || '', qty: l.qty || '', price: it.cost || '', note: l.note || '' };
   });
   if (!POL.length) POL = [{}];
   const ship = document.getElementById(idPrefix + 'shipto');
   if (ship && !ship.value) ship.value = pr.to || pr.from || '';
   const curEl = document.getElementById(idPrefix + 'cur');
-  const itemCur = (coll('items').find((x) => x.name === (lines[0] || {}).item) || {}).curr;
+  const itemCur = (collRead('items').find((x) => x.name === (lines[0] || {}).item) || {}).curr;
   if (curEl && !curEl.value && itemCur) selxPick(idPrefix + 'cur', itemCur);
   const terms = document.getElementById(idPrefix + 'terms');
   if (terms && !terms.value) terms.value = 'Against Purchase Request ' + no + (pr.ref ? ' (' + pr.ref + ')' : '');

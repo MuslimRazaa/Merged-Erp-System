@@ -1,12 +1,20 @@
 import { today } from '../core/storage.jsx';
-import { calTtObjects } from './calibration.jsx';
 import { dlBlob } from '../core/export.js';
-import { IR_PDF_AFTER } from '../inspection/printSheet.js';
 
 /* ================================================================
    BUILT-IN PDF ENGINE — generates real .pdf files offline (no libs)
    Helvetica core fonts, multi-page, tables, JPEG photo embedding.
    ================================================================ */
+/* Set by the inspection code: IR_PDF_AFTER takes the finished bytes of a
+   report being joined to its documents; ttObjects writes the certificates' font. */
+export let IR_PDF_AFTER = null;
+export let ttObjects = null;
+export function set_IR_PDF_AFTER(v) {
+  return (IR_PDF_AFTER = v);
+}
+export function set_ttObjects(v) {
+  return (ttObjects = v);
+}
 export const PDF_W_N = [
   278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556,
   556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778,
@@ -569,7 +577,7 @@ PdfDoc.prototype = {
      bytes are exactly what they were. */
     const ttIds = {};
     Object.keys(this.ttUsed || {}).forEach((k) => {
-      ttIds[k] = calTtObjects(add, k, this.ttUsed[k]);
+      ttIds[k] = ttObjects(add, k, this.ttUsed[k]);
     });
     const ttRes = Object.keys(ttIds)
       .map((k) => ' /T' + k + ' ' + ttIds[k] + ' 0 R')

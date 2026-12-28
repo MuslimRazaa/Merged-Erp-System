@@ -1,14 +1,14 @@
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { closeModal, esc, openModal, toast, today } from '../core/storage.jsx';
+import { closeModal, openModal, toast, today } from '../core/storage.jsx';
 import { MODULES } from '../core/modules.jsx';
 import { go, nav, route } from '../core/navigation.js';
 import { SESSION, api, editId } from '../core/auth.js';
 import { canSee } from '../core/masterData.jsx';
 import { evFetchBlob } from '../hr/employeeView.jsx';
 import { crmLoadLogoJpeg } from '../crm/quotationPdf.js';
-import { coll, recRemoveLocal, recUpsertLocal } from '../crm/services.jsx';
+import { coll, collRead, recRemoveLocal, recUpsertLocal } from '../crm/services.jsx';
 import { recEnsure } from '../core/records.jsx';
 import { fieldInput, selx, selxMultiAdd } from '../core/searchSelect.jsx';
 import { reqFieldMissingLabel } from '../core/moduleScreen.jsx';
@@ -38,11 +38,11 @@ export function ncrDate(s) {
     : '';
 }
 export function ncrDeptOf(name) {
-  const e = coll('employees').find((x) => x.name === name);
+  const e = collRead('employees').find((x) => x.name === name);
   return e ? e.dept || '' : '';
 }
 export function ncrPersonLabel(n) {
-  const e = coll('employees').find((x) => x.name === n);
+  const e = collRead('employees').find((x) => x.name === n);
   return n + (e && e.jobtitle ? ' — ' + e.jobtitle : '');
 }
 /* Each reporting person picked brings their department along: it is ticked
@@ -685,7 +685,7 @@ export function ncrFollowForm(r) {
   );
   const people = [
     ...new Set(
-      coll('employees')
+      collRead('employees')
         .map((e) => e.name)
         .concat(me)
         .filter(Boolean),
@@ -908,9 +908,6 @@ export async function ncrAfterSave(r) {
 export function ncrHot(id) {
   const x = NCR_BOX.items.find((r) => r.id === id);
   return !!(x && x._attention);
-}
-export function ncrDot() {
-  return NCR_BOX.count > 0 ? <span className="nc-dot">{NCR_BOX.count}</span> : '';
 }
 export async function ncrPoll() {
   if (!SESSION) {

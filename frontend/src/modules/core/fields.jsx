@@ -1,9 +1,9 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
 import { attViewSrv } from './attachments.jsx';
-import { esc, fmt, toast } from './storage.jsx';
+import { fmt, toast } from './storage.jsx';
 import { api, editId, modKey } from './auth.js';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { renderListOnly } from './recordModals.jsx';
 
 /* ============ field helpers ============ */
@@ -226,7 +226,7 @@ export async function fileSummaryLoad(k) {
    The form shows the next number up front, greyed out, so the user can see
    what this document will be filed as before saving it. */
 export function nextRecNo(mk) {
-  return coll(mk).reduce((m2, r) => Math.max(m2, +r.recno || 0), 0) + 1;
+  return collRead(mk).reduce((m2, r) => Math.max(m2, +r.recno || 0), 0) + 1;
 }
 export const RECNO = (mk) => ({ k: 'recno', l: 'Record Number', t: 'computed', auto: 1, fn: (r) => r.recno || nextRecNo(mk) });
 /* Auto-numbered CODE per module, year-scoped: "ITM-26/001", "ITM-26/002", …
@@ -236,7 +236,7 @@ export const RECNO = (mk) => ({ k: 'recno', l: 'Record Number', t: 'computed', a
 export function nextAutoCode(mk, field, prefix) {
   const yy = String(new Date().getFullYear()).slice(-2);
   const re = new RegExp('^' + prefix + '-' + yy + '\\/(\\d+)$');
-  const maxSeq = coll(mk).reduce((mx, r) => {
+  const maxSeq = collRead(mk).reduce((mx, r) => {
     const mt = re.exec(r[field] || '');
     return mt ? Math.max(mx, +mt[1]) : mx;
   }, 0);
@@ -257,7 +257,7 @@ export function financialYearLabelJs() {
 export function nextFyAutoCode(mk, field, prefix) {
   const fy = financialYearLabelJs();
   const re = new RegExp('^' + prefix + '-' + fy + '\\/(\\d+)$');
-  const maxSeq = coll(mk).reduce((mx, r) => {
+  const maxSeq = collRead(mk).reduce((mx, r) => {
     const mt = re.exec(r[field] || '');
     return mt ? Math.max(mx, +mt[1]) : mx;
   }, 0);
@@ -314,7 +314,7 @@ export function smEffectText(r) {
 export function nextYearCode(mk, field, prefix) {
   const yyyy = new Date().getFullYear();
   const re = new RegExp('^' + prefix + yyyy + '\\/(\\d+)$');
-  const maxSeq = coll(mk).reduce((mx, r) => {
+  const maxSeq = collRead(mk).reduce((mx, r) => {
     const mt = re.exec(r[field] || '');
     return mt ? Math.max(mx, +mt[1]) : mx;
   }, 0);
@@ -333,7 +333,7 @@ export function nextVendorBillNo(potype) {
   const cat = vbCatCode(potype),
     yyyy = new Date().getFullYear();
   const re = new RegExp('^Bill\\/' + cat + '-' + yyyy + '-(\\d+)$');
-  const maxSeq = coll('vendorbills').reduce((mx, r) => {
+  const maxSeq = collRead('vendorbills').reduce((mx, r) => {
     const mt = re.exec(r.no || '');
     return mt ? Math.max(mx, +mt[1]) : mx;
   }, 0);
@@ -351,7 +351,7 @@ export function nextVendorBillNo(potype) {
 // pill-matching, which compares the two, never disagrees with itself).
 export function vbStatus(r) {
   if (!r.po) return 'Closed';
-  const po = coll('purchaseorders').find((p) => p.no === r.po) || {};
+  const po = collRead('purchaseorders').find((p) => p.no === r.po) || {};
   if (po.status === 'Received') return 'Closed';
   if (po.status === 'Partially received') return 'Partially billed';
   return po.status || 'Closed';

@@ -1,9 +1,9 @@
+import { woDmy } from '../pdf/company.js';
+import { wofOwns, wofPickHtml, wofWoBox } from './recordHeader.jsx';
 import { Fragment } from 'react';
 import { startDisabled, str } from '../../ui/dom.js';
 import { DP_BADGES_IMG, MPI_LINES_H, MPI_LINES_V, MPI_STATIC } from './printData.js';
-import { esc } from '../core/storage.jsx';
 import { pbImg } from '../core/auth.js';
-import { woDmy } from './workOrderPdf.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { IR, irStampEmp } from './reportSchemas.jsx';
 import { irNextReportNo, irStampDocId } from './report.jsx';
@@ -14,7 +14,6 @@ import { footBox, irtFitImage } from './printSheet.js';
 import { irSave } from './criteria.jsx';
 import { IR_IMG_DPI } from './equipmentPicker.jsx';
 import { WOF_KEYS } from './workOrderFill.js';
-import { wofOwns, wofPickHtml, wofWoBox } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ================================================================

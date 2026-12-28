@@ -1,3 +1,4 @@
+import { warmEngine } from '../inspection/engine.js';
 import { show } from '../../ui/show.jsx';
 import { lsDel, lsGet, lsSet, toast } from './storage.jsx';
 import { set_APPR_IS_HOD } from './approval.jsx';
@@ -575,6 +576,7 @@ export function applySession(r) {
   scheduleAutoSync();
   lvPollPending();
   pwCheck();
+  if (canSee('Inspection')) warmEngine();
   /* There is a fresh token now. Anything the queue was holding because the
      last one had expired goes straight away, rather than waiting for a
      timer or for somebody to find the button. */

@@ -1,17 +1,17 @@
+import { engine, loadEngine } from '../inspection/engine.js';
 import { Fragment } from 'react';
 import { show } from '../../ui/show.jsx';
 import { css, on, str } from '../../ui/dom.js';
 import { empCardReset } from './businessCard.jsx';
-import { closeModal, esc, openModal, toast, today } from '../core/storage.jsx';
+import { closeModal, openModal, toast, today } from '../core/storage.jsx';
 import { grpLabel } from '../core/navigation.js';
 import { api } from '../core/auth.js';
 import { canManageAccess } from '../core/masterData.jsx';
 import { EMP_ISO_GROUPS, EMP_MOD_GROUPS, EMP_PHONE_COUNTRIES } from './employees.js';
 import { EMP_EDIT, EMP_LIST, cardFrameHtml, empOfficePush } from './businessCard.jsx';
 import { EMP_DOC_CATEGORIES, evFetchBlob, evShrinkImage } from './employeeView.jsx';
-import { coll, collSet } from '../crm/services.jsx';
+import { coll, collRead, collSet } from '../crm/services.jsx';
 import { attSize } from '../core/attachments.jsx';
-import { signForget } from '../inspection/signatures.jsx';
 
 // Guards render() (see below) from being silently re-run — by the leave
 // inbox poll, the legacy background sync pull, or anything else on a timer
@@ -292,9 +292,9 @@ export function empTogglePw(id) {
 }
 
 export function empSectionHtml(k) {
-  const deptOpts = coll('shared_departments').map((d) => d.name);
+  const deptOpts = collRead('shared_departments').map((d) => d.name);
   if (EMP_EDIT && EMP_EDIT.department) deptOpts.push(EMP_EDIT.department); // so an existing employee's current value is always selectable, even if it's not in the shared list (e.g. legacy data)
-  const locOpts = coll('shared_locations').map((d) => d.name);
+  const locOpts = collRead('shared_locations').map((d) => d.name);
   if (EMP_EDIT && EMP_EDIT.location) locOpts.push(EMP_EDIT.location); // same safety net as Department above — a value the shared list doesn't have yet (e.g. this session's cache predates a bulk import that added it) must still show as selected, not blank
   // No dedicated "designations" table — the dropdown is just every distinct
   // designation already used across employees (EMP_LIST, loaded whenever the
@@ -699,7 +699,7 @@ export function empSectionHtml(k) {
       </div>
     );
   if (k === 'bank') {
-    const bankOpts = coll('shared_banks').map((b) => b.name);
+    const bankOpts = collRead('shared_banks').map((b) => b.name);
     if (EMP_EDIT && EMP_EDIT.profile && EMP_EDIT.profile.bankName) bankOpts.push(EMP_EDIT.profile.bankName); // so an existing employee's current bank is always selectable, even if it's not (yet) on the shared list
     return (
       <div className="fgrid">
@@ -1303,7 +1303,9 @@ export async function empUploadPending(id) {
       /* This browser's reports are holding the old answer - very often
          'this person has none'. It is wrong as of now, not in five
          minutes, so it goes now. */
-      if (typeof signForget === 'function') signForget(id);
+      loadEngine()
+        .then(() => engine().signForget(id))
+        .catch(() => {});
     } catch (e) {
       failed.push('sign (' + e.message + ')');
     }
@@ -1314,7 +1316,9 @@ export async function empUploadPending(id) {
       fd.append('category', 'Stamp');
       fd.append('files', EMP_Q.stamp, 'stamp.png');
       await api('/api/employee-files/' + id, { method: 'POST', body: fd });
-      if (typeof signForget === 'function') signForget(id);
+      loadEngine()
+        .then(() => engine().signForget(id))
+        .catch(() => {});
     } catch (e) {
       failed.push('stamp (' + e.message + ')');
     }

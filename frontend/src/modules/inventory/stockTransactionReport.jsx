@@ -5,11 +5,11 @@ import { smQtyInput } from './stockLines.js';
 import { grnPdf } from '../procurement/goodsReceipt.jsx';
 import { closeModal } from '../core/storage.jsx';
 import { delRec } from '../core/recordModals.jsx';
-import { assetDisposalDate, assetTaggedQty, assetTotalQty, esc, fmt, openModal, toast, today } from '../core/storage.jsx';
+import { assetDisposalDate, assetTaggedQty, assetTotalQty, fmt, openModal, toast, today } from '../core/storage.jsx';
 import { GRN_TYPE, SM_TYPES, smIsGrnPo, smSign, smType } from '../core/fields.jsx';
 import { STOCK_LOCATIONS } from '../core/approval.jsx';
 import { ASSET_GROUP_OPEN, ASSET_LIST_ITEMS, modKey, set_ASSET_LIST_ITEMS, set_editId } from '../core/auth.js';
-import { coll } from '../crm/services.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { SELX_CB, selx } from '../core/searchSelect.jsx';
 import { renderModule } from '../core/moduleScreen.jsx';
 import { pillCls } from '../core/recordModals.jsx';
@@ -41,10 +41,10 @@ export function stxrSign(type) {
   return smSign(type);
 }
 export function stxrRows() {
-  const codeOf = new Map(coll('items').map((it) => [it.name, it.code || '']));
+  const codeOf = new Map(collRead('items').map((it) => [it.name, it.code || '']));
   const q = STXR.q.trim().toLowerCase();
   const out = [];
-  coll('stockmoves').forEach((r) => {
+  collRead('stockmoves').forEach((r) => {
     if (STXR.from && (r.date || '') < STXR.from) return;
     if (STXR.to && (r.date || '') > STXR.to) return;
     if (STXR.type && smType(r.type) !== STXR.type) return;
@@ -102,7 +102,7 @@ export function renderStockTxnReport() {
     </option>
   );
   const types = SM_TYPES;
-  const items = [...new Set(coll('stockmoves').flatMap((r) => (r.smlines || []).map((l) => l.item).filter(Boolean)))].sort(
+  const items = [...new Set(collRead('stockmoves').flatMap((r) => (r.smlines || []).map((l) => l.item).filter(Boolean)))].sort(
     (a, b) => a.localeCompare(b),
   );
   const ctl = 'padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff';
@@ -350,7 +350,7 @@ export function smPickItem(i, v) {
   smCheckLine(i);
 }
 export function smGrid(rec) {
-  const itemNames = coll('items')
+  const itemNames = collRead('items')
     .map((x) => x.name)
     .filter(Boolean);
   // f-type doesn't exist yet the very first time this runs (it's part of the
@@ -768,7 +768,7 @@ export function assetListHtml(rows) {
           .get(itemName)
           .slice()
           .sort((a, b) => (a.assettag || '').localeCompare(b.assettag || ''));
-        const it = coll('items').find((x) => x.name === itemName);
+        const it = collRead('items').find((x) => x.name === itemName);
         // these always reflect EVERY saved asset against this item, not just
         // the ones the search filter kept, so filtering down to one tag
         // never makes its siblings look uncounted
@@ -879,7 +879,7 @@ export function assetReportPdf() {
       .get(itemName)
       .slice()
       .sort((a, b) => (a.assettag || '').localeCompare(b.assettag || ''));
-    const it = coll('items').find((x) => x.name === itemName);
+    const it = collRead('items').find((x) => x.name === itemName);
     // a generous, fixed gap ABOVE every heading (not just enough room for
     // its own line) is what keeps one item's section from visually
     // running into the previous item's table; need() alone only avoids a

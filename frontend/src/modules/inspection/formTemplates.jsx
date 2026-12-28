@@ -1,3 +1,5 @@
+import { woDmy } from '../pdf/company.js';
+import { wofOwns, wofPickHtml, wofWoBox } from './recordHeader.jsx';
 import { Fragment } from 'react';
 import { css, startDisabled, str } from '../../ui/dom.js';
 import {
@@ -399,9 +401,8 @@ import {
   X63_LINES_V,
   X63_STATIC,
 } from './printData.js';
-import { esc, toast } from '../core/storage.jsx';
+import { toast } from '../core/storage.jsx';
 import { pbImg } from '../core/auth.js';
-import { woDmy } from './workOrderPdf.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { IR, irStampEmp } from './reportSchemas.jsx';
 import { irNextReportNo, irStampDocId } from './report.jsx';
@@ -412,7 +413,6 @@ import { footBox, irtFitImage } from './printSheet.js';
 import { irSave } from './criteria.jsx';
 import { IR_IMG_DPI } from './equipmentPicker.jsx';
 import { WOF_KEYS } from './workOrderFill.js';
-import { wofOwns, wofPickHtml, wofWoBox } from './allocation.jsx';
 import { render } from '../core/router.jsx';
 
 /* ================================================================
@@ -805,10 +805,6 @@ export function utThickHtml() {
       </div>
     </div>
   );
-}
-export function utRefreshMin(i) {
-  const el = document.getElementById('ut-min-' + i);
-  if (el) el.value = utMinOf(utF().rows[i] || {});
 }
 /* One row per inspected item. Each row prints as its own FM-IR-15
    certificate page and carries its own photographs (up to the eight the

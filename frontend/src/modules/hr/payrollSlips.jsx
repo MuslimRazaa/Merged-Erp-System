@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { str } from '../../ui/dom.js';
-import { closeModal, esc, fmt, openModal, toast } from '../core/storage.jsx';
+import { closeModal, fmt, openModal, toast } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { canManageRoles } from '../core/masterData.jsx';
 import { rptFmtDate } from './attendanceReport.jsx';

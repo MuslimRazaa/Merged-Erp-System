@@ -1,6 +1,6 @@
 import { show } from '../../ui/show.jsx';
 import { on, str } from '../../ui/dom.js';
-import { closeModal, esc, fmt, lsGet, lsSet, openModal, toast, today, uid } from '../core/storage.jsx';
+import { closeModal, fmt, lsGet, lsSet, openModal, toast, today, uid } from '../core/storage.jsx';
 import { route } from '../core/navigation.js';
 import { api, editId } from '../core/auth.js';
 import { coll, recRemoveLocal, recUpsertLocal } from '../crm/services.jsx';

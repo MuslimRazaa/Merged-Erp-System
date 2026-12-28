@@ -1,7 +1,9 @@
+import { woDmy } from '../pdf/company.js';
+import { IR_LIB } from '../core/photos.js';
+import { set_IR_PDF_AFTER } from '../pdf/engine.js';
 import { DP_BADGES_IMG, IRT_SIGN_NAMES, IRT_SIGN_SLOTS } from './printData.js';
 import { toast } from '../core/storage.jsx';
 import { api, pbHold } from '../core/auth.js';
-import { woDmy } from './workOrderPdf.js';
 import { PdfDoc } from '../pdf/engine.js';
 import { calOf, calPdf } from '../pdf/calibration.jsx';
 import { dlBlob } from '../core/export.js';
@@ -38,7 +40,6 @@ import {
 } from './signatures.jsx';
 import { irtPendingFiles } from './filedDocuments.jsx';
 import { irSave, irSummary } from './criteria.jsx';
-import { IR_LIB } from './equipmentPicker.jsx';
 
 /* One printed sheet: the template, then this report's values on top of it. */
 /* ================================================================
@@ -971,24 +972,14 @@ export function irPdf() {
   const wants = !!(sheet && sheet.attach);
   const attId = wants ? IR.id : null,
     attStaged = wants ? irtPendingFiles().slice() : [];
-  IR_PDF_AFTER = (bytes, fname) => irPdfJoin(bytes, fname, attId, attStaged);
+  set_IR_PDF_AFTER((bytes, fname) => irPdfJoin(bytes, fname, attId, attStaged));
   try {
     irPdfBuild();
   } finally {
-    IR_PDF_AFTER = null;
+    set_IR_PDF_AFTER(null);
   }
 }
-/* ---- the report and the document filed with it, as one file -------------
-   A report can be filed with a document of its own - a mill certificate, a
-   third party's report. Printing the report prints that too: the certified
-   sheet first, then the document's pages after it.
 
-   This engine writes its own PDF and cannot read someone else's, so the two
-   are joined with pdf-lib. It is a big file and most reports carry no
-   document, so it is fetched only when there is actually something to join,
-   and only once per session. Nothing about a report without a document
-   changes - it does not even load. */
-export let IR_PDF_AFTER = null;
 export let PDFLIB_AT = null;
 export function pdfLibLoad() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
@@ -1217,9 +1208,4 @@ export function irPdfBuild() {
   doc.text(doc.mL, doc.y, 'Inspector: ' + (IR.fields.insp || ''), 8);
   doc.text(doc.w - doc.mR - 180, doc.y, 'Reviewed / approved: ' + (IR.fields.rev_by || ''), 8);
   doc.out('inspection-report-' + String(IR.fields.no || 'draft').replace(/[^A-Za-z0-9_-]+/g, '-'));
-}
-
-/* Other files change these through here: an import is read-only. */
-export function set_IR_PDF_AFTER(v) {
-  return (IR_PDF_AFTER = v);
 }

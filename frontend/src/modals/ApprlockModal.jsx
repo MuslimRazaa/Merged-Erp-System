@@ -1,5 +1,5 @@
+import { apprLockBack } from '../modules/core/approvalLock.jsx';
 import { closeModal } from '../modules/core/storage.jsx';
-import { apprLockBack } from '../modules/inspection/equipmentPicker.jsx';
 
 export default function ApprlockModal() {
   return (

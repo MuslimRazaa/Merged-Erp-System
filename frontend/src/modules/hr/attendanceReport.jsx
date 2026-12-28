@@ -3,7 +3,7 @@ import { str } from '../../ui/dom.js';
 import { esc, openModal, toast, today } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { pinTableHead } from './payroll.jsx';
-import { coll } from '../crm/services.jsx';
+import { coll, collRead } from '../crm/services.jsx';
 import { PdfDoc } from '../pdf/engine.js';
 import { buildXlsxBlob, dlBlob, dlXlsx } from '../core/export.js';
 
@@ -22,7 +22,7 @@ export let RPT_TITLE = {},
 export function renderAttendanceReport() {
   const from = window.__rptFrom || today(),
     to = window.__rptTo || today();
-  const emps = coll('employees')
+  const emps = collRead('employees')
     .slice()
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const c = document.getElementById('content');
@@ -198,12 +198,15 @@ export function rptEmpListHtml(emps, q) {
   );
 }
 export function rptFilterEmp() {
-  show(document.getElementById('rpt-emp-list'), rptEmpListHtml(coll('employees'), document.getElementById('rpt-emp-q').value));
+  show(
+    document.getElementById('rpt-emp-list'),
+    rptEmpListHtml(collRead('employees'), document.getElementById('rpt-emp-q').value),
+  );
 }
 export function rptEmpSummaryText() {
   if (!RPT_SEL.size) return 'All employees';
   if (RPT_SEL.size === 1) {
-    const e = coll('employees').find((e) => e.empno === [...RPT_SEL][0]);
+    const e = collRead('employees').find((e) => e.empno === [...RPT_SEL][0]);
     return e ? e.empno + ' — ' + e.name : '1 employee selected';
   }
   return RPT_SEL.size + ' employees selected';
@@ -246,21 +249,6 @@ export function rptToggleDropdown(ev) {
       if (el) el.style.display = 'none';
     });
   }
-}
-export function rptDateList(from, to) {
-  // Build YYYY-MM-DD from local getFullYear/Month/Date, NOT toISOString() (which is
-  // UTC-based and would shift every date back a day for any timezone ahead of UTC,
-  // e.g. Pakistan Standard Time — silently wrong dates in the HR roster export).
-  const fmt = (x) =>
-    x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
-  const out = [];
-  let d = new Date(from + 'T00:00:00');
-  const end = new Date(to + 'T00:00:00');
-  while (d <= end) {
-    out.push(fmt(d));
-    d.setDate(d.getDate() + 1);
-  }
-  return out;
 }
 // Fetches /api/attendance/summary for the current From/To + employee selection,
 // but only when that combination actually changed since the last fetch (tracked
@@ -432,15 +420,6 @@ export function rptDayTypeLabel(r) {
    and Work From Home go onto the ERP's Absent days, and the days the sheet
    has as present but the ERP has as absent are listed for HR. */
 export let ATS = null; // {csv, plan}
-export function atsOpen() {
-  ATS = null;
-  document.getElementById('attsheet-file').value = '';
-  document.getElementById('attsheet-from').value = '';
-  show(document.getElementById('attsheet-body'), null);
-  document.getElementById('attsheet-err').style.display = 'none';
-  atsButton();
-  openModal('attsheetmodal');
-}
 export function atsButton() {
   const n = ATS && ATS.plan ? ATS.plan.apply.length : 0,
     go = document.getElementById('attsheet-go');

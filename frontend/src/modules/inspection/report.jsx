@@ -1,12 +1,12 @@
+import { irRecHeader } from './recordHeader.jsx';
 import { str } from '../../ui/dom.js';
-import { esc, lsGet, lsSet } from '../core/storage.jsx';
+import { lsGet, lsSet } from '../core/storage.jsx';
 import { SESSION } from '../core/auth.js';
-import { coll } from '../crm/services.jsx';
+import { collRead } from '../crm/services.jsx';
 import { selx } from '../core/searchSelect.jsx';
 import { IR, irEmpCode } from './reportSchemas.jsx';
 import { signOf } from './signatures.jsx';
 import { irSave } from './criteria.jsx';
-import { irRecHeader } from './allocation.jsx';
 
 /* ---- report id ----------------------------------------------------------
    <work order>-<short form code>-<report no>-<employee code>, e.g.
@@ -89,7 +89,7 @@ export function irNextReportNo(type) {
 export function irRevStaff() {
   return [
     ...new Set(
-      coll('employees')
+      collRead('employees')
         .map((e) => String(e.name || '').trim())
         .filter(Boolean),
     ),

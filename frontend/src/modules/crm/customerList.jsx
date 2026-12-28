@@ -1,7 +1,7 @@
 import { show } from '../../ui/show.jsx';
 import { startDisabled } from '../../ui/dom.js';
 import { crmOpenCustomerForm, crmOpenCustomerImport } from './customerImport.jsx';
-import { esc, toast } from '../core/storage.jsx';
+import { toast } from '../core/storage.jsx';
 import { api } from '../core/auth.js';
 import { CRM_CUSTOMERS, CRM_CUST_SELECTED, CRM_CUST_TYPE_LABEL, crmLoadCustomers, set_CRM_CUST_SELECTED } from './customers.js';
 import { CRM_CUST_TYPE_PILL } from '../compliance/documentChange.jsx';
