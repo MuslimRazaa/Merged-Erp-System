@@ -103,6 +103,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.use('/api/auth/forgot', require('./routes/forgotPassword'));
 app.use('/api/auth', authRouter);
 app.use('/api/shared', sharedRouter);
 app.use('/api/sync', syncRouter);

@@ -61,6 +61,28 @@ async function migrate() {
     )
   `);
 
+  // Codes for "Forgot password" (routes/forgotPassword.js). One row per code
+  // asked for; employee_id is NULL when the ID and email did not match anyone.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS erp_password_resets (
+      id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+      reset_key     CHAR(64) NOT NULL,
+      employee_id   INT NULL,
+      salt          CHAR(32) NOT NULL,
+      code_hash     CHAR(64) NULL,
+      tries         INT NOT NULL DEFAULT 0,
+      token_hash    CHAR(64) NULL,
+      created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      verified_at   DATETIME NULL,
+      used_at       DATETIME NULL,
+      INDEX idx_erp_password_resets_key (reset_key, created_at),
+      INDEX idx_erp_password_resets_token (token_hash),
+      CONSTRAINT fk_erp_password_resets_employee
+        FOREIGN KEY (employee_id) REFERENCES employees(id)
+        ON DELETE CASCADE
+    )
+  `);
+
   // ERP-side audit trail (mirrors what erp-ptis-complete/server.js used to
   // keep in data/audit.json).
   await pool.query(`

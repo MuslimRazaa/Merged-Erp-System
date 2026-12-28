@@ -41,6 +41,12 @@ function rateFail(key) {
   FAILS.set(key, f);
 }
 
+// A new password starts with a clean count.
+function clearLoginFails(id) {
+  const end = '|' + String(id || '').toLowerCase();
+  for (const k of FAILS.keys()) if (k.endsWith(end)) FAILS.delete(k);
+}
+
 async function audit(byEmployee, action, target) {
   try { await pool.query('INSERT INTO erp_audit (by_employee, action, target) VALUES (?,?,?)', [byEmployee || null, action, target || null]); }
   catch (e) { console.error('[erp-audit] failed:', e.message); }
@@ -323,4 +329,4 @@ router.post('/erp-users/:employeeId/revoke', requireAuth, requireAccessManager, 
   res.json({ ok: true });
 });
 
-module.exports = { router, requireAuth, requireAdmin, requireRoleManager, audit };
+module.exports = { router, requireAuth, requireAdmin, requireRoleManager, audit, weakPassword, clearLoginFails };
