@@ -58,14 +58,19 @@ self.addEventListener('install', (e) => {
     /* One at a time, and tolerated individually: addAll rejects the whole
        install if any single request fails, which would leave a machine
        with no offline copy at all because one icon was missing. */
-    await Promise.all(SHELL.map(async (url) => {
+    const keep = async (url) => {
       try {
         /* A file under /assets/ never changes under its name, so the copy
            the page has just downloaded will do. */
         const res = await fetch(url, { cache: url.startsWith('/assets/') ? 'default' : 'reload' });
         if (res && res.ok) await cache.put(url, res.clone());
       } catch (err) { /* recorded by its absence; the fetch handler copes */ }
-    }));
+    };
+    /* The drawings are most of the bytes and only a PDF needs them, so on a
+       slow line they wait until everything else is in. */
+    const late = (url) => url.includes('/drawings.');
+    await Promise.all(SHELL.filter((url) => !late(url)).map(keep));
+    await Promise.all(SHELL.filter(late).map(keep));
     // No skipWaiting: see the note at the top. This build waits to be asked.
   })());
 });

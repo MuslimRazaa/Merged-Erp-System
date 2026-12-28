@@ -58,4 +58,5 @@ export async function start() {
      how one gets filed twice. */
   inspectionCriteria.irFormLeave();
   inspectionReport.irMigrateReportNos();
+  inspectionPrintData.loadDrawings().catch(() => {}); // not waited for: only a PDF needs them
 }

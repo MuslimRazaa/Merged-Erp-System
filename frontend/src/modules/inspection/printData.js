@@ -1,7 +1,7 @@
-/* The drawings, fonts and ruled sheets that inspection reports and
-   calibration certificates print with: several megabytes that only the
-   Inspection screens use. They are fetched once the app is on screen, and
-   the router waits for them before it opens an Inspection screen. */
+/* The ruled sheets, fonts and drawings that inspection reports and
+   calibration certificates print with. The sheets come with the inspection
+   forms. The drawings are several megabytes and only the PDFs use them, so
+   they follow once a form can be opened; irWith waits for them. */
 export let DC_DIAG_IMG,
   DC_DIAG_AT,
   HW_DIAG_IMG,
@@ -424,11 +424,12 @@ export let DC_DIAG_IMG,
   IRT_SIGN_SLOTS,
   IRT_SIGN_NAMES;
 
-let loading = null;
+let sheets = null,
+  drawings = null;
 export function loadPrintData() {
-  if (!loading)
-    loading = Promise.all([import('./printData.files.js'), import('./drawings.files.js')])
-      .then(([d, w]) => {
+  if (!sheets)
+    sheets = import('./printData.files.js')
+      .then((d) => {
         CAL_FONTS = d.CAL_FONTS;
         CAL_IMAGES = d.CAL_IMAGES;
         DP_PIPE_IMG = d.DP_PIPE_IMG;
@@ -785,6 +786,17 @@ export function loadPrintData() {
         DV_FILLS = d.DV_FILLS;
         IRT_SIGN_SLOTS = d.IRT_SIGN_SLOTS;
         IRT_SIGN_NAMES = d.IRT_SIGN_NAMES;
+      })
+      .catch((e) => {
+        sheets = null; // offline the first time: ask again on the next visit
+        throw e;
+      });
+  return sheets;
+}
+export function loadDrawings() {
+  if (!drawings)
+    drawings = import('./drawings.files.js')
+      .then((w) => {
         DC_DIAG_IMG = w.DC_DIAG_IMG;
         DC_DIAG_AT = w.DC_DIAG_AT;
         HW_DIAG_IMG = w.HW_DIAG_IMG;
@@ -852,8 +864,8 @@ export function loadPrintData() {
         DCLD_DIAG_IMG = w.DCLD_DIAG_IMG;
       })
       .catch((e) => {
-        loading = null;
+        drawings = null;
         throw e;
-      }); // offline the first time: ask again on the next visit
-  return loading;
+      });
+  return drawings;
 }

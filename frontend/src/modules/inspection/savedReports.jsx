@@ -19,6 +19,7 @@ import { irUnrelease } from './equipmentPicker.jsx';
 import { irImgEnsure, irImgHydrate } from '../core/photos.js';
 import { obBlocked, obEnqueue, obPendingFor } from '../core/outbox.js';
 import { irLibEnsure } from './specimens.js';
+import { loadDrawings } from './printData.js';
 import { render } from '../core/router.jsx';
 
 /* ---- saved reports: search, open, download, print ---- */
@@ -353,6 +354,11 @@ export async function irWith(id, fn) {
      fetched if this machine has not got them, and put back before anything
      reads the record - which is why nothing that reads one had to change. */
   await irImgEnsure(r);
+  try {
+    await loadDrawings();
+  } catch (e) {
+    throw new Error('the form drawings could not be downloaded. Check the connection and try again.');
+  }
   /* And the signatures and stamps of the two people named on it. The
      drawing is synchronous and cannot wait on the network, so whatever
      this report needs is put in hand before it starts. */
@@ -388,7 +394,7 @@ export function irView(id) {
     .catch((e) => toast('Could not open the report — ' + e.message, 'err'));
 }
 export function irPdfSaved(id) {
-  return pbRun('Preparing the PDF…', () => irWith(id, irPdf));
+  return pbRun('Preparing the PDF…', () => irWith(id, irPdf)).catch((e) => toast('Could not make the PDF — ' + e.message, 'err'));
 }
 /* Printing opens the report to print it. That is not somebody asking to
    edit a closed one, so it goes straight to irOpenNow and raises no

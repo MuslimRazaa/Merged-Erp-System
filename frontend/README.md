@@ -35,6 +35,7 @@ The live server does not build. Run `npm run build` and commit `public/` togethe
 - **Inspection forms** are a separate download (`modules/inspection/all.js`). The router waits for it on Inspection
   screens. Elsewhere, call `await loadEngine()` first and use `engine().name`; a plain `import` of those files would put
   them back into the first download.
+- **Drawings** for the PDFs load last (`loadDrawings()` in `printData.js`). Print through `irWith`, which waits for them.
 - The service worker keeps every built file on the machine, so the app opens without internet.
 
 ## The old page
