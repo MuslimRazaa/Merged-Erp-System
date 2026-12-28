@@ -166,7 +166,7 @@ router.get('/logs', requireHr, async (req, res) => {
     LEFT JOIN employees e ON e.id = l.employee_id
     LEFT JOIN erp_employee_shifts sft ON sft.employee_id = l.employee_id
     LEFT JOIN erp_late_sittings ls ON ls.attendance_log_id = l.id
-    WHERE DATE(l.punch_time) BETWEEN ? AND ?`;
+    WHERE l.punch_time >= DATE(?) AND l.punch_time < DATE(?) + INTERVAL 1 DAY`;
   if (req.query.employeeId) { sql += ' AND l.employee_id = ?'; params.push(req.query.employeeId); }
   if (req.query.location) { sql += ' AND l.device_location = ?'; params.push(req.query.location); }
   if (req.query.q) { sql += ' AND (e.employee_id LIKE ? OR e.full_name LIKE ? OR l.device_user_id LIKE ? OR l.device_user_name LIKE ?)'; const like = `%${req.query.q}%`; params.push(like, like, like, like); }
@@ -304,7 +304,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
     // midnight) or end the morning after (late sitting / night shift) — see workdayOf().
     `SELECT l.employee_id, l.punch_time, l.in_out_mode, l.source, l.device_location, ls.work_mode, ls.work_date
      FROM erp_attendance_logs l LEFT JOIN erp_late_sittings ls ON ls.attendance_log_id = l.id
-     WHERE l.employee_id IS NOT NULL AND DATE(l.punch_time) BETWEEN ? AND ?${filter.employeeIds && filter.employeeIds.length ? ` AND l.employee_id IN (${filter.employeeIds.map(() => '?').join(',')})` : ''}`,
+     WHERE l.employee_id IS NOT NULL AND l.punch_time >= DATE(?) AND l.punch_time < DATE(?) + INTERVAL 1 DAY${filter.employeeIds && filter.employeeIds.length ? ` AND l.employee_id IN (${filter.employeeIds.map(() => '?').join(',')})` : ''}`,
     [ymd(new Date(monthStart.getFullYear(), monthStart.getMonth(), monthStart.getDate() - 1)),
      ymd(new Date(monthEnd.getFullYear(), monthEnd.getMonth(), monthEnd.getDate() + 1)),
      ...(filter.employeeIds && filter.employeeIds.length ? filter.employeeIds : [])]
@@ -557,7 +557,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
   // no employee, so it's just noise for a payroll run.
   const unmappedRows = filter.employeeIds ? [] : (await pool.query(
     `SELECT DATE_FORMAT(punch_time, '%Y-%m-%d') AS day, device_user_id, device_user_name, punch_time, in_out_mode, device_location
-     FROM erp_attendance_logs WHERE employee_id IS NULL AND DATE(punch_time) BETWEEN ? AND ?
+     FROM erp_attendance_logs WHERE employee_id IS NULL AND punch_time >= DATE(?) AND punch_time < DATE(?) + INTERVAL 1 DAY
      ORDER BY device_user_id ASC, punch_time ASC`,
     [from, to]
   ))[0];
