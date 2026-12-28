@@ -7,16 +7,24 @@ export default function Login() {
   const [forgot, setForgot] = useState(null); // the ID typed so far, while a password is being reset
   const [done, setDone] = useState(false);
   const [shown, setShown] = useState(false);
-  // Hidden again on submit: this page stays loaded behind the app until sign-out.
-  const login = () => {
+  const [busy, setBusy] = useState(false); // from the press until signed in or refused
+  // The password is hidden again on submit: this page stays loaded behind the app until sign-out.
+  const submit = async (send) => {
+    if (busy) return;
     setShown(false);
     setDone(false);
-    doLogin();
+    document.getElementById('l-err').style.display = 'none';
+    setBusy(true);
+    try {
+      await send();
+    } finally {
+      setBusy(false);
+    }
   };
-  const setup = () => {
-    setShown(false);
-    doSetup();
-  };
+  const login = () => submit(doLogin);
+  const setup = () => submit(doSetup);
+  // The label is left to core/auth.js, so the ring is drawn by the style sheet.
+  const button = { className: busy ? 'lbtn busy' : 'lbtn', disabled: busy, 'aria-busy': busy };
   const openForgot = () => {
     setDone(false);
     setForgot(document.getElementById('l-user').value.trim());
@@ -67,7 +75,7 @@ export default function Login() {
                 if (event.key === 'Enter') login();
               }}
             />{' '}
-            <button className="lbtn" onClick={login} id="l-submit">
+            <button {...button} onClick={login} id="l-submit">
               User Login
             </button>
             <div className="llinks">
@@ -94,7 +102,7 @@ export default function Login() {
             />{' '}
             <label>Designation (optional)</label>
             <input id="s-desig" placeholder="General Manager" />{' '}
-            <button className="lbtn" onClick={setup}>
+            <button {...button} onClick={setup}>
               Claim administrator & sign in
             </button>
           </div>
