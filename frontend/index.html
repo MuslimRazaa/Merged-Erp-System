@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premier ERP — Operations, Compliance & Accounting</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b3b6f">
+<meta name="application-name" content="PTIS Inspection">
+<link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/erp.css">
+</head>
+<body class="locked">
+<div id="bootload" class="no-print" role="status" aria-live="polite"><div class="bl-in"><div class="bl-mark"><img src="/ptis-logo.png" alt="" vite-ignore></div><b>PREMIER TUBULAR SERVICES</b><small id="bl-text">Loading…</small>
+ <div class="bl-long">This is taking longer than usual.<br><button class="btn ghost small" onclick="location.reload()">Reload</button><button class="btn ghost small" onclick="bootDone();document.getElementById('login').style.display='flex'">Go to sign in</button></div></div></div>
+<script>/* on its own, so it still works if the app's own files do not */
+var BOOT_T=setTimeout(function(){document.getElementById('bootload').classList.add('long');},12000);
+function bootDone(){clearTimeout(BOOT_T);document.getElementById('bootload').className='no-print off';}
+</script>
+<div id="root"></div>
+<script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

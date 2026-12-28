@@ -27,6 +27,10 @@
 const BUILD = '__BUILD__';
 const CACHE = 'premier-erp-' + BUILD;
 
+/* The app's own script, style and data files. Their names carry a hash and
+   change with every build, so the server writes the list in here. */
+const ASSETS = [/*__ASSETS__*/];
+
 /* Everything needed to open the app and print a report with no network.
    pdf-lib is here although the page loads it lazily - it is only needed
    when a report has a document to merge, which is exactly the thing an
@@ -35,14 +39,13 @@ const CACHE = 'premier-erp-' + BUILD;
 const SHELL = [
   '/',
   '/index.html',
-  '/ir-drawings.js',
   '/pdf-lib.min.js',
   '/ptis-logo.png',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-512.png',
-];
+].concat(ASSETS);
 
 /* The web fonts the page asks Google for. Without them the app still
    works, so a failure here must never fail the install - but with them it

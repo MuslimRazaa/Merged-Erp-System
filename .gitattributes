@@ -1,0 +1,3 @@
+# built files: byte for byte, or their hashed names and the build id stop matching
+public/assets/* -text
+public/index.html -text

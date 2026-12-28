@@ -66,6 +66,28 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '25mb' }));
 
+// Registers and employee lists run to hundreds of kilobytes of JSON, which
+// gzip takes down to about a tenth. Node's own zlib, for the reason given at
+// the static files below. A reply that cannot be compressed goes out as it was.
+app.use((req, res, next) => {
+  if (!String(req.headers['accept-encoding'] || '').includes('gzip')) return next();
+  const plain = res.json.bind(res);
+  res.json = (body) => {
+    const text = JSON.stringify(body);
+    if (!text || text.length < 1400) return plain(body);
+    zlib.gzip(text, { level: 5 }, (err, packed) => {
+      if (res.headersSent) return;
+      if (err) { plain(body); return; }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.vary('Accept-Encoding');
+      res.send(packed);
+    });
+    return res;
+  };
+  next();
+});
+
 // serverUtcOffsetMinutes / serverLocalTime: the clock this process uses for
 // "late" (shift start + grace) and day boundaries. Attendance and payroll
 // compare punch times against the shift in THIS timezone, so it should read
@@ -146,6 +168,13 @@ app.use('/api/job-locations', jobLocationsRouter);
 const crypto = require('crypto');
 // the files whose contents decide what "this build" means
 const BUILD_FILES = ['index.html', 'ir-drawings.js', 'pdf-lib.min.js', 'sw.js', 'manifest.webmanifest'];
+/* The built front end's own files (frontend/ -> public/assets). Their names
+   carry a hash of their contents and index.html names them, so the files
+   above still decide the build id; these are only kept along with it. */
+const ASSET_NAME = /^[\w.-]+\.(js|css)$/;
+function assetNames(dir) {
+  try { return fs.readdirSync(path.join(dir, 'assets')).filter((f) => ASSET_NAME.test(f)); } catch (e) { return []; }
+}
 let BUILD_CACHE = null;   // { id, stamp, at }
 /* The memo exists only to avoid rehashing a few megabytes during a burst
    of requests, and it must not be able to MISS a change - which the obvious
@@ -215,7 +244,10 @@ function buildArchive() {
   const id = buildId();
   if (buildArchived(id)) return id;
   try {
-    fs.mkdirSync(buildDir(id), { recursive: true });
+    fs.mkdirSync(path.join(buildDir(id), 'assets'), { recursive: true });
+    for (const f of assetNames(PUBLIC_DIR)) {
+      fs.copyFileSync(path.join(PUBLIC_DIR, 'assets', f), path.join(buildDir(id), 'assets', f));
+    }
     for (const f of BUILD_FILES) {
       const from = path.join(PUBLIC_DIR, f);
       try { fs.copyFileSync(from, path.join(buildDir(id), f)); } catch (e) { /* absent on disk */ }
@@ -265,7 +297,9 @@ app.get('/sw.js', (req, res) => {
      what makes releasing - and rolling back to - a build reach the field:
      the bytes of this file change, so the browser installs a new worker,
      and the app offers it. */
-  res.send(src.replace(/__BUILD__/g, id));
+  const kept = buildArchived(id) ? buildDir(id) : PUBLIC_DIR;
+  const list = assetNames(kept).map((f) => JSON.stringify('/assets/' + f)).join(', ');
+  res.send(src.replace(/__BUILD__/g, id).replace('/*__ASSETS__*/', list));
 });
 
 app.get('/manifest.webmanifest', (req, res) => {
@@ -332,7 +366,7 @@ app.post('/api/app-version/release', requireAuth, (req, res) => {
 
 const ASSET_TYPES = [
   ['index.html', 'text/html; charset=UTF-8'],
-  ['premier-erp.html', 'text/html; charset=UTF-8'],
+  ['classic.html', 'text/html; charset=UTF-8'], // the front end as it was before React, kept to fall back on
   ['ir-drawings.js', 'application/javascript; charset=UTF-8'],
 ];
 const GZIPPED_ASSETS = new Map(); // relative filename -> {raw, gzipped, contentType, mtimeMs, size}
@@ -372,14 +406,40 @@ if (GZIPPED_ASSETS.has('index.html')) {
   app.get('/', serveGzippedAsset('index.html'));
   app.get('/index.html', serveGzippedAsset('index.html'));
 }
-if (GZIPPED_ASSETS.has('premier-erp.html')) {
-  app.get('/premier-erp.html', serveGzippedAsset('premier-erp.html'));
+if (GZIPPED_ASSETS.has('index.html')) {
+  app.get('/premier-erp.html', serveGzippedAsset('index.html')); // the app's older address
+}
+if (GZIPPED_ASSETS.has('classic.html')) {
+  app.get('/classic.html', serveGzippedAsset('classic.html'));
 }
 if (GZIPPED_ASSETS.has('ir-drawings.js')) {
   app.get('/ir-drawings.js', serveGzippedAsset('ir-drawings.js'));
 }
 
-// Serve the existing HTML/JS front end unchanged.
+/* The built files. From the build being served first; then from any build
+   still kept, because a page opened before a release goes on asking for the
+   files of the build it came from. A name never changes its contents, so
+   the browser may keep it for good. */
+const PACKED = new Map(); // absolute path -> gzipped bytes
+app.get('/assets/:file', (req, res, next) => {
+  const f = req.params.file;
+  if (!ASSET_NAME.test(f)) return next();
+  const dirs = [buildDir(activeBuild()), PUBLIC_DIR, ...buildsList().map((b) => buildDir(b.build))];
+  const abs = dirs.map((d) => path.join(d, 'assets', f)).find((p) => fs.existsSync(p));
+  if (!abs) return res.status(404).type('text/plain').send('No such file in any build on this server.');
+  res.setHeader('Content-Type', f.endsWith('.css') ? 'text/css; charset=UTF-8' : 'application/javascript; charset=UTF-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.vary('Accept-Encoding');
+  if (!String(req.headers['accept-encoding'] || '').includes('gzip')) return res.sendFile(abs);
+  if (!PACKED.has(abs)) {
+    if (PACKED.size > 40) PACKED.clear();
+    PACKED.set(abs, zlib.gzipSync(fs.readFileSync(abs)));
+  }
+  res.setHeader('Content-Encoding', 'gzip');
+  res.send(PACKED.get(abs));
+});
+
+// Serve everything else in public/ as it is.
 app.use(express.static(PUBLIC_DIR));
 
 app.use((req, res) => res.status(404).json({ error: 'Unknown route.' }));

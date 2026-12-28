@@ -1,0 +1,72 @@
+import { MODULES } from './modules.js';
+import { loadPrintData, printDataReady } from '../inspection/printData.js';
+import { modAdminOnly, route, set_route } from './navigation.js';
+import { SESSION, modKey } from './auth.js';
+import { canSee, routeGroup } from './masterData.js';
+import { pageHeroSet } from './shell.js';
+import { renderUsers } from '../admin/users.js';
+import { renderLiveAttendance } from '../hr/attendance.js';
+import { renderAttendanceReport } from '../hr/attendanceReport.js';
+import { renderHolidays } from '../hr/holidays.js';
+import { renderPayroll, renderTaxCalc } from '../hr/payroll.js';
+import { renderPayrollSlips } from '../hr/payrollSlips.js';
+import { renderLeaveRequests } from '../hr/leave.js';
+import { renderOvertime } from '../hr/overtime.js';
+import { renderLeaveRecords } from '../hr/leaveRecords.js';
+import { renderMyCard } from '../hr/businessCard.js';
+import { FORM_GUARD } from '../hr/employeeForm.js';
+import { renderHrEmployees } from '../hr/employeeList.js';
+import { renderEmpView } from '../hr/employeeView.js';
+import { renderDcrList } from '../compliance/documentChange.js';
+import { renderCrmCustomers } from '../crm/customerList.js';
+import { renderCrmCustomerForm } from '../crm/customerImport.js';
+import { renderCrmRfqView, renderCrmRfqs } from '../crm/rfqs.js';
+import { renderCrmQuotationAdd, renderCrmQuotationEdit, renderCrmQuotations } from '../crm/quotations.js';
+import { renderCrmQtReport } from '../crm/quotationReport.js';
+import { renderCrmQuotationRecycleBin, renderCrmQuotationView, renderCrmRecycleBin } from '../crm/quotationRevisions.js';
+import { renderCrmServices } from '../crm/services.js';
+import { renderModule } from './moduleScreen.js';
+import { renderNcrHome } from '../compliance/ncr.js';
+import { renderStockReport } from '../inventory/stockReport.js';
+import { renderStockTxnReport } from '../inventory/stockTransactionReport.js';
+import { glEnsure, renderGlBs, renderGlCoa, renderGlCompanies, renderGlCons, renderGlFx, renderGlJe,
+  renderGlLedger, renderGlPl, renderGlTb } from '../accounting/ledger.js';
+import { renderGlRefs, renderGlTaxes } from '../accounting/taxes.js';
+import { renderInspReport } from '../inspection/reportScreen.js';
+import { renderInspList } from '../inspection/savedReports.js';
+import { renderDashboard } from '../home/dashboard.js';
+import { renderWoView } from '../inspection/viewWorkOrders.js';
+import { renderInspMap } from '../inspection/contractMap.js';
+
+export const TITLES={dashboard:['Home','Dashboard'],ncr_home:['Home','NCR / CAPA'],my_card:['Home','My Card & Signature'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_qt_report:['CRM','Quotation Report'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
+/* Inspection screens need the drawings and ruled sheets. They are fetched
+   as the app starts, so this wait is only ever seen on a first visit. */
+function waitForPrintData(){
+  const here=()=>routeGroup(route)==='Inspection';
+  const el=document.getElementById('content');
+  el.innerHTML='<div class="card"><div class="card-b"><div class="empty">Loading the inspection forms\u2026</div></div></div>';
+  loadPrintData().then(()=>{if(here())render();},()=>{
+    if(here())el.innerHTML='<div class="card"><div class="card-b"><div class="empty">The inspection forms could not be downloaded. Check the connection.<br><button class="btn small" style="margin-top:10px" onclick="render()">Try again</button></div></div></div>';
+  });
+}
+export function render(){
+  let crumb,title;
+  if(!SESSION){return;}
+  if(FORM_GUARD)return; // a form with unsaved input is open — see FORM_GUARD above; a foreground Save/Cancel will re-render explicitly
+  if(route.startsWith('m_')&&(!canSee(routeGroup(route))||!MODULES[modKey()]||modAdminOnly(modKey()))){set_route('dashboard');} // !MODULES[...] guards a stale saved route to a module that's since been removed
+  // Accounting (gl_*) isn't built on the generic MODULES/recEnsure system
+  // above — it's its own hand-built screens over 3 server-backed modules
+  // (glcompanies/glcurrencies/gljournals), so it needs its own sync hook.
+  // Dashboard also needs it for the "Net income" KPI tile.
+  if((route.startsWith('gl_')||route==='dashboard')&&canSee('Accounting'))glEnsure();
+  const wait=routeGroup(route)==='Inspection'&&!printDataReady();
+  if(route.startsWith('m_')){const m=MODULES[modKey()];crumb=m.g;title=m.name;if(!wait)renderModule();}
+  else{
+    const t=TITLES[route]||['Home','Dashboard'];crumb=t[0];title=t[1];
+    if(!wait)({dashboard:renderDashboard,ncr_home:renderNcrHome,my_card:renderMyCard,leave_requests:renderLeaveRequests,overtime:renderOvertime,crm_customers:renderCrmCustomers,crm_customer_form:renderCrmCustomerForm,crm_services:renderCrmServices,crm_rfqs:renderCrmRfqs,crm_rfq_view:renderCrmRfqView,crm_quotations:renderCrmQuotations,crm_qt_report:renderCrmQtReport,crm_quotation_add:renderCrmQuotationAdd,crm_quotation_edit:renderCrmQuotationEdit,crm_quotation_view:renderCrmQuotationView,crm_quotation_recyclebin:renderCrmQuotationRecycleBin,crm_recyclebin:renderCrmRecycleBin,hr_employees:renderHrEmployees,hr_employee_view:renderEmpView,hr_attendance:renderLiveAttendance,hr_report:renderAttendanceReport,hr_holidays:renderHolidays,hr_payroll:renderPayroll,hr_leave_records:renderLeaveRecords,hr_payroll_slips:renderPayrollSlips,gl_companies:renderGlCompanies,gl_fx:renderGlFx,gl_coa:renderGlCoa,gl_je:renderGlJe,gl_ledger:renderGlLedger,gl_tb:renderGlTb,tax_calc:renderTaxCalc,gl_pl:renderGlPl,gl_bs:renderGlBs,gl_cons:renderGlCons,gl_taxes:renderGlTaxes,gl_refs:renderGlRefs,insp_report:renderInspReport,insp_list:renderInspList,insp_wo_view:renderWoView,insp_map:renderInspMap,inv_stock_report:renderStockReport,inv_stock_txn_report:renderStockTxnReport,dcr_list:renderDcrList,users:renderUsers}[route]||renderDashboard)();
+  }
+  if(wait)waitForPrintData();
+  document.getElementById('crumb').textContent=crumb.toUpperCase();
+  document.getElementById('title').textContent=title;
+  pageHeroSet(crumb,title);
+}
