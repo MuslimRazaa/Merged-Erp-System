@@ -2236,11 +2236,11 @@ audits:{g:'Compliance',ic:'☑',name:'Audits',fields:[T('no','Audit no.','AUD-20
    them (backend/routes/ncr.js). They are listed for the modal and the table. */
 ncrs:{g:'Compliance',ic:'⚠',name:'NCR / CAPA',rowActs:'ncrActs',onPick:{rpname:p=>ncrReporterPicked(p)},fields:[
   {...T('no','CAR No.'),req:1,head:'<b>SECTION A</b>Reporting Personnel'},
-  {...REF('rpname','Name of Reporting Personnel','employees','name'),req:1,auto:1,free:1,fn:()=>SESSION?SESSION.name:'',optLabel:n=>ncrPersonLabel(n)},
-  {...REF('rpdept','Department of Reporting Personnel','shared_departments','name'),req:1,auto:1,free:1,fn:()=>ncrDeptOf(SESSION?SESSION.name:'')},
+  {...REF('rpname','Name of Reporting Personnel','employees','name'),req:1,auto:1,free:1,multi:1,fn:()=>SESSION?SESSION.name:'',optLabel:n=>ncrPersonLabel(n)},
+  {...REF('rpdept','Department of Reporting Personnel','shared_departments','name'),req:1,auto:1,free:1,multi:1,fn:()=>ncrDeptOf(SESSION?SESSION.name:'')},
   {...D('date','Reporting Date'),req:1,auto:1,fn:()=>today()},
-  {...REF('cdept','Concerned Department','shared_departments','name'),req:1,free:1},
-  {...REF('cperson','Name of Concerned Dept. Personnel','employees','name'),req:1,free:1,optLabel:n=>ncrPersonLabel(n)},
+  {...REF('cdept','Concerned Department','shared_departments','name'),req:1,free:1,multi:1},
+  {...REF('cperson','Name of Concerned Dept. Personnel','employees','name'),req:1,free:1,multi:1,optLabel:n=>ncrPersonLabel(n)},
   SM('std','Standard(s)',['ISO 9001','ISO 14001','ISO 45001','API Q2','ISO 17020','ISO 17025','ISO 27001','N/A']),
   {...R1('nctype','Type of Non-Conformance',['a) Service/Product non-conformance','b) Internal Audit','c) Customer Complaint','d) Regulatory Finding','e) System/Process non-conformance','f) Vendor / Sub contracting','g) Others :']),req:1},{...A('desc','Details of Non-Conformity'),req:1},
   S('category','Category of Non-Conformance',['Minor','Major','Needs Improvement']),
@@ -9956,27 +9956,53 @@ function radio1Sync(id){
   if(radio1Other(b.value)){const t=document.getElementById(id+'-oth'),txt=t?t.value.trim():'';h.value=b.value.replace(/\s*$/,'')+(txt?' '+txt:'');}
   else h.value=b.value;
 }
-function selxMulti(id,value,options,onpick,placeholder){
+function selxMulti(id,value,options,onpick,placeholder,lab){
   if(onpick)SELX_CB[id]=onpick;
+  SELX_LAB[id]=lab||null;
   const cur=value==null?'':String(value);
   const sel=new Set(cur.split(',').map(s=>s.trim()).filter(Boolean));
   const opts=(options||[]).map(o=>String(o==null?'':o));
   sel.forEach(s=>{if(opts.indexOf(s)<0)opts.unshift(s);}); // keep a value that has left the list
   const label=[...sel].join(', ');
-  return '<div class="selx" id="selx-'+id+'">'+
+  return '<div class="selx" id="selx-'+id+'" data-multi="1">'+
     '<input type="hidden" id="'+id+'" value="'+esc(cur)+'">'+
     '<div class="selx-btn" onclick="selxOpen(\''+id+'\',event)"><span>'+
       (label?esc(label):'<span style="opacity:.45">'+esc(placeholder||'')+'</span>')+'</span><span class="cv">\u25be</span></div>'+
     '<div class="selx-pan">'+
-      '<input class="selx-q" placeholder="Search\u2026" oninput="selxFilter(\''+id+'\')">'+
+      '<input class="selx-q" placeholder="Search\u2026" oninput="selxFilter(\''+id+'\')" onkeydown="selxMultiKey(\''+id+'\',event)">'+
       '<div class="selx-opt" style="color:var(--brand)" onclick="event.stopPropagation();selxMultiClear(\''+id+'\')">Clear selection</div>'+
       '<div class="selx-list">'+selxMultiOptsHtml(id,opts,sel)+'</div>'+
     '</div></div>';
 }
 function selxMultiOptsHtml(id,opts,sel){
-  return opts.map(o=>'<label class="selx-opt selx-mopt'+(sel.has(o)?' on':'')+'" data-v="'+esc(o)+'" onclick="event.stopPropagation()">'+
+  const lab=SELX_LAB[id];
+  return opts.map(o=>'<label class="selx-opt selx-mopt'+(sel.has(o)?' on':'')+'" data-v="'+esc(o)+'"'+(lab?' data-t="'+esc(lab(o))+'"':'')+' onclick="event.stopPropagation()">'+
     '<input type="checkbox"'+(sel.has(o)?' checked':'')+' onchange="selxMultiToggle(\''+id+'\',this.closest(\'.selx-opt\').dataset.v,this.checked)">'+
-    '<span>'+esc(o)+'</span></label>').join('');
+    '<span>'+esc(lab?lab(o):o)+'</span></label>').join('');
+}
+/* A multi pick that also takes typed names (SELX_FREE): what is typed is
+   added to the list, ticked, and the search box is emptied for the next. */
+function selxMultiAdd(id,v){
+  v=String(v||'').replace(/,/g,' ').trim().replace(/\s+/g,' ');
+  const h=document.getElementById(id),w=document.getElementById('selx-'+id);
+  if(!v||!h||!w)return;
+  const sel=new Set((h.value||'').split(',').map(s=>s.trim()).filter(Boolean));
+  const have=[...w.querySelectorAll('.selx-opt[data-v]')].find(o=>o.dataset.v.toLowerCase()===v.toLowerCase());
+  if(have)v=have.dataset.v;
+  else w.querySelector('.selx-list').insertAdjacentHTML('afterbegin',selxMultiOptsHtml(id,[v],new Set([v])));
+  sel.add(v);
+  const q=w.querySelector('.selx-q');if(q&&w.classList.contains('open')){q.value='';selxFilter(id);q.focus();}
+  selxMultiApply(id,sel);
+}
+function selxMultiKey(id,ev){
+  if(ev.key==='Escape'){selxCloseAll();return;}
+  if(ev.key!=='Enter')return;
+  ev.preventDefault();
+  const w=document.getElementById('selx-'+id);if(!w)return;
+  const free=w.querySelector('.selx-free.go');
+  if(free){selxMultiAdd(id,free.dataset.v);return;}
+  const first=[...w.querySelectorAll('.selx-opt[data-v]')].find(o=>!o.hidden);
+  if(first){const h=document.getElementById(id);const on=(h.value||'').split(',').map(s=>s.trim()).includes(first.dataset.v);selxMultiToggle(id,first.dataset.v,!on);}
 }
 function selxMultiToggle(id,v,checked){
   const h=document.getElementById(id);if(!h)return;
@@ -9990,7 +10016,7 @@ function selxMultiApply(id,sel){
   h.value=[...sel].join(', ');
   const w=document.getElementById('selx-'+id);
   const btnSpan=w&&w.querySelector('.selx-btn span');
-  if(btnSpan)btnSpan.innerHTML=sel.size?esc([...sel].join(', ')):'<span style="opacity:.45"></span>';
+  if(btnSpan)btnSpan.innerHTML=sel.size?esc([...sel].join(', ')):'<span style="opacity:.45"></span>';   // the names alone, without the label's job title
   if(w)w.querySelectorAll('.selx-opt[data-v]').forEach(o=>{
     o.classList.toggle('on',sel.has(o.dataset.v));
     const cb=o.querySelector('input[type=checkbox]');if(cb)cb.checked=sel.has(o.dataset.v);
@@ -10112,7 +10138,7 @@ function selxFilter(id){
     const typed=w.querySelector('.selx-q').value.trim().replace(/\s+/g,' '),same=[...w.querySelectorAll('.selx-list .selx-opt')].some(o=>(o.dataset.v||'').toLowerCase()===typed.toLowerCase());
     let row=w.querySelector('.selx-free');
     if(!row){row=document.createElement('div');w.querySelector('.selx-q').after(row);}
-    row.className='selx-free'+(typed&&!same?' go':'');row.dataset.v=typed;row.onclick=()=>{if(row.classList.contains('go'))selxPick(id,row.dataset.v);};
+    row.className='selx-free'+(typed&&!same?' go':'');row.dataset.v=typed;row.onclick=e=>{if(e)e.stopPropagation();if(!row.classList.contains('go'))return;if(w.dataset.multi)selxMultiAdd(id,row.dataset.v);else selxPick(id,row.dataset.v);};
     row.textContent=typed&&!same?'\u270e Use \u201c'+typed+'\u201d':'Not in the list? Type the name above.';
     if(!shown)return;
   }
@@ -10367,6 +10393,9 @@ function fieldInput(f,v,idPrefix,onSelectChange){
     }
     const opts=[...new Set(rows.map(r=>r[f.dk]).filter(Boolean))];
     if(f.free)SELX_FREE.add(idPrefix+f.k);
+    /* multi: more than one may be picked, kept as "A, B" - and with free,
+       names not in the list may be typed in as well. */
+    if(f.multi)return selxMulti(idPrefix+f.k,v,opts,onSelectChange||null,f.free?'\u2014 choose or type \u2014':'\u2014 choose \u2014',f.optLabel);
     return selx(idPrefix+f.k,v,opts,onSelectChange||null,f.free?'\u2014 choose or type \u2014':'\u2014 choose \u2014',false,f.optLabel);
   }
   if(f.t==='radio1')return radio1Html(idPrefix+f.k,v,f.o);
@@ -11012,11 +11041,19 @@ let NCR_STAGE=[];   // documents chosen on a new form, sent up once it has been 
 function ncrDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?m[3]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+'-'+m[1]:'';}
 function ncrDeptOf(name){const e=coll('employees').find(x=>x.name===name);return e?e.dept||'':'';}
 function ncrPersonLabel(n){const e=coll('employees').find(x=>x.name===n);return n+(e&&e.jobtitle?' — '+e.jobtitle:'');}
-function ncrReporterPicked(p){const n=document.getElementById(p+'rpname'),d=n&&ncrDeptOf(n.value);if(d&&document.getElementById('selx-'+p+'rpdept'))selxPick(p+'rpdept',d);}
+/* Each reporting person picked brings their department along: it is ticked
+   under Department of Reporting Personnel, beside any already there. */
+function ncrReporterPicked(p){
+  const n=document.getElementById(p+'rpname'),d=document.getElementById(p+'rpdept');
+  if(!n||!d||!document.getElementById('selx-'+p+'rpdept'))return;
+  const depts=new Set((d.value||'').split(',').map(s=>s.trim()).filter(Boolean)),was=depts.size;
+  (n.value||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(nm=>{const x=ncrDeptOf(nm);if(x&&![...depts].some(y=>y.toLowerCase()===x.toLowerCase()))depts.add(x);});
+  if(depts.size!==was)[...depts].forEach(x=>selxMultiAdd(p+'rpdept',x));
+}
 /* The form came back to whoever raised it: the concerned person cannot fill it in the ERP. */
 function ncrSelf(r){return !!r.approverId&&r.approverId===r.ownerId;}
 function ncrTo(r){return ncrSelf(r)?r.cperson||r.approverName:r.approverName;}
-function ncrSelfWhy(r){return r.viaOwner==='outside'?r.cperson+' is not an employee in the ERP':r.viaOwner==='nologin'?r.cperson+' has no ERP login that could fill it':(r._role==='owner'?'You are':r.ownerName+' is')+' the concerned person';}
+function ncrSelfWhy(r){const many=/,/.test(r.cperson||'');return r.viaOwner==='outside'?(many?'None of '+r.cperson+' is':r.cperson+' is')+' an employee in the ERP':r.viaOwner==='nologin'?(many?'None of '+r.cperson+' has':r.cperson+' has')+' an ERP login that could fill it':(r._role==='owner'?'You are':r.ownerName+' is')+' the concerned person';}
 function ncrSavedText(r,before){
   if(before&&before===r.approverId)return 'Saved.';
   return ncrSelf(r)?'Saved. '+ncrSelfWhy(r)+(r._role==='owner'?', so Section B is yours to fill.':', so Section B goes to '+r.ownerName+'.'):'Saved and sent to '+r.approverName+'.';
