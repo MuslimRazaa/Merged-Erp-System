@@ -116,25 +116,34 @@ async function mayReadId(req, id) {
   return !!row && mayRead(req, row);
 }
 
-/* Whose desk the form goes to: the person named in Section A. A name that is
-   not an employee's, or an employee who could not open and fill the form,
-   brings it back to the owner; viaOwner says which of these it was. */
+/* Whose desk the form goes to: the person named in Section A. More than one
+   may be named ("A, B"); the form goes to the first of them, in the order
+   written, who is an employee able to open and fill it - the others are
+   named on the form only. Nobody like that (names that are not employees',
+   employees who could not fill it, or the owner alone) brings it back to
+   the owner; viaOwner says why, by the first name that failed. */
 const canFill = (p) => !!p.role && p.active !== 0 && p.role !== 'Viewer';
+const listOf = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
 async function receiverFor(db, rec, owner) {
-  const [all] = await db.query(
-    `SELECT e.id, e.full_name AS name, e.department AS dept, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
-      WHERE TRIM(e.full_name) = ? AND COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.id`, [rec.cperson]);
   const own = (viaOwner) => ({ id: owner.id, name: owner.name, viaOwner });
-  if (!all.length) return own('outside');
-  if (all.some((p) => p.id === owner.id)) return own('self');
-  let hit = all;
-  if (all.length > 1) {   // namesakes: the concerned department tells them apart
-    const same = (p) => String(p.dept || '').trim().toLowerCase() === String(rec.cdept || '').trim().toLowerCase();
-    hit = all.filter(same);
-    if (!hit.length) throw new Refused(409, `There are ${all.length} employees called ${rec.cperson}. Choose the right one's department as Concerned Department.`);
+  const depts = new Set(listOf(rec.cdept).map((d) => d.toLowerCase()));
+  let why = '';
+  for (const name of listOf(rec.cperson)) {
+    const [all] = await db.query(
+      `SELECT e.id, e.full_name AS name, e.department AS dept, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
+        WHERE TRIM(e.full_name) = ? AND COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.id`, [name]);
+    if (!all.length) { why = why || 'outside'; continue; }
+    if (all.some((p) => p.id === owner.id)) { why = why || 'self'; continue; }
+    let hit = all;
+    if (all.length > 1) {   // namesakes: the concerned department tells them apart
+      hit = all.filter((p) => depts.has(String(p.dept || '').trim().toLowerCase()));
+      if (!hit.length) throw new Refused(409, `There are ${all.length} employees called ${name}. Choose the right one's department as Concerned Department.`);
+    }
+    const p = hit.find(canFill);
+    if (p) return { id: p.id, name: p.name, viaOwner: '' };
+    why = why || 'nologin';
   }
-  const p = hit.find(canFill);
-  return p ? { id: p.id, name: p.name, viaOwner: '' } : own('nologin');
+  return own(why || 'outside');
 }
 
 /* ---------------- what records.js asks before it writes ----------------
