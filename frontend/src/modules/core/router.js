@@ -27,16 +27,16 @@ import { renderCrmQuotationRecycleBin, renderCrmQuotationView, renderCrmRecycleB
 import { renderCrmServices } from '../crm/services.js';
 import { renderModule } from './moduleScreen.js';
 import { renderNcrHome } from '../compliance/ncr.js';
-import { renderStockReport } from '../inventory/stockReport.js';
 import { renderStockTxnReport } from '../inventory/stockTransactionReport.js';
-import { glEnsure, renderGlBs, renderGlCoa, renderGlCompanies, renderGlCons, renderGlFx, renderGlJe,
-  renderGlLedger, renderGlPl, renderGlTb } from '../accounting/ledger.js';
-import { renderGlRefs, renderGlTaxes } from '../accounting/taxes.js';
+import { glEnsure, renderGlCoa, renderGlCompanies, renderGlFx, renderGlJe } from '../accounting/ledger.js';
+import { renderGlTaxes } from '../accounting/taxes.js';
 import { renderInspReport } from '../inspection/reportScreen.js';
 import { renderInspList } from '../inspection/savedReports.js';
-import { renderDashboard } from '../home/dashboard.js';
 import { renderWoView } from '../inspection/viewWorkOrders.js';
-import { renderInspMap } from '../inspection/contractMap.js';
+import { renderStockReport } from '../../pages/StockReport.jsx';
+import { renderGlBs, renderGlCons, renderGlLedger, renderGlPl, renderGlRefs, renderGlTb } from '../../pages/AccountingReports.jsx';
+import { renderDashboard } from '../../pages/Dashboard.jsx';
+import { renderInspMap } from '../../pages/ContractMap.jsx';
 
 export const TITLES={dashboard:['Home','Dashboard'],ncr_home:['Home','NCR / CAPA'],my_card:['Home','My Card & Signature'],leave_requests:['Home','Leave Requests'],overtime:['Home','Remote Work Attendance'],crm_customers:['CRM','Customers & Vendors'],crm_customer_form:['CRM','Add / Edit Customer or Vendor'],crm_services:['CRM','Service Catalogue'],crm_rfqs:['Procurement','RFQs'],crm_rfq_view:['Procurement','RFQ Detail'],crm_recyclebin:['Procurement','Recycle Bin'],crm_quotations:['CRM','Quotations'],crm_qt_report:['CRM','Quotation Report'],crm_quotation_add:['CRM','Add Quotation'],crm_quotation_edit:['CRM','Edit Quotation'],crm_quotation_view:['CRM','Quotation Detail'],crm_quotation_recyclebin:['CRM','Quotations Recycle Bin'],hr_employees:['Human Resources','Employees'],hr_employee_view:['Human Resources','Employee Detail'],hr_attendance:['Human Resources','Live Attendance'],hr_report:['Human Resources','Attendance Report'],hr_leave_records:['Human Resources','Leave Records'],hr_payroll_slips:['Human Resources','Payroll / Slips'],gl_companies:['Accounting','Companies'],gl_fx:['Accounting','Currencies & FX'],gl_coa:['Accounting','Chart of Accounts'],gl_je:['Accounting','Journal Entries'],gl_ledger:['Accounting','General Ledger'],gl_tb:['Accounting','Trial Balance'],gl_pl:['Accounting','Profit & Loss'],gl_bs:['Accounting','Balance Sheet'],gl_cons:['Accounting','Consolidated'],gl_taxes:['Accounting','Taxes'],gl_refs:['Accounting','Purpose & Bank Codes'],insp_report:['Inspection','Detailed Report'],insp_list:['Inspection','Saved Reports'],insp_wo_view:['Inspection','View Work Orders'],insp_map:['Inspection','Contract Map'],inv_stock_report:['Inventory','Stock Reports'],inv_stock_txn_report:['Inventory','Stock Transaction Report'],dcr_list:['Compliance','Document Change Request'],users:['Administration','Users & Roles']};
 /* Inspection screens need the drawings and ruled sheets. They are fetched

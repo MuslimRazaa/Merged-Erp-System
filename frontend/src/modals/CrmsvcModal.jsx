@@ -1,4 +1,5 @@
-import { crmSvcCancelAddNew, crmSvcConfirmAddNew, crmSvcFilterDropdown, crmSvcHideDropdown, crmSvcModalDone, crmSvcNewKeydown, crmSvcShowAddNew } from '../modules/crm/services.js';
+import { crmSvcCancelAddNew, crmSvcConfirmAddNew, crmSvcFilterDropdown, crmSvcHideDropdown,
+  crmSvcModalDone, crmSvcNewKeydown, crmSvcShowAddNew } from '../modules/crm/services.js';
 
 export default function CrmsvcModal() {
   return (

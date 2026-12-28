@@ -1,11 +1,10 @@
-import { closeModal, esc, lsGet, lsSet } from './storage.js';
+import { drawMenu } from '../../shell/drawMenu.jsx';
+import { closeModal, lsGet, lsSet } from './storage.js';
 import { MODULES } from './modules.js';
 import { SESSION, set_ADD_SCREEN, set_LIST_PG, set_editId } from './auth.js';
 import { canManageRoles, canSee, isAdmin, routeGroup } from './masterData.js';
-import { navIc } from './shell.js';
-import { LEAVE_PENDING_COUNT } from '../hr/leave.js';
 import { imViewClose } from './recordEditor.js';
-import { NCR_BOX, ncrDot, set_NCR_STAGE } from '../compliance/ncr.js';
+import { NCR_BOX, set_NCR_STAGE } from '../compliance/ncr.js';
 import { irFormLeave } from '../inspection/criteria.js';
 import { render } from './router.js';
 
@@ -73,23 +72,7 @@ export const GROUP_NAV_ORDER={
   'Inventory':['items','stockmoves','assets','inv_stock_report','inv_stock_txn_report'],
 };
 export let NAV_EXPANDED=new Set();
-export function navExtraItemHtml(x){
-  if(x.when&&!x.when())return '';   // a page only for those it has something for
-  const badge=x.id==='ncr_home'?ncrDot():(x.id==='leave_requests'&&LEAVE_PENDING_COUNT>0)?' <span class="pill r">'+LEAVE_PENDING_COUNT+'</span>':'';
-  if(!x.children||!x.children.length){
-    return '<button class="nitem'+(route===x.id?' on':'')+'" onclick="go(\''+x.id+'\')">'+navIc(x.id,x.ic)+'<span>'+x.name+'</span>'+badge+'</button>';
-  }
-  // has a dropdown — auto-open it while a child route is active, otherwise
-  // remember whatever the user last toggled.
-  const childActive=x.children.some(c=>route===c.id);
-  const open=childActive||NAV_EXPANDED.has(x.id);
-  const chev='<span class="nchev" onclick="event.stopPropagation();navToggleExpand(\''+x.id+'\')" style="cursor:pointer'+(open?';transform:rotate(90deg)':'')+'">▸</span>';
-  let html='<button class="nitem'+(route===x.id?' on':'')+'" onclick="go(\''+x.id+'\')">'+navIc(x.id,x.ic)+'<span>'+x.name+'</span>'+badge+chev+'</button>';
-  if(open){
-    html+=x.children.map(c=>'<button class="nitem sub'+(route===c.id?' on':'')+'" onclick="go(\''+c.id+'\')">'+navIc(c.id,c.ic)+'<span>'+c.name+'</span></button>').join('');
-  }
-  return html;
-}
+
 export function navToggleExpand(id){
   if(NAV_EXPANDED.has(id))NAV_EXPANDED.delete(id);else NAV_EXPANDED.add(id);
   nav();
@@ -103,30 +86,8 @@ export function modAdminOnly(k){
   const m=MODULES[k];
   return !!(m&&m.admin)&&!isAdmin();
 }
-export function navModuleItemHtml(k,m){
-  if(modAdminOnly(k)||m.hidden)return '';
-  return '<button class="nitem'+(route==='m_'+k?' on':'')+'" onclick="go(\'m_'+k+'\')">'+navIc(k,m.ic)+'<span>'+m.name+'</span>'+(k==='ncrs'?ncrDot():'')+'</button>';
-}
-export function nav(){
-  const el=document.getElementById('nav');
-  el.innerHTML=GROUPS.filter(g=>canSee(g)).map(g=>{
-    let items='';
-    const order=GROUP_NAV_ORDER[g];
-    if(order){
-      order.forEach(id=>{
-        const x=(EXTRA_NAV[g]||[]).find(e=>e.id===id);
-        if(x){items+=navExtraItemHtml(x);return;}
-        const m=MODULES[id];
-        if(m&&m.g===g)items+=navModuleItemHtml(id,m);
-      });
-    }else{
-      (EXTRA_NAV[g]||[]).forEach(x=>{items+=navExtraItemHtml(x);});
-      Object.entries(MODULES).filter(([k,m])=>m.g===g).forEach(([k,m])=>{items+=navModuleItemHtml(k,m);});
-    }
-    return items?'<div class="ngrp"><h5>'+esc(grpLabel(g))+'</h5>'+items+'</div>':'';
-  }).join('')+
-  (canManageRoles()?'<div class="ngrp"><h5>Administration</h5><button class="nitem'+(route==='users'?' on':'')+'" onclick="go(\'users\')">'+navIc('users','\u26bf')+'<span>Users &amp; Roles</span></button></div>':'');
-}
+
+export function nav(){ drawMenu(); }
 export function go(r){if(r!=='users'&&!canSee(routeGroup(r))){alert('Your role ('+(SESSION?roleText(SESSION.role):'none')+') does not have access to this section.');return;}
 if(r.startsWith('m_')&&modAdminOnly(r.slice(2))){alert('Administrator access required.');return;}if(r==='users'&&!canManageRoles()){alert('Admin access required.');return;}
 /* Leaving the report form resets it, however it is left - the Cancel

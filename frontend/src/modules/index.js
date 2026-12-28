@@ -80,7 +80,6 @@ import * as homeDashboard from './home/dashboard.js';
 import * as coreBackup from './core/backup.js';
 import * as coreSync from './core/sync.js';
 import * as inspectionViewWorkOrders from './inspection/viewWorkOrders.js';
-import * as inspectionContractMap from './inspection/contractMap.js';
 import * as coreRouter from './core/router.js';
 import * as coreStartup from './core/startup.js';
 import * as inspectionPrintData from './inspection/printData.js';
@@ -168,7 +167,6 @@ export const all=[
   coreBackup,
   coreSync,
   inspectionViewWorkOrders,
-  inspectionContractMap,
   coreRouter,
   coreStartup,
   inspectionPrintData

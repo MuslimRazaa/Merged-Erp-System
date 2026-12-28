@@ -1,4 +1,5 @@
-import { signDragEnd, signDragMove, signDragStart, signEditApply, signEditCancel, signRedraw, signResetCrop } from '../modules/hr/employeeForm.js';
+import { signDragEnd, signDragMove, signDragStart, signEditApply, signEditCancel, signRedraw,
+  signResetCrop } from '../modules/hr/employeeForm.js';
 
 export default function SigneditModal() {
   return (

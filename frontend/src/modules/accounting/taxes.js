@@ -1,7 +1,5 @@
 import { esc, toast } from '../core/storage.js';
 import { SESSION, api } from '../core/auth.js';
-import { expBtns } from '../core/export.js';
-import { HBL_BANK_CODES, HBL_PURPOSE_CODES, HBL_SALARY_PURPOSE_CODE } from './ledger.js';
 import { render } from '../core/router.js';
 
 // Reference tables for the bank-file exports used elsewhere (Payroll /
@@ -64,14 +62,4 @@ export async function glTaxDel(id){
   if(!confirm('Delete tax "'+(t?t.key:'')+'"? Quotations already saved with it keep their % and label.'))return;
   try{await api('/api/accounting/taxes/'+id,{method:'DELETE'});toast('Deleted.','ok');render();}catch(e){toast(e.message,'err');}
 }
-export function renderGlRefs(){
-  document.getElementById('content').innerHTML=
-  '<div class="card"><div class="card-h">1-Link Bank Codes<span class="sp"></span>'+expBtns('xt-bankcodes','hbl-bank-codes')+'</div><div class="card-b tblwrap" id="xt-bankcodes">'+
-  '<table><thead><tr><th>Code</th><th>Bank</th></tr></thead><tbody>'+
-   HBL_BANK_CODES.map(([code,name])=>'<tr><td class="num">'+esc(code)+'</td><td>'+esc(name)+'</td></tr>').join('')+
-  '</tbody></table><div class="hint">Used by Payroll / Slips → a saved month → "HBL→IBFT" to turn each employee’s Bank Name on file into the code the bank’s upload format expects.</div></div></div>'+
-  '<div class="card"><div class="card-h">HBL Purpose of Payment Codes<span class="sp"></span>'+expBtns('xt-purposecodes','hbl-purpose-of-payment-codes')+'</div><div class="card-b tblwrap" id="xt-purposecodes">'+
-  '<table><thead><tr><th>Code</th><th>Purpose of Payment</th></tr></thead><tbody>'+
-   HBL_PURPOSE_CODES.map(([code,name])=>'<tr'+(code===HBL_SALARY_PURPOSE_CODE?' style="background:var(--teal-t)"':'')+'><td class="num">'+esc(code)+'</td><td>'+esc(name)+(code===HBL_SALARY_PURPOSE_CODE?' <span class="pill g">used for Payroll</span>':'')+'</td></tr>').join('')+
-  '</tbody></table><div class="hint">Payroll’s HBL→IBFT export always uses code '+HBL_SALARY_PURPOSE_CODE+' (Salary).</div></div></div>';
-}
+

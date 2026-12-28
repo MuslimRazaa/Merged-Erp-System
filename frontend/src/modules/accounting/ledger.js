@@ -449,95 +449,27 @@ export function glJeTable(g,c){
 }
 /* ---- ledger ---- */
 export let glAcctSel='';
-export function renderGlLedger(){
-  const g=glData(),c=glCo(g);
-  if(!c)return glEmptyState('No companies yet.','<button class="btn" onclick="glCoOpen(null)">+ Add your first company</button>');
-  const acct=c.coa.find(a=>a.code===glAcctSel);
-  let body='<div class="hint">Choose an account to view its ledger.</div>';
-  if(acct){
-    let run=0;const rows=[];
-    g.journals.filter(j=>j.co===c.id).forEach(j=>j.lines.forEach(l=>{if(l.acct!==acct.code)return;
-      const dr=l.dr*j.rate,crd=l.cr*j.rate;
-      run+=(acct.type==='Asset'||acct.type==='Expense')?dr-crd:crd-dr;
-      rows.push('<tr><td>'+j.date+'</td><td>'+jeLabel(j)+'</td><td>'+esc(j.ref||'')+'</td><td>'+esc(l.desc||j.memo||'')+'</td><td>'+j.cur+(j.cur!==c.cur?' @ '+j.rate:'')+'</td><td class="num">'+(dr?fmt(dr):'')+'</td><td class="num">'+(crd?fmt(crd):'')+'</td><td class="num">'+fmt(run)+'</td></tr>');}));
-    body='<table><thead><tr><th>Date</th><th>Entry</th><th>Ref</th><th>Description</th><th>Cur</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="8" class="empty">No postings.</td></tr>')+'</tbody></table>';
-  }
-  document.getElementById('content').innerHTML=coPicker(g)+
-  '<div class="card"><div class="card-h">General ledger — '+esc(c.code)+'<span class="sp"></span><select style="padding:7px 10px;border:1px solid var(--line);border-radius:8px" onchange="glAcctSel=this.value;render()"><option value="">— choose account —</option>'+
-  c.coa.map(a=>'<option value="'+a.code+'"'+(a.code===glAcctSel?' selected':'')+'>'+a.code+' · '+esc(a.name)+'</option>').join('')+'</select>'+expBtns('xt-led','general-ledger')+'</div><div class="card-b tblwrap" id="xt-led">'+body+'</div></div>';
-}
+
 /* ---- statements ---- */
-export function renderGlTb(){
-  const g=glData(),c=glCo(g);
-  if(!c)return glEmptyState('No companies yet.','<button class="btn" onclick="glCoOpen(null)">+ Add your first company</button>');
-  const bal=glBalances(g,c.id);
-  let tdr=0,tcr=0;
-  const rows=c.coa.map(a=>{const b=bal[a.code];if(!b)return '';
-    const net=b.dr-b.cr;const dr=net>0?net:0,crd=net<0?-net:0;tdr+=dr;tcr+=crd;
-    return '<tr><td class="num">'+a.code+'</td><td>'+esc(a.name)+'</td><td>'+a.type+'</td><td class="num">'+(dr?fmt(dr):'')+'</td><td class="num">'+(crd?fmt(crd):'')+'</td></tr>';}).join('');
-  document.getElementById('content').innerHTML=coPicker(g)+
-  '<div class="card"><div class="card-h">Trial balance — '+esc(c.code)+' ('+c.cur+')<span class="sp"></span>'+expBtns('xt-tb','trial-balance')+'</div><div class="card-b tblwrap" id="xt-tb">'+
-  '<table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>'+rows+
-  '<tr class="tot"><td colspan="3">TOTAL</td><td class="num">'+fmt(tdr)+'</td><td class="num">'+fmt(tcr)+'</td></tr></tbody></table>'+
-  (Math.abs(tdr-tcr)<0.01?'<div class="balbar ok" style="margin-top:10px">Trial balance is in balance.</div>':'<div class="balbar bad" style="margin-top:10px">Out of balance by '+fmt(Math.abs(tdr-tcr))+'</div>')+'</div></div>';
-}
+
 export function glPlData(g,c){
   const bal=glBalances(g,c.id);
-  const sec=(type,sign)=>{let tot=0;const rows=c.coa.filter(a=>a.type===type).map(a=>{const b=bal[a.code];if(!b)return'';
+  const sec=(type,sign)=>{let tot=0;const lines=c.coa.filter(a=>a.type===type&&bal[a.code]).map(a=>{const b=bal[a.code];
     const net=sign>0?b.cr-b.dr:b.dr-b.cr;tot+=net;
-    return '<tr><td class="num">'+a.code+'</td><td>'+esc(a.name)+'</td><td class="num">'+fmt(net)+'</td></tr>';}).join('');
-    return {rows,tot};};
+    return {code:a.code,name:a.name,net};});
+    return {lines,tot};};
   return {inc:sec('Income',1),exp:sec('Expense',-1),as:sec2(g,c,'Asset',1),li:sec2(g,c,'Liability',-1),eq:sec2(g,c,'Equity',-1)};
 }
 export function sec2(g,c,type,sign){
   const bal=glBalances(g,c.id);let tot=0;
-  const rows=c.coa.filter(a=>a.type===type).map(a=>{const b=bal[a.code];if(!b)return'';
+  const lines=c.coa.filter(a=>a.type===type&&bal[a.code]).map(a=>{const b=bal[a.code];
     const net=sign>0?b.dr-b.cr:b.cr-b.dr;tot+=net;
-    return '<tr><td class="num">'+a.code+'</td><td>'+esc(a.name)+'</td><td class="num">'+fmt(net)+'</td></tr>';}).join('');
-  return {rows,tot};
+    return {code:a.code,name:a.name,net};});
+  return {lines,tot};
 }
-export function renderGlPl(){
-  const g=glData(),c=glCo(g);
-  if(!c)return glEmptyState('No companies yet.','<button class="btn" onclick="glCoOpen(null)">+ Add your first company</button>');
-  const d=glPlData(g,c);
-  document.getElementById('content').innerHTML=coPicker(g)+
-  '<div class="card"><div class="card-h">Profit &amp; loss — '+esc(c.code)+' ('+c.cur+')<span class="sp"></span>'+expBtns('xt-pl','profit-and-loss')+'</div><div class="card-b tblwrap" id="xt-pl">'+
-  '<table><thead><tr><th>Code</th><th>Account</th><th class="num">Amount</th></tr></thead><tbody>'+
-  '<tr class="tot"><td colspan="3">REVENUE</td></tr>'+d.inc.rows+'<tr class="tot"><td colspan="2">Total revenue</td><td class="num">'+fmt(d.inc.tot)+'</td></tr>'+
-  '<tr class="tot"><td colspan="3">EXPENSES</td></tr>'+d.exp.rows+'<tr class="tot"><td colspan="2">Total expenses</td><td class="num">'+fmt(d.exp.tot)+'</td></tr>'+
-  '<tr class="tot"><td colspan="2">NET '+(d.inc.tot-d.exp.tot>=0?'PROFIT':'LOSS')+'</td><td class="num">'+fmt(d.inc.tot-d.exp.tot)+'</td></tr></tbody></table></div></div>';
-}
-export function renderGlBs(){
-  const g=glData(),c=glCo(g);
-  if(!c)return glEmptyState('No companies yet.','<button class="btn" onclick="glCoOpen(null)">+ Add your first company</button>');
-  const d=glPlData(g,c);
-  const ni=d.inc.tot-d.exp.tot;
-  document.getElementById('content').innerHTML=coPicker(g)+
-  '<div class="card"><div class="card-h">Balance sheet — '+esc(c.code)+' ('+c.cur+')<span class="sp"></span>'+expBtns('xt-bs','balance-sheet')+'</div><div class="card-b tblwrap" id="xt-bs">'+
-  '<table><thead><tr><th>Code</th><th>Account</th><th class="num">Amount</th></tr></thead><tbody>'+
-  '<tr class="tot"><td colspan="3">ASSETS</td></tr>'+d.as.rows+'<tr class="tot"><td colspan="2">Total assets</td><td class="num">'+fmt(d.as.tot)+'</td></tr>'+
-  '<tr class="tot"><td colspan="3">LIABILITIES</td></tr>'+d.li.rows+'<tr class="tot"><td colspan="2">Total liabilities</td><td class="num">'+fmt(d.li.tot)+'</td></tr>'+
-  '<tr class="tot"><td colspan="3">EQUITY</td></tr>'+d.eq.rows+
-  '<tr><td class="num">—</td><td>Current period net income</td><td class="num">'+fmt(ni)+'</td></tr>'+
-  '<tr class="tot"><td colspan="2">Total equity</td><td class="num">'+fmt(d.eq.tot+ni)+'</td></tr>'+
-  '<tr class="tot"><td colspan="2">LIABILITIES + EQUITY</td><td class="num">'+fmt(d.li.tot+d.eq.tot+ni)+'</td></tr></tbody></table>'+
-  (Math.abs(d.as.tot-(d.li.tot+d.eq.tot+ni))<0.01?'<div class="balbar ok" style="margin-top:10px">Balance sheet balances.</div>':'<div class="balbar bad" style="margin-top:10px">Difference: '+fmt(d.as.tot-(d.li.tot+d.eq.tot+ni))+'</div>')+'</div></div>';
-}
+
+
 export let consCur='USD';
-export function renderGlCons(){
-  const g=glData();
-  let gt={Asset:0,Liability:0,Income:0,Expense:0};
-  const rows=g.companies.map(x=>{
-    const t=glTypeTotals(g,x);const r=fxCross(g,x.cur,consCur);
-    gt.Asset+=t.Asset*r;gt.Liability+=t.Liability*r;gt.Income+=t.Income*r;gt.Expense+=t.Expense*r;
-    return '<tr><td class="num">'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+x.cur+' @ '+(+r.toFixed(4))+'</td><td class="num">'+fmt(t.Asset*r)+'</td><td class="num">'+fmt(t.Liability*r)+'</td><td class="num">'+fmt(t.Income*r)+'</td><td class="num">'+fmt(t.Expense*r)+'</td><td class="num">'+fmt((t.Income-t.Expense)*r)+'</td></tr>';}).join('');
-  document.getElementById('content').innerHTML=
-  '<div class="card"><div class="card-h">Consolidated group view<span class="sp"></span><select style="padding:7px 10px;border:1px solid var(--line);border-radius:8px" onchange="consCur=this.value;render()">'+
-  g.currencies.map(x=>'<option'+(x.code===consCur?' selected':'')+'>'+x.code+'</option>').join('')+'</select>'+expBtns('xt-cons','consolidated-group')+'</div><div class="card-b tblwrap" id="xt-cons">'+
-  '<table><thead><tr><th>Code</th><th>Company</th><th>Base → '+consCur+'</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Net income</th></tr></thead><tbody>'+rows+
-  '<tr class="tot"><td colspan="3">GROUP TOTAL ('+consCur+')</td><td class="num">'+fmt(gt.Asset)+'</td><td class="num">'+fmt(gt.Liability)+'</td><td class="num">'+fmt(gt.Income)+'</td><td class="num">'+fmt(gt.Expense)+'</td><td class="num">'+fmt(gt.Income-gt.Expense)+'</td></tr></tbody></table>'+
-  '<div class="hint">Each company converts from its base currency at the current FX table rate (period-end method). Posted entries are never restated.</div></div></div>';
-}
 
 /* Other files change these through here: an import is read-only. */
 export function set_JE_LINES(v){ return JE_LINES=v; }
