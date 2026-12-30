@@ -104,7 +104,8 @@ export async function jobLocExportNow(kind) {
 }
 // CSV text -> rows of cells: quoted cells (with commas, quotes or line breaks
 // inside), and a comma, semicolon or tab delimiter, whichever the header uses.
-export function csvParseText(text) {
+// Blank lines are left out, unless keepBlank (to name a row by its number).
+export function csvParseText(text, keepBlank) {
   text = String(text || '').replace(/^\uFEFF/, '');
   const first = text.split(/\r\n|\n|\r/, 1)[0] || '';
   const d = [',', ';', '\t'].map((c) => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
@@ -146,7 +147,7 @@ export function csvParseText(text) {
     row.push(cell);
     rows.push(row);
   }
-  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+  return keepBlank ? rows : rows.filter((r) => r.some((c) => String(c).trim() !== ''));
 }
 // Rows -> [{location, sub}], columns found by their header (S# / Location /
 // SUB-Location / JLR-JOBS, any spelling of those). A Location written once

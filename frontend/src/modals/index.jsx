@@ -23,6 +23,7 @@ import AssetviewModal from './AssetviewModal.jsx';
 import MtepickModal from './MtepickModal.jsx';
 import EmpimportModal from './EmpimportModal.jsx';
 import AttsheetModal from './AttsheetModal.jsx';
+import ItemimportModal from './ItemimportModal.jsx';
 import EmpshiftModal from './EmpshiftModal.jsx';
 import CrmcustimportModal from './CrmcustimportModal.jsx';
 import CrmsvcimportModal from './CrmsvcimportModal.jsx';
@@ -59,6 +60,7 @@ export default function Modals() {
       <MtepickModal />
       <EmpimportModal />
       <AttsheetModal />
+      <ItemimportModal />
       <EmpshiftModal />
       <CrmcustimportModal />
       <CrmsvcimportModal />

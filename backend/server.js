@@ -111,6 +111,7 @@ app.use('/api/sync', syncRouter);
 app.use('/sync', syncRouter); // alias — matches the front end's existing cfg.url + '/sync/pull' calls verbatim
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/attendance-sheet', attendanceSheetRouter);
+app.use('/api/item-import', require('./routes/itemImport'));
 app.use('/api/leave', leaveRouter);
 app.use('/api/holidays', holidaysRouter);
 app.use('/api/loans', loansRouter);

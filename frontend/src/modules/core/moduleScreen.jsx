@@ -34,6 +34,7 @@ import { smGrid } from '../inventory/stockTransactionReport.jsx';
 import { grnGrid, set_GRL } from '../procurement/goodsReceipt.jsx';
 import { DOCPDF, set_VBL, vbGrid } from '../procurement/vendorBill.jsx';
 import { ExportButtons } from '../../ui/parts.jsx';
+import { itemImportOpen } from '../inventory/itemImport.jsx';
 
 // Conditional fields — opt-in per field via showIf:{field,values}, e.g.
 // Item Master's Asset Tag Number only applies to Tool/Equipment and its
@@ -418,6 +419,13 @@ export function renderModule() {
               }}
             >
               + New Record
+            </button>{' '}
+          </>
+        ) : null}
+        {k === 'items' ? (
+          <>
+            <button className="btn small" title="Add many items from a CSV file" onClick={() => itemImportOpen()}>
+              ↑ Upload CSV
             </button>{' '}
           </>
         ) : null}
