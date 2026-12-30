@@ -441,7 +441,7 @@ router.post('/:module/import', requireWrite, async (req, res) => {
   for (const r of list) {
     if (!r || !validId(r.id)) continue;
     // who a form was sent to, and what came back, is never taken from an upload
-    if (req.params.module === 'ncrs') ['approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'fu'].forEach((k) => delete r[k]);
+    if (req.params.module === 'ncrs') ['approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'respondedById', 'respondedByName', 'fu'].forEach((k) => delete r[k]);
     const [result] = await pool.query(
       'INSERT IGNORE INTO erp_records (module, id, data, created_by, updated_by) VALUES (?,?,?,?,?)',
       [req.params.module, r.id, JSON.stringify(r), req.erpUser.employeeId, req.erpUser.employeeId]

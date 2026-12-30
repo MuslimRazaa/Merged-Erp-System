@@ -25,6 +25,17 @@ export const SELX_CB = {};
 export const SELX_LAB = {};
 /* ids whose box also accepts a name that is not in the list (a REF field with `free`). */
 export const SELX_FREE = new Set();
+/* A typed name is the listed one whatever its title, capitals or spelling of
+   Muhammad: "Muhammad Talha" is "Mr Muhammad Talha". Same rule as the server's
+   (plainName in backend/routes/ncr.js). */
+export function plainName(v) {
+  return String(v || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/^((mr|mrs|ms|miss|mst|dr|engr|eng|prof) +)+(?=.)/, '')
+    .replace(/\b(mohammad|mohammed|muhammed|mohamed|mohamad|mohd)\b/g, 'muhammad');
+}
 export function selxLab(id, v) {
   return SELX_LAB[id] && v ? SELX_LAB[id](v) : v;
 }
@@ -328,6 +339,13 @@ export function selxMultiAdd(id, v) {
   }
   selxMultiApply(id, sel);
 }
+/* What Enter picks: the first one showing - or, where names may be typed, the person typed in full. */
+export function selxFirst(id) {
+  const w = document.getElementById('selx-' + id),
+    shown = [...w.querySelectorAll('.selx-opt')].filter((o) => !o.hidden && o.dataset.v),
+    typed = SELX_FREE.has(id) ? plainName(w.querySelector('.selx-q').value) : '';
+  return (typed && shown.find((o) => plainName(o.dataset.v) === typed)) || shown[0];
+}
 export function selxMultiKey(id, ev) {
   if (ev.key === 'Escape') {
     selxCloseAll();
@@ -342,7 +360,7 @@ export function selxMultiKey(id, ev) {
     selxMultiAdd(id, free.dataset.v);
     return;
   }
-  const first = [...w.querySelectorAll('.selx-opt[data-v]')].find((o) => !o.hidden);
+  const first = selxFirst(id);
   if (first) {
     const h = document.getElementById(id);
     const on = (h.value || '')
@@ -502,9 +520,11 @@ export function selxFilter(id) {
   const w = document.getElementById('selx-' + id);
   if (!w) return;
   const q = (w.querySelector('.selx-q').value || '').trim().toLowerCase();
+  const plain = SELX_FREE.has(id) ? plainName(q) : '';
   let shown = 0;
   w.querySelectorAll('.selx-opt').forEach((o) => {
-    const hit = !q || (o.dataset.t || o.dataset.v || '').toLowerCase().indexOf(q) >= 0;
+    const hit =
+      !q || (o.dataset.t || o.dataset.v || '').toLowerCase().indexOf(q) >= 0 || (!!plain && plainName(o.dataset.v) === plain);
     o.hidden = !hit;
     if (hit) shown++;
   });
@@ -517,7 +537,7 @@ export function selxFilter(id) {
   if (SELX_FREE.has(id)) {
     const typed = w.querySelector('.selx-q').value.trim().replace(/\s+/g, ' '),
       same = [...w.querySelectorAll('.selx-list .selx-opt')].some(
-        (o) => (o.dataset.v || '').toLowerCase() === typed.toLowerCase(),
+        (o) => (o.dataset.v || '').toLowerCase() === typed.toLowerCase() || (!!plain && plainName(o.dataset.v) === plain),
       );
     let row = w.querySelector('.selx-free');
     if (!row) {
@@ -549,7 +569,7 @@ export function selxKey(id, ev) {
   }
   if (ev.key !== 'Enter') return;
   ev.preventDefault();
-  const first = [...document.getElementById('selx-' + id).querySelectorAll('.selx-opt')].find((o) => !o.hidden && o.dataset.v);
+  const first = selxFirst(id);
   if (first) selxPick(id, first.dataset.v);
   else {
     const w = document.querySelector('#selx-' + id + ' .selx-free.go');

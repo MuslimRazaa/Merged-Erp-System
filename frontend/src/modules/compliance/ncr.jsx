@@ -73,22 +73,39 @@ export function ncrSelf(r) {
   return !!r.approverId && r.approverId === r.ownerId;
 }
 export function ncrTo(r) {
-  return ncrSelf(r) ? r.cperson || r.approverName : r.approverName;
+  return r.cperson || r.approverName;
+}
+/* Under the names: why the form is not with them, or which of them has it. */
+export function ncrToNote(r) {
+  if (r.status === 'Closed') return '';
+  if (!ncrSelf(r)) return /,/.test(r.cperson || '') ? 'Sent to ' + r.approverName : '';
+  return { outside: 'Not an employee', nologin: 'No ERP login', inactive: 'No longer active' }[r.viaOwner] || '';
+}
+/* Section B in print: whoever wrote it signs it. Filled by the owner for somebody else, it says both names (`over` goes on a line above). */
+export function ncrSignerB(r) {
+  if (!r.respondedAt) return { name: '', id: null };
+  const by = r.respondedByName || r.approverName,
+    forOther = r.respondedById === r.ownerId && r.viaOwner !== 'self' && r.cperson;
+  return forOther ? { over: r.cperson, name: 'Filled by ' + by, id: null } : { name: by, id: r.respondedById || r.approverId };
 }
 export function ncrSelfWhy(r) {
   const many = /,/.test(r.cperson || '');
   return r.viaOwner === 'outside'
-    ? (many ? 'None of ' + r.cperson + ' is' : r.cperson + ' is') + ' an employee in the ERP'
+    ? (many ? 'None of ' + r.cperson + ' is' : r.cperson + ' is not') + ' an employee in the ERP'
     : r.viaOwner === 'nologin'
-      ? (many ? 'None of ' + r.cperson + ' has' : r.cperson + ' has') + ' an ERP login that could fill it'
-      : (r._role === 'owner' ? 'You are' : r.ownerName + ' is') + ' the concerned person';
+      ? (many ? 'None of ' + r.cperson + ' has' : r.cperson + ' does not have') + ' an ERP login that could fill it'
+      : r.viaOwner === 'inactive'
+        ? (many ? 'None of ' + r.cperson + ' is' : r.cperson + ' is not') + ' an active employee'
+        : r.viaOwner === 'filled'
+          ? (r._role === 'owner' ? 'You' : r.ownerName) + ' filled this for ' + r.cperson
+          : (r._role === 'owner' ? 'You are' : r.ownerName + ' is') + ' the concerned person';
 }
 export function ncrSavedText(r, before) {
-  if (before && before === r.approverId) return 'Saved.';
+  if ((before && before === r.approverId) || (ncrSelf(r) && r.respondedAt)) return 'Saved.';
   return ncrSelf(r)
     ? 'Saved. ' +
         ncrSelfWhy(r) +
-        (r._role === 'owner' ? ', so Section B is yours to fill.' : ', so Section B goes to ' + r.ownerName + '.')
+        (r._role === 'owner' ? ', so please fill Section B yourself.' : ', so ' + r.ownerName + ' fills Section B.')
     : 'Saved and sent to ' + r.approverName + '.';
 }
 /* One line on where a form stands, for the list, the Home page and the modal. */
@@ -99,7 +116,11 @@ export function ncrStage(r) {
   if (r.status === 'Closed')
     return { t: last && last.newCar ? 'Continued in ' + last.newCar : 'Closed' + (r.closed ? ' on ' + ncrDate(r.closed) : '') };
   if (r.approverId && !r.respondedAt)
-    return ncrSelf(r) && r._role === 'owner' ? { t: 'Section B is yours to fill', warn: 1 } : { t: 'Waiting for response' };
+    return !ncrSelf(r)
+      ? { t: 'Waiting for response' }
+      : r._role === 'owner'
+        ? { t: 'Please fill Section B', warn: 1 }
+        : { t: 'Section B to be filled by ' + r.ownerName };
   if (!r.approverId) return { t: 'Not sent to anyone yet', warn: 1 };
   if (w && w.due) return { t: NCR_ORD[w.n - 1] + ' follow-up is due', warn: 1 };
   if (w) return { t: (w.n === 1 ? 'Target date ' : 'Next follow-up ') + ncrDate(w.date) };
@@ -312,7 +333,7 @@ export function ncrBanner(r) {
       '✍',
       <>
         {ncrSelfWhy(r)}
-        {', so you fill the four fields in '}
+        {r.viaOwner === 'filled' ? '. You can still correct ' : ', so please fill the four fields in '}
         <b>Section B</b>.
       </>,
     );
@@ -392,7 +413,7 @@ export function ncrBanner(r) {
     return bar(
       'info',
       '✍',
-      str(ncrSelfWhy(r)) + ', so Section B is yours to fill.',
+      str(ncrSelfWhy(r)) + ', so please fill Section B yourself.',
       <button className="btn small" onClick={() => ncrMode('respond')}>
         Fill Section B
       </button>,
@@ -1093,7 +1114,7 @@ export async function ncrPdf(id) {
     if (!r) return toast('Could not download — ' + e.message, 'err');
   }
   const signs = {};
-  for (const p of [r.ownerId, r.respondedAt ? r.approverId : null, ...(r.fu || []).map((f) => f.byId)])
+  for (const p of [r.ownerId, ncrSignerB(r).id, ...(r.fu || []).map((f) => f.byId)])
     if (p && signs[p] === undefined) signs[p] = await ncrSign(p);
   (NCR_PDF_NEW ? ncrBuildPdfNew : ncrBuildPdf)(r, await crmLoadLogoJpeg(), signs).out(
     'CAR_' + String(r.no || r.id).replace(/[^A-Za-z0-9-]+/g, '_'),
@@ -1208,7 +1229,16 @@ export function ncrBuildPdf(r, logo, signs) {
   const ca = [r.ca, r.pa ? 'Preventive Action: ' + r.pa : ''].filter(Boolean).join('\n'); // pa: only forms answered before it was dropped
   const B = {
     desc: { h: 68.16, t: 'Details of Non-Conformity', top: 25, floor: 5, beside: 332, w: 515, step: 44, v: r.desc },
-    root: { h: 61.92, t: 'Root Cause', top: 26, floor: 5, beside: 350, w: 515, step: 19, v: r.rootcause },
+    root: {
+      h: 61.92,
+      t: 'Root Cause',
+      top: 26,
+      floor: 5,
+      beside: 350,
+      w: 515,
+      step: ncrSignerB(r).over ? 25 : 19,
+      v: r.rootcause,
+    },
     corr: { h: 84.12, t: 'Correction to be Taken', top: 26, floor: 28, w: 515, v: r.correction },
     act: { h: 45.96, t: 'Corrective Action', top: 25.5, floor: 4.5, w: 515, v: ca },
   };
@@ -1371,12 +1401,14 @@ export function ncrBuildPdf(r, logo, signs) {
   sides(t, y);
   lab(161.16, y + 3.96, 'SECTION: B  (Concerned HOD or Personnel )', 14.04, 274, true);
   hr(y);
-  const by = r.respondedAt ? r.approverName : '',
+  const { name: by, id: byId, over } = ncrSignerB(r),
     on = r.respondedAt ? ncrDate(today(new Date(r.respondedAt))) : '';
   const sign = (x) => {
     const e = lab(x, y + 3.5, 'Signature:', 11.5, 58) + 3;
     line(e, 555, y + 2.6);
-    signed(e, 555, y + 2.6, by, on, r.approverId);
+    // filled for somebody else: whose it is, who filled it and when, on three small lines
+    if (over) [on, by, over].forEach((v, i) => val(e + 1, y + 4.8 + i * 6.6, v, 554 - e, 6.8, 5));
+    else signed(e, 555, y + 2.6, by, on, byId);
   };
   const HEAD = '(to be filled in by the concerned functional head)';
   t = y;
@@ -1701,7 +1733,15 @@ export function ncrBuildPdfNew(r, logo, signs) {
   const sign = () => {
     rule(382.68, 541.42, y + 21.26);
     doc.text(382.68, y + 9.92, 'Signature', 7.2, false, FAINT);
-    if (r.respondedAt) signed(382.68, 541.42, y + 21.26, r.approverName, day(r.respondedAt), r.approverId);
+    if (r.respondedAt)
+      signed(
+        382.68,
+        541.42,
+        y + 21.26,
+        [ncrSignerB(r).over, ncrSignerB(r).name].filter(Boolean).join(', '),
+        day(r.respondedAt),
+        ncrSignerB(r).id,
+      );
   };
   y -= H.root;
   box(L, y, W, H.root);

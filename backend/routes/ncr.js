@@ -37,7 +37,7 @@ const MAX_FOLLOWUPS = 3;
 const APPROVER_FIELDS = ['rootcause', 'correction', 'ca', 'due'];
 // Written only by the routes below - an ordinary save of the form can neither set nor lose them.
 // (`pa`, preventive action, is no longer asked for; what was written in it stays.)
-const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'fu', 'status', 'closed'];
+const FLOW_FIELDS = [...APPROVER_FIELDS, 'pa', 'approverId', 'approverName', 'viaOwner', 'sentAt', 'respondedAt', 'respondedById', 'respondedByName', 'fu', 'status', 'closed'];
 
 const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(s));
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -86,6 +86,10 @@ function decorate(req, row) {
   rec.ownerId = row.owner_id || null;
   rec.ownerName = row.owner_name || row.created_by || '';
   rec.fu = followups(rec);
+  // Who wrote Section B. Forms answered before this was kept: whoever they were with.
+  if (rec.respondedAt && !rec.respondedById) { rec.respondedById = rec.approverId; rec.respondedByName = rec.approverName; }
+  // With the owner only because the named person could not get it: the name to show is still theirs.
+  if (rec.viaOwner && rec.cperson) rec.approverName = rec.cperson;
   const writes = me.role !== 'Viewer';
   const admin = isAdminTier(me.role);
   const owner = !!row.created_by && row.created_by === me.employeeId;
@@ -119,21 +123,32 @@ async function mayReadId(req, id) {
 /* Whose desk the form goes to: the person named in Section A. More than one
    may be named ("A, B"); the form goes to the first of them, in the order
    written, who is an employee able to open and fill it - the others are
-   named on the form only. Nobody like that (names that are not employees',
-   employees who could not fill it, or the owner alone) brings it back to
-   the owner; viaOwner says why, by the first name that failed. */
+   named on the form only. Nobody like that brings it back to the owner, and
+   viaOwner says why: 'self' (the owner is named), 'nologin' (an employee who
+   cannot fill it), 'inactive' (has left), 'outside' (nobody we employ). */
 const canFill = (p) => !!p.role && p.active !== 0 && p.role !== 'Viewer';
 const listOf = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
-async function receiverFor(db, rec, owner) {
-  const own = (viaOwner) => ({ id: owner.id, name: owner.name, viaOwner });
+/* Names are often typed: "Muhammad Talha" is the employee "Mr Muhammad Talha",
+   whatever the capitals, spaces, title or spelling of Muhammad. */
+const TITLES = /^((mr|mrs|ms|miss|mst|dr|engr|eng|prof) +)+(?=.)/;
+const plainName = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+  .replace(TITLES, '').replace(/\b(mohammad|mohammed|muhammed|mohamed|mohamad|mohd)\b/g, 'muhammad');
+async function staffList(db) {
+  const [rows] = await db.query(
+    `SELECT e.id, e.full_name AS name, e.department AS dept, e.status, r.role, r.active
+       FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id ORDER BY e.id`);
+  return rows.map((p) => ({ ...p, exact: String(p.name || '').trim().toLowerCase(), plain: plainName(p.name) }));
+}
+function receiverFor(staff, rec, owner) {
   const depts = new Set(listOf(rec.cdept).map((d) => d.toLowerCase()));
-  let why = '';
+  const why = new Set();
   for (const name of listOf(rec.cperson)) {
-    const [all] = await db.query(
-      `SELECT e.id, e.full_name AS name, e.department AS dept, r.role, r.active FROM employees e LEFT JOIN erp_employee_roles r ON r.employee_id = e.id
-        WHERE TRIM(e.full_name) = ? AND COALESCE(e.status, 'Active') <> 'Inactive' ORDER BY e.id`, [name]);
-    if (!all.length) { why = why || 'outside'; continue; }
-    if (all.some((p) => p.id === owner.id)) { why = why || 'self'; continue; }
+    const exact = name.toLowerCase(); const plain = plainName(name);
+    let known = staff.filter((p) => p.exact === exact);
+    if (!known.length) known = staff.filter((p) => plain && p.plain === plain);
+    const all = known.filter((p) => p.status !== 'Inactive');
+    if (!all.length) { why.add(known.length ? 'inactive' : 'outside'); continue; }
+    if (all.some((p) => p.id === owner.id)) { why.add('self'); continue; }
     let hit = all;
     if (all.length > 1) {   // namesakes: the concerned department tells them apart
       hit = all.filter((p) => depts.has(String(p.dept || '').trim().toLowerCase()));
@@ -141,9 +156,48 @@ async function receiverFor(db, rec, owner) {
     }
     const p = hit.find(canFill);
     if (p) return { id: p.id, name: p.name, viaOwner: '' };
-    why = why || 'nologin';
+    why.add('nologin');
   }
-  return own(why || 'outside');
+  return { id: owner.id, name: owner.name, viaOwner: ['self', 'nologin', 'inactive'].find((w) => why.has(w)) || 'outside' };
+}
+const sendTo = (rec, to) => Object.assign(rec, { approverId: to.id, approverName: to.name, viaOwner: to.viaOwner, sentAt: new Date().toISOString() });
+const tellReceiver = (db, id, rec, to, from) => notify(db, to.id, from.id, 'ncr-assigned', id, `${carName(rec)} has been sent to you`,
+  `${from.name} sent it. ` + (rec.respondedAt ? `${rec.respondedByName} has already filled Section B; check it, and correct it if needed.`
+    : 'Fill the root cause, correction to be taken, corrective action and target date.'));
+
+/* A form that came back to its owner is looked at again: the person named may
+   have become an employee, or been given a login, since. Then it goes to them
+   by itself. One already answered by the owner stays answered ('filled'). */
+let settledAt = 0;
+async function resettle() {
+  if (Date.now() - settledAt < 60000) return;
+  settledAt = Date.now();
+  const open = `FROM erp_records r WHERE r.module = '${MOD}' AND r.deleted_at IS NULL
+    AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.data, '$.viaOwner')), '') NOT IN ('', 'null')
+    AND JSON_UNQUOTE(JSON_EXTRACT(r.data, '$.status')) <> 'Closed'`;
+  const [some] = await pool.query(`SELECT r.id ${open}`);
+  if (!some.length) return;
+  const staff = await staffList(pool);
+  const next = (row) => {
+    const rec = dataOf(row);
+    const owner = { id: row.owner_id, name: row.owner_name };
+    if (!owner.id || !rec.viaOwner || rec.status === 'Closed') return null;
+    let to;
+    try { to = receiverFor(staff, rec, owner); } catch (e) { if (e instanceof Refused) return null; throw e; }
+    const via = rec.respondedAt && !to.viaOwner ? 'filled' : to.viaOwner;
+    return via === rec.viaOwner ? null : { rec, owner, to, via };
+  };
+  const [rows] = await pool.query(`${ROW_SQL} WHERE r.module = '${MOD}' AND r.deleted_at IS NULL AND r.id IN (?)`, [some.map((r) => r.id)]);
+  for (const { id } of rows.filter(next)) {
+    await docNumbers.withLock(MOD, async (db) => {
+      const row = await loadRow(db, id);
+      const n = row && next(row);
+      if (!n) return;
+      if (n.via) n.rec.viaOwner = n.via;
+      else { sendTo(n.rec, n.to); await tellReceiver(db, id, n.rec, n.to, n.owner); }
+      await db.query(`UPDATE erp_records SET data = ? WHERE module = '${MOD}' AND id = ?`, [JSON.stringify(n.rec), id]);
+    });
+  }
 }
 
 /* ---------------- what records.js asks before it writes ----------------
@@ -172,15 +226,22 @@ async function guardSave(db, req, id, rec) {
   rec.cdept = text(rec.cdept); rec.cperson = text(rec.cperson).slice(0, 255);
   if (rec.status === 'Closed') return;
   if (!rec.cperson) throw new Refused(400, 'Name of Concerned Dept. Personnel is required.');
-  if (was && was.approverId && text(was.cperson) === rec.cperson) return;
+  if (was && was.approverId && !was.viaOwner && text(was.cperson) === rec.cperson) return;
   const [[mine]] = await db.query('SELECT id, full_name AS name FROM employees WHERE employee_id = ? LIMIT 1', [rows[0] ? rows[0].created_by : req.erpUser.employeeId]);
-  const to = await receiverFor(db, rec, mine || { id: req.erpUser.id, name: req.erpUser.name });
+  const owner = mine || { id: req.erpUser.id, name: req.erpUser.name };
+  const to = receiverFor(await staffList(db), rec, owner);
   if (rec.approverId === to.id) { rec.viaOwner = to.viaOwner; return; }
-  if (was && was.respondedAt) throw new Refused(409, `${was.approverName} has already filled Section B, so the form cannot go to somebody else.`);
+  if (was && was.respondedAt) {
+    // Answered by the owner for somebody else: the right person can still be named, and the answers stay.
+    const by = was.respondedById || was.approverId;
+    if (by !== owner.id) throw new Refused(409, `${was.respondedByName || was.approverName} has already filled Section B, so the form cannot go to somebody else.`);
+    // Nobody new was named, the employee has only been found since: the finished form stays where it is.
+    if (text(was.cperson) === rec.cperson) { rec.viaOwner = 'filled'; return; }
+    rec.respondedById = owner.id; rec.respondedByName = owner.name;
+  }
   if (was && was.approverId) await clearNotices(db, id, 'ncr-%', was.approverId);
-  Object.assign(rec, { approverId: to.id, approverName: to.name, viaOwner: to.viaOwner, sentAt: new Date().toISOString() });
-  await notify(db, to.id, req.erpUser.id, 'ncr-assigned', id, `${carName(rec)} has been sent to you`,
-    `${req.erpUser.name} sent it. Fill the root cause, correction to be taken, corrective action and target date.`);
+  sendTo(rec, to);
+  await tellReceiver(db, id, rec, to, req.erpUser);
 }
 /* Attached documents: the owner and the approver each add their own, and take off only their own. */
 async function guardFile(req, id, fid) {
@@ -249,6 +310,7 @@ async function change(req, id, fn) {
 /* Everything that is this person's: sent to them, or raised by them. */
 router.get('/inbox', handle(async (req, res) => {
   const me = req.erpUser;
+  await resettle().catch((e) => console.error('[ncr] resettle:', e.message));
   const [rows] = await pool.query(
     `${ROW_SQL} WHERE r.module = '${MOD}' AND r.deleted_at IS NULL
        AND (r.created_by = ? OR JSON_EXTRACT(r.data, '$.approverId') = ?)
@@ -307,6 +369,7 @@ router.put('/:id/respond', handle(async (req, res) => {
     const again = !!r.respondedAt;
     Object.assign(r, v);
     r.respondedAt = new Date().toISOString();
+    r.respondedById = req.erpUser.id; r.respondedByName = req.erpUser.name;
     await clearNotices(db, req.params.id, 'ncr-due-%');
     await db.query(`UPDATE erp_notifications SET read_at = NOW() WHERE recipient_id = ? AND module = '${MOD}' AND record_id = ? AND read_at IS NULL`, [req.erpUser.id, req.params.id]);
     await notify(db, row.owner_id, req.erpUser.id, 'ncr-response', req.params.id, `${carName(r)}: ${req.erpUser.name} has ${again ? 'updated the' : 'sent a'} response`,

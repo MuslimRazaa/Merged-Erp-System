@@ -43,6 +43,7 @@ import {
   ncrReporterPicked,
   ncrStatusCell,
   ncrTo,
+  ncrToNote,
 } from '../compliance/ncr.jsx';
 import { docKind, docOrder } from './recordModals.jsx';
 import { ctrApplyQuote, ctrCompanyPicked, nextContractNo, plRecalc } from '../inspection/contracts.jsx';
@@ -854,11 +855,7 @@ export function setup() {
           r.approverId ? (
             <>
               {ncrTo(r)}
-              {r.viaOwner === 'outside' ? (
-                <div className="nc-sub">Not an employee</div>
-              ) : r.viaOwner === 'nologin' ? (
-                <div className="nc-sub">No ERP login</div>
-              ) : null}
+              {ncrToNote(r) ? <div className="nc-sub">{ncrToNote(r)}</div> : null}
             </>
           ) : (
             <span className="hint">—</span>
