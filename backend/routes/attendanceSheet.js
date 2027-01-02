@@ -292,6 +292,11 @@ const route = (fn) => async (req, res) => {
 };
 
 // POST /api/attendance-sheet/preview { csv, from? } — nothing is saved.
+// Switched off (the Attendance Report's "Apply Attendance Sheet" button was removed):
+// nothing can be previewed, applied or undone through this route any more. What an
+// earlier import already added stays as it is.
+router.use((req, res) => res.status(403).json({ error: 'Apply Attendance Sheet has been switched off.' }));
+
 router.post('/preview', route(async (req) => withStatus(await buildPlan(req.body || {}))));
 
 // POST /api/attendance-sheet/apply { csv, from } — fills the Absent days of the preview.

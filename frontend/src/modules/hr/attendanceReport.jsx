@@ -50,9 +50,6 @@ export function renderAttendanceReport() {
               <button className="btn" onClick={() => rptGenerate()}>
                 ▸ Generate report
               </button>
-              <button className="btn ghost" onClick={() => atsOpen()}>
-                ⬆ Apply Attendance Sheet
-              </button>
             </div>
           </div>
           <div style={{ marginBottom: '6px' }}>

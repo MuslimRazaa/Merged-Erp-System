@@ -111,15 +111,6 @@ export async function renderLiveAttendance() {
               ⟳ Re-match unmapped punches
             </button>
           </div>
-          <div className="field" style={{ alignSelf: 'end' }}>
-            <button
-              className="btn ghost"
-              onClick={() => attOutages()}
-              title="Days an office's attendance machine was out of order: staff with no punch count as Work From Home (Present in payroll)."
-            >
-              ⚙ Machine outages
-            </button>
-          </div>
         </div>
         <div className="att-tabs">
           <button className={`att-tab${view === 'raw' ? ' on' : ''}`} onClick={() => attSetView('raw')}>

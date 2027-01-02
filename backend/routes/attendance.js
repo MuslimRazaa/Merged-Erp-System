@@ -34,9 +34,10 @@ const VERIFY_STATE_LABELS = { 0: 'Check-in', 1: 'Check-out', 2: 'Break-out', 3: 
 const LATE_SITTING_MIN_MINUTES = 60;
 // Saturday shift start for Permanent employees is later than their normal
 // weekday start (11:00 instead of the usual 9:00) — Probation/Contract etc.
-// employees work Saturday on their normal shift_start (they get none of the
-// month's 2 free Saturdays either — see the quota loop below). Same grace
-// period (emp.grace_minutes) applies on top of whichever start is in effect.
+// employees work Saturday on their normal shift_start. Same grace period
+// (emp.grace_minutes) applies on top of whichever start is in effect. Either
+// way a Saturday is never marked late, and a Saturday without attendance is
+// a Weekly Off, never Absent (see computeAttendanceRows).
 const SATURDAY_SHIFT_START_PERMANENT = '11:00';
 
 function requireAgentKey(req, res, next) {
@@ -143,13 +144,6 @@ function punchWorkday(punchTime, mode, shiftStart, shiftEnd) {
   return workdayOf(punchTime, Number(mode) === 0 && mode !== null ? workdayInOffsetMin(shiftStart, shiftEnd) : workdayOffsetMin(shiftStart, shiftEnd));
 }
 
-function saturdaysInMonth(year, month /* 1-12 */) {
-  const days = [];
-  const d = new Date(year, month - 1, 1);
-  while (d.getMonth() === month - 1) { if (d.getDay() === 6) days.push(ymd(d)); d.setDate(d.getDate() + 1); }
-  return days;
-}
-
 // GET /api/attendance/logs?from=&to=&q=&employeeId= — every individual
 // punch as its own row, newest first. Unmapped device IDs (no matching
 // employee) are still included, flagged unmapped:true, showing the name
@@ -238,6 +232,9 @@ router.post('/relink', requireHr, async (req, res) => {
 // GET  /api/attendance/outages
 // POST /api/attendance/outages { from, to, location ('*' = all offices) | employees ('003, 43, …'), reason }
 // DELETE /api/attendance/outages/:id
+// The Live Attendance "Machine outages" button was removed: periods can no longer be
+// added or deleted. Periods saved before that still count (see outageOn).
+const OUTAGES_LOCKED = true;
 router.get('/outages', requireHr, async (req, res) => {
   const [rows] = await pool.query(
     `SELECT id, location, employee_codes AS employeeCodes, DATE_FORMAT(date_from, '%Y-%m-%d') AS dateFrom, DATE_FORMAT(date_to, '%Y-%m-%d') AS dateTo,
@@ -247,6 +244,7 @@ router.get('/outages', requireHr, async (req, res) => {
   res.json(rows);
 });
 router.post('/outages', requireHr, async (req, res) => {
+  if (OUTAGES_LOCKED) return res.status(403).json({ error: 'Machine outages has been switched off.' });
   const b = req.body || {};
   const from = toYmd(b.from), to = toYmd(b.to);
   const location = String(b.location || '').trim().slice(0, 100);
@@ -273,6 +271,7 @@ router.post('/outages', requireHr, async (req, res) => {
   res.status(201).json({ ok: true, id: r.insertId, employees: codes ? codes.length : 0, unknown });
 });
 router.delete('/outages/:id', requireHr, async (req, res) => {
+  if (OUTAGES_LOCKED) return res.status(403).json({ error: 'Machine outages has been switched off.' });
   const [rows] = await pool.query('SELECT location, date_from, date_to FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Not found.' });
   await pool.query('DELETE FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
@@ -282,7 +281,7 @@ router.delete('/outages/:id', requireHr, async (req, res) => {
 
 // The actual computation behind GET /summary below — pulled out so
 // routes/payroll.js can reuse the exact same day-by-day classification
-// (Sunday/Saturday-quota/Holiday/Leave/Present/Absent, late-vs-shift) for
+// (Sunday/Saturday/Holiday/Leave/Present/Absent, late-vs-shift) for
 // payroll instead of re-deriving it and risking the two silently drifting
 // apart. `filter.q` free-texts on ID/name; `filter.employeeIds` restricts to
 // specific internal ids (payroll's "employee-wise" mode); passing neither
@@ -295,8 +294,8 @@ router.delete('/outages/:id', requireHr, async (req, res) => {
 //   4. Leave Without Pay -> LeaveWithoutPay (deducted)
 //   5. Actual attendance exists -> Present (showing up always counts,
 //      even on an otherwise-off day)
-//   6. Saturday, and within this employee's month's free-Saturday quota
-//      (Permanent = 2 mandatory/month, everyone else = 0 free) -> WeeklyOff
+//   6. Saturday with no attendance -> WeeklyOff (a Saturday is never Absent,
+//      and never Late either, for anyone)
 //   7. otherwise -> Absent, or Present (Work From Home) inside the employee's
 //      "Absent days count as Work From Home" dates
 // check-in/check-out use the REAL status the K70 reports (in_out_mode)
@@ -308,8 +307,8 @@ router.delete('/outages/:id', requireHr, async (req, res) => {
 async function computeAttendanceRows(from, to, filter = {}) {
   const rangeFrom = parseYMD(from), rangeTo = parseYMD(to);
   // The whole calendar months the range touches. The company's payroll cycle
-  // (25th to 25th) always straddles two months, and leave, the Saturday quota
-  // and field jobs are all decided month by month — so the data behind them is
+  // (25th to 25th) always straddles two months, and leave and field
+  // jobs are decided month by month — so the data behind them is
   // read for the full months, while rows are still produced only for [from,to].
   const monthStart = new Date(rangeFrom.getFullYear(), rangeFrom.getMonth(), 1);
   const monthEnd = new Date(rangeTo.getFullYear(), rangeTo.getMonth() + 1, 0);
@@ -390,9 +389,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
   for (const h of holidayRows) holidayByDate.set(ymd(parseYMD(h.holiday_date)), { type: h.type, name: h.name });
 
   // Leave overlay (Approved + Leave Without Pay) — fetched for every whole
-  // calendar month the range touches, not just [from,to], because the
-  // Saturday quota below needs full-month leave data to know which
-  // Saturdays are already excused before it hands out the free ones.
+  // calendar month the range touches, not just [from,to].
   const [leaveRows] = await pool.query(
     `SELECT employee_id, from_date, to_date, leave_type, leave_request_type, doc_no, status FROM erp_leave_requests
      WHERE status IN ('Approved','Leave Without Pay') AND from_date <= ? AND to_date >= ?`,
@@ -423,29 +420,6 @@ async function computeAttendanceRows(from, to, filter = {}) {
     [ymd(rangeTo), ymd(rangeFrom)]
   );
   for (const o of outages) o.codes = o.employee_codes ? new Set(o.employee_codes.split(',').map(bareEmpCode)) : null;
-
-  // Saturday weekly-off quota, per employee per month: a Saturday the
-  // employee actually attended, that a leave already covers, or that a
-  // field job already covers, is settled on its own and never consumes/needs
-  // the quota. Of the remaining "bare" Saturdays, up to the free count
-  // become WeeklyOff; any beyond it are Absent.
-  // Done for EACH calendar month the range touches: a 26-Aug..25-Sep payroll
-  // cycle has August Saturdays AND September Saturdays, and each month gets
-  // its own quota — earlier this only looked at the first month, so every
-  // Saturday of the second month came out Absent for a Permanent employee.
-  const satOffByEmpDate = new Set(); // "empId|YYYY-MM-DD"
-  for (let m = new Date(monthStart); m <= monthEnd; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
-    const monthSaturdays = saturdaysInMonth(m.getFullYear(), m.getMonth() + 1);
-    for (const emp of employees) {
-      const freeCount = emp.employment_type === 'Permanent' ? Math.max(monthSaturdays.length - 2, 0) : 0;
-      if (!freeCount) continue;
-      const bare = monthSaturdays.filter((sat) => {
-        const key = emp.id + '|' + sat;
-        return !punchesByEmpDay.has(key) && !leaveByEmpDate.has(key) && !fieldJobByEmpDate.has(key);
-      });
-      bare.slice(0, freeCount).forEach((sat) => satOffByEmpDate.add(emp.id + '|' + sat));
-    }
-  }
 
   // "Absent days count as Work From Home" (employee form, Basic tab): only inside
   // its From / To dates, up to today, on days the person was actually employed.
@@ -526,13 +500,8 @@ async function computeAttendanceRows(from, to, filter = {}) {
           // "3 lates = 1 absent" rule). A late sitting cancels it like any other.
           late = true;
         }
-        // Saturday now uses the exact same lateness rule as any other day —
-        // Permanent employees against their later (11:00) Saturday start,
-        // everyone else against their normal shift_start (9:00 unless set
-        // otherwise), both with the usual grace period. This used to be
-        // force-cleared to "never late" for every Saturday; a Saturday with
-        // zero punches was never affected either way (late only gets
-        // computed above when punches.length is truthy).
+        // A Saturday is never late (Attendance Report, Live Attendance and payroll alike).
+        if (dow === 6) { late = false; lateMinutes = 0; }
         // Late sitting: a QUALIFYING THRESHOLD (only computable when a
         // shift_end is actually configured — see PUT /shift/:employeeId).
         // Staying less than LATE_SITTING_MIN_MINUTES past shift_end earns
@@ -580,7 +549,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
       else if (leave && leave.status === 'Approved') dayType = 'Leave';
       else if (leave && leave.status === 'Leave Without Pay') dayType = 'LeaveWithoutPay';
       else if (punches.length) dayType = 'Present';
-      else if (dow === 6 && satOffByEmpDate.has(key)) dayType = 'WeeklyOff';
+      else if (dow === 6) dayType = 'WeeklyOff'; // a Saturday is never Absent
       else if (absentIsWfh(emp, day)) { dayType = 'Present'; workMode = 'Work From Home'; }
       else if ((outage = outageOn(emp, day))) { dayType = 'Present'; workMode = 'Work From Home'; }
       else dayType = 'Absent';
@@ -737,7 +706,7 @@ router.put('/shift-bulk', requireHr, async (req, res) => {
 
 // Manual single-entry attendance and bulk sheet import have been retired —
 // they were papering over gaps (Sundays, holidays, machine mismatches) that
-// the erp_holidays calendar + Saturday-quota logic in GET /summary above now
+// the erp_holidays calendar + Saturday logic in GET /summary above now
 // handles automatically and consistently. Attendance now comes ONLY from the
 // real device (POST /ingest). See routes/holidays.js for the replacement.
 

@@ -20,9 +20,9 @@
                                                      counts as a Late (arrival
                                                      time can't be verified)
      Absent                                       -> 0 paid day (deduction)
-     Absent on a Saturday                         -> 1 paid day (no deduction, for anyone):
-                                                     counted as a Weekly Off here, while the
-                                                     Attendance Report still says Absent
+     Saturday                                     -> never Absent and never Late: a
+                                                     Saturday without attendance is a
+                                                     Weekly Off (attendance.js), 1 paid day
      WeeklyOff / Holiday                          -> 1 paid day (no deduction)
      Leave (Approved)      Half Day request -> 0.5 paid day, else 1 paid day
      LeaveWithoutPay        Half Day request -> 0.5 deducted day, else 1
