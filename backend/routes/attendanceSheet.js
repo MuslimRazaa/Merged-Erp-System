@@ -10,6 +10,9 @@
      LWP         -> Leave Without Pay (deducted)
      WFH         -> Present (Work From Home): the shift's own start and end,
                     saved as source 'manual-wfh'
+   A day that is Work From Home only because the office's attendance machine
+   was out of order (Live Attendance > Machine outages, no punch) counts as
+   Absent here, so a leave in the sheet still becomes a leave on that day.
    A day the ERP already has as present, on leave or off is never changed, and
    neither is a Saturday: it keeps whatever status it has (payroll does not
    deduct an absent Saturday, see routes/payroll.js).
@@ -110,12 +113,14 @@ async function buildPlan(body) {
       const date = addDays(from, i);
       const r = erp.get(emp.id + '|' + date);
       if (!code || code === 'A' || date > today || !r || isSaturday(date)) return;
+      // Work From Home only because of a machine outage: open to a leave from the sheet
+      const outageDay = !!r.outageReason && !r.punches;
       const row = { employeeId: emp.id, code: emp.code, name: emp.name, date, sheet: code,
-        erp: r.dayType === 'LeaveWithoutPay' ? 'Leave Without Pay' : r.dayType };
+        erp: outageDay ? 'Work From Home (machine outage)' : r.dayType === 'LeaveWithoutPay' ? 'Leave Without Pay' : r.dayType };
       if (PRESENT[code]) {
         if (r.dayType === 'Absent' || r.dayType === 'LeaveWithoutPay') plan.missing.push(row);
       } else if (!LEAVES[code] && code !== 'WFH') plan.unknownCodes.push(row);
-      else if (r.dayType === 'Absent') plan.apply.push({ ...row, shiftStart: r.shiftStart, shiftEnd: emp.shift_end });
+      else if (r.dayType === 'Absent' || (outageDay && code !== 'WFH')) plan.apply.push({ ...row, shiftStart: r.shiftStart, shiftEnd: emp.shift_end });
     });
   }
   return plan;

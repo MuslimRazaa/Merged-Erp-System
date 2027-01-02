@@ -46,9 +46,12 @@ export function renderAttendanceReport() {
               <label>To</label>
               <input type="date" id="rpt-to" defaultValue={to} />
             </div>
-            <div className="field" style={{ alignSelf: 'end' }}>
+            <div className="field" style={{ alignSelf: 'end', display: 'flex', flexFlow: 'row wrap', gap: '8px' }}>
               <button className="btn" onClick={() => rptGenerate()}>
                 ▸ Generate report
+              </button>
+              <button className="btn ghost" onClick={() => atsOpen()}>
+                ⬆ Apply Attendance Sheet
               </button>
             </div>
           </div>
@@ -421,6 +424,15 @@ export function rptDayTypeLabel(r) {
    and Work From Home go onto the ERP's Absent days, and the days the sheet
    has as present but the ERP has as absent are listed for HR. */
 export let ATS = null; // {csv, plan}
+export function atsOpen() {
+  ATS = null;
+  document.getElementById('attsheet-file').value = '';
+  document.getElementById('attsheet-from').value = '';
+  show(document.getElementById('attsheet-body'), null);
+  document.getElementById('attsheet-err').style.display = 'none';
+  atsButton();
+  openModal('attsheetmodal');
+}
 export function atsButton() {
   const n = ATS && ATS.plan ? ATS.plan.apply.length : 0,
     go = document.getElementById('attsheet-go');
