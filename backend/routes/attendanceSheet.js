@@ -19,6 +19,16 @@
    Days the sheet has as present (P / F) but the ERP has as Absent / unpaid are
    only listed, never filled.
 
+   Two sheet layouts are read:
+   - the plain one: a header row "ID, Name, 26, 27, …" and one row per
+     employee holding the codes above;
+   - the office schedule (e.g. Islamabad): headers "26th Nov 2026 …", the ID
+     inside the staff cell ("NAME   CIS ID# 134"), and two rows per employee.
+     The top row says P / F / Leave / Work from home / … and the row under it
+     says which leave: Annual -> AL, Casual -> CL, Medical -> ML, Field Leave
+     -> FB, Leave Without pay -> LWP, Half day -> L. OFF days and holidays are
+     skipped; anything else (e.g. "Emergency Leave") is only listed.
+
    Everything an import adds carries the period's tag, so the whole import can
    be taken back (DELETE). Field Breaks are entered even when the balance does
    not cover them: the sheet is HR's record of what was actually given.
@@ -46,9 +56,77 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const tagOf = (from, to) => `Attendance sheet ${from} to ${to}`;
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 
+// CSV rows. A quoted cell may hold commas and line breaks ("ASSISTANT
+// DOJ= …" in the office schedule), so this reads character by character.
 function parseCsv(text) {
-  return String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).map((line) =>
-    (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map((c) => c.replace(/,$/, '').trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim()));
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      row.push(cell.trim()); rows.push(row); row = []; cell = '';
+    } else cell += ch;
+  }
+  row.push(cell.trim()); rows.push(row);
+  return rows;
+}
+
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+// "26th Nov 2026" / "1st Dec 2026" / "22nd Dec  2026" -> '2026-11-26'
+function headerDate(c) {
+  const m = /^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3})[a-z]*\.?[\s-]+(\d{4})$/i.exec(String(c || '').trim().replace(/\s+/g, ' '));
+  if (!m || !MONTHS[m[2].toLowerCase()]) return null;
+  return `${m[3]}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+// One day of the office schedule: the top row's entry and the detail row under it -> a code.
+function scheduleCode(top, detail) {
+  const t = String(top || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const d = String(detail || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!t) return '';
+  if (/OFF\b|HOLIDAY/.test(t)) return '';
+  if (t === 'P' || t === 'F' || t === 'A') return t;
+  if (t === 'ABSENT') return 'A';
+  if (LEAVES[t] || t === 'WFH') return t;
+  if (/WORK ?FROM ?HOME/.test(t)) return 'WFH';
+  const kind = (x) => (/without ?pay|\blwp\b/.test(x) ? 'LWP' : /half/.test(x) ? 'L' : /annual|earn/.test(x) ? 'AL'
+    : /casual/.test(x) ? 'CL' : /medical|sick/.test(x) ? 'ML' : /field ?(leave|break)/.test(x) ? 'FB' : '');
+  if (/LEAVE/.test(t)) return kind(t.toLowerCase()) || kind(d) || ('Leave' + (d && d !== 'leave' ? ' (' + String(detail).replace(/\s+/g, ' ').trim() + ')' : ''));
+  return String(top).replace(/\s+/g, ' ').trim(); // not understood: listed, never applied
+}
+
+// The office schedule layout (see the top of this file), or null when the rows are not one.
+function readSchedule(rows) {
+  const h = rows.findIndex((r) => r.filter(headerDate).length >= 5);
+  if (h < 0) return null;
+  const head = rows[h];
+  const first = head.findIndex(headerDate);
+  const dates = [];
+  while (headerDate(head[first + dates.length])) dates.push(headerDate(head[first + dates.length]));
+  for (let i = 1; i < dates.length; i++) {
+    if (dates[i] !== addDays(dates[0], i)) throw bad(`The sheet's date columns are not one day after another (${head[first + i - 1]} → ${head[first + i]}).`);
+  }
+  const staffCol = Math.max(head.findIndex((c) => /staff|name/i.test(c)), first - 1);
+  const people = [];
+  for (let i = h + 1; i < rows.length; i++) {
+    const r = rows[i], cellTxt = String(r[staffCol] || '');
+    const m = /^(.*?)\s*CIS\s*ID\s*#?\s*:?\s*(\w*)\s*$/i.exec(cellTxt.replace(/\s+/g, ' ').trim());
+    if (!m) continue;
+    const detail = rows[i + 1] && !/CIS\s*ID/i.test(rows[i + 1][staffCol] || '') ? rows[i + 1] : [];
+    people.push({
+      code: m[2] || '', name: m[1].trim(),
+      days: dates.map((_, k) => scheduleCode(r[first + k], detail[first + k])),
+    });
+  }
+  return { days: dates.map((d) => +d.slice(8)), from: dates[0], people: people.filter((p) => p.days.some(Boolean)) };
 }
 
 // The sheet's day columns and employee rows.
@@ -56,7 +134,11 @@ function readSheet(text) {
   const rows = parseCsv(text);
   const isDay = (c) => /^\d{1,2}$/.test(c || '') && +c >= 1 && +c <= 31;
   const h = rows.findIndex((r) => r.some((c) => /^(id|emp ?(id|code)|code)$/i.test(c)) && r.filter(isDay).length >= 1);
-  if (h < 0) throw bad('This does not look like the attendance sheet: no header row with "ID" and the day numbers (26, 27, …) was found. Save the sheet as CSV and try again.');
+  if (h < 0) {
+    const schedule = readSchedule(rows);
+    if (schedule) return schedule;
+    throw bad('This does not look like the attendance sheet: no header row with "ID" and the day numbers (26, 27, …), and no dated schedule ("26th Nov 2026 …" with "CIS ID#" names) was found. Save the sheet as CSV and try again.');
+  }
   const head = rows[h];
   const idCol = head.findIndex((c) => /^(id|emp ?(id|code)|code)$/i.test(c));
   const nameCol = head.findIndex((c) => /name/i.test(c));
@@ -86,9 +168,11 @@ const bareCode = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=.)/, ''
 const nameWords = (s) => new Set(normName(s).split(' ').filter((w) => w.length > 2 && !/^(mrs|miss)$/.test(w)).map((w) => w.slice(0, 3)));
 
 async function buildPlan(body) {
-  const { days, people } = readSheet(body.csv);
+  const { days, people, from: sheetFrom } = readSheet(body.csv);
   const today = localYmd(new Date());
-  const from = periodStart(days, body.from, today), to = addDays(from, days.length - 1);
+  // a dated schedule says its own first day; a typed one must agree with it
+  if (sheetFrom && body.from && body.from !== sheetFrom) throw bad(`This sheet starts on ${sheetFrom}, not ${body.from}.`);
+  const from = sheetFrom || periodStart(days, body.from, today), to = addDays(from, days.length - 1);
   const plan = { from, to, employees: 0, apply: [], missing: [], unknownCodes: [], unknownEmployees: [] };
 
   const [emps] = await pool.query(
@@ -98,7 +182,7 @@ async function buildPlan(body) {
     const exact = emps.filter((e) => String(e.code).trim() === p.code);
     const found = exact.length ? exact : emps.filter((e) => bareCode(e.code) === bareCode(p.code));
     const emp = found.length === 1 ? found[0] : null;
-    let why = !found.length ? 'This ID is not in the ERP' : !emp ? 'More than one employee has this ID' : '';
+    let why = !p.code ? 'No ID in the sheet' : !found.length ? 'This ID is not in the ERP' : !emp ? 'More than one employee has this ID' : '';
     if (emp && p.name && ![...nameWords(p.name)].some((w) => nameWords(emp.name).has(w))) why = `In the ERP this ID belongs to ${emp.name}`;
     if (emp && !why && matched.has(emp.id)) why = 'This ID is in the sheet twice';
     if (why) plan.unknownEmployees.push({ code: p.code, name: p.name, why });
@@ -202,3 +286,4 @@ router.delete('/', route(async (req) => {
 }));
 
 module.exports = router;
+module.exports.readSheet = readSheet; // for tests
