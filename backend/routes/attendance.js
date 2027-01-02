@@ -232,6 +232,42 @@ router.post('/relink', requireHr, async (req, res) => {
   res.json({ ok: true, relinked: result.affectedRows });
 });
 
+// Attendance-machine outages — see erp_attendance_outages in migrate.js.
+// GET  /api/attendance/outages
+// POST /api/attendance/outages { from, to, location ('*' = all offices), reason }
+// DELETE /api/attendance/outages/:id
+router.get('/outages', requireHr, async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT id, location, DATE_FORMAT(date_from, '%Y-%m-%d') AS dateFrom, DATE_FORMAT(date_to, '%Y-%m-%d') AS dateTo,
+            reason, created_by AS createdBy, created_at AS createdAt
+     FROM erp_attendance_outages ORDER BY date_from DESC, id DESC`
+  );
+  res.json(rows);
+});
+router.post('/outages', requireHr, async (req, res) => {
+  const b = req.body || {};
+  const from = toYmd(b.from), to = toYmd(b.to);
+  const location = String(b.location || '').trim().slice(0, 100);
+  const reason = String(b.reason || '').trim().slice(0, 255) || 'Attendance machine out of order';
+  if (!from || !to) return res.status(400).json({ error: 'From and To must be dates (YYYY-MM-DD).' });
+  if (to < from) return res.status(400).json({ error: '"To" must not be before "From".' });
+  if (daysBetween(from, to) > 92) return res.status(400).json({ error: 'One period can cover at most 93 days.' });
+  if (!location) return res.status(400).json({ error: 'Choose a location.' });
+  const [r] = await pool.query(
+    'INSERT INTO erp_attendance_outages (location, date_from, date_to, reason, created_by) VALUES (?,?,?,?,?)',
+    [location, from, to, reason, req.erpUser.employeeId]
+  );
+  await audit(req.erpUser.employeeId, 'attendance-outage-added', `#${r.insertId} ${location} ${from}..${to}: ${reason}`);
+  res.status(201).json({ ok: true, id: r.insertId });
+});
+router.delete('/outages/:id', requireHr, async (req, res) => {
+  const [rows] = await pool.query('SELECT location, date_from, date_to FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Not found.' });
+  await pool.query('DELETE FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
+  await audit(req.erpUser.employeeId, 'attendance-outage-deleted', `#${req.params.id} ${rows[0].location} ${ymd(parseYMD(rows[0].date_from))}..${ymd(parseYMD(rows[0].date_to))}`);
+  res.json({ ok: true });
+});
+
 // The actual computation behind GET /summary below — pulled out so
 // routes/payroll.js can reuse the exact same day-by-day classification
 // (Sunday/Saturday-quota/Holiday/Leave/Present/Absent, late-vs-shift) for
@@ -368,6 +404,13 @@ async function computeAttendanceRows(from, to, filter = {}) {
   const [allEmployeeNames] = await pool.query('SELECT id, full_name FROM employees');
   const { byEmpDate: fieldJobByEmpDate, pausedByEmpDate: fieldPausedByEmpDate } = await loadFieldPresence(pool, { from: ymd(monthStart), to: ymd(monthEnd), employees: allEmployeeNames });
 
+  // Attendance-machine outage periods touching the range (see migrate.js).
+  const [outages] = await pool.query(
+    `SELECT location, DATE_FORMAT(date_from, '%Y-%m-%d') AS f, DATE_FORMAT(date_to, '%Y-%m-%d') AS t, reason
+     FROM erp_attendance_outages WHERE date_from <= ? AND date_to >= ?`,
+    [ymd(rangeTo), ymd(rangeFrom)]
+  );
+
   // Saturday weekly-off quota, per employee per month: a Saturday the
   // employee actually attended, that a leave already covers, or that a
   // field job already covers, is settled on its own and never consumes/needs
@@ -395,12 +438,23 @@ async function computeAttendanceRows(from, to, filter = {}) {
   // its From / To dates, up to today, on days the person was actually employed.
   const todayStr = ymd(new Date());
   const dateStr = (v) => (v ? ymd(parseYMD(v)) : null);
-  const absentIsWfh = (emp, day) => {
-    const wfhFrom = dateStr(emp.absent_wfh_from), wfhTo = dateStr(emp.absent_wfh_to);
-    if (!wfhFrom || !wfhTo || day < wfhFrom || day > wfhTo || day > todayStr) return false;
+  // Was the person employed on `day` (join / job-end / rejoin dates)?
+  const employedOn = (emp, day) => {
     const joined = dateStr(emp.join_date), left = dateStr(emp.job_end_date), back = dateStr(emp.rejoin_date);
     if (joined && day < joined) return false;
     return !(left && day > left && !(back && day >= back));
+  };
+  const absentIsWfh = (emp, day) => {
+    const wfhFrom = dateStr(emp.absent_wfh_from), wfhTo = dateStr(emp.absent_wfh_to);
+    if (!wfhFrom || !wfhTo || day < wfhFrom || day > wfhTo || day > todayStr) return false;
+    return employedOn(emp, day);
+  };
+  // The office's attendance machine was out of order that day (and the day
+  // is not in the future, and the person was employed then) -> the outage.
+  const outageOn = (emp, day) => {
+    if (!outages.length || day > todayStr || !employedOn(emp, day)) return null;
+    const loc = String(emp.location || '').trim().toLowerCase();
+    return outages.find((o) => day >= o.f && day <= o.t && (o.location === '*' || o.location.trim().toLowerCase() === loc)) || null;
   };
 
   const out = [];
@@ -505,7 +559,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
       // over the field job, and a Sunday/holiday with a leave keeps its usual
       // day-off treatment so the leave isn't consumed by it.
       const fieldWins = !!fieldJob && !leave;
-      let dayType;
+      let dayType, outage = null;
       if (fieldWins) dayType = 'Field';
       else if (holiday) dayType = holiday.type === 'CompanyOff' ? 'CompanyOff' : 'Holiday';
       else if (dow === 0) dayType = 'WeeklyOff';
@@ -514,6 +568,7 @@ async function computeAttendanceRows(from, to, filter = {}) {
       else if (punches.length) dayType = 'Present';
       else if (dow === 6 && satOffByEmpDate.has(key)) dayType = 'WeeklyOff';
       else if (absentIsWfh(emp, day)) { dayType = 'Present'; workMode = 'Work From Home'; }
+      else if ((outage = outageOn(emp, day))) { dayType = 'Present'; workMode = 'Work From Home'; }
       else dayType = 'Absent';
 
       // Location is detected from the machine the day's punches actually came
@@ -539,6 +594,8 @@ async function computeAttendanceRows(from, to, filter = {}) {
         checkIn, checkOut, punches: punches.length,
         shiftStart, graceMinutes: emp.grace_minutes, late, lateMinutes, lateSitting, lateSittingMinutes,
         dayType, workMode, checkInMode, checkOutMode, holidayName: holiday ? holiday.name : null,
+        // why a no-punch day counts as Work From Home: the machine-outage reason
+        outageReason: outage ? outage.reason : null,
         onLeave: dayType === 'Leave' || dayType === 'LeaveWithoutPay',
         // dayOfWeek (0=Sunday..6=Saturday) so a WeeklyOff day can be shown/
         // counted as "Gazetted Holiday (Sunday)" vs a rotational Saturday

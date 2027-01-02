@@ -146,6 +146,31 @@ async function migrate() {
   try { await pool.query('ALTER TABLE erp_attendance_logs ADD COLUMN device_location VARCHAR(100) NULL AFTER source'); }
   catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
 
+  // Attendance-machine outages (HR > Live Attendance > Machine outages): for
+  // each period, an employee of that office with no punch and no leave /
+  // field job / holiday / weekly off counts as Present (Work From Home), the
+  // same as the per-employee "Absent days count as Work From Home" dates.
+  // Nothing is written per employee: deleting the period undoes it.
+  // location '*' = every office.
+  const [[outTbl]] = await pool.query("SELECT COUNT(*) c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'erp_attendance_outages'");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS erp_attendance_outages (
+      id          INT AUTO_INCREMENT PRIMARY KEY,
+      location    VARCHAR(100) NOT NULL,
+      date_from   DATE NOT NULL,
+      date_to     DATE NOT NULL,
+      reason      VARCHAR(255) NOT NULL,
+      created_by  VARCHAR(255) NULL,
+      created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_att_outage_dates (date_from, date_to)
+    )
+  `);
+  // The Karachi machine was out of order 4-17 Dec 2026. Added once, when the
+  // table is first made, so deleting it in the app keeps it deleted.
+  if (!outTbl.c) {
+    await pool.query("INSERT INTO erp_attendance_outages (location, date_from, date_to, reason, created_by) VALUES ('Karachi', '2026-12-04', '2026-12-17', 'Attendance machine out of order', 'system')");
+  }
+
   // Per-employee shift start time, for "Late" calculation on the
   // Attendance screen. Same additive-table pattern as erp_employee_roles —
   // no column added to `employees`. Missing row = default 09:00 + 15 min

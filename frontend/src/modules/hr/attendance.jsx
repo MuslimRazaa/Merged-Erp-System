@@ -111,6 +111,15 @@ export async function renderLiveAttendance() {
               ⟳ Re-match unmapped punches
             </button>
           </div>
+          <div className="field" style={{ alignSelf: 'end' }}>
+            <button
+              className="btn ghost"
+              onClick={() => attOutages()}
+              title="Days an office's attendance machine was out of order: staff with no punch count as Work From Home (Present in payroll)."
+            >
+              ⚙ Machine outages
+            </button>
+          </div>
         </div>
         <div className="att-tabs">
           <button className={`att-tab${view === 'raw' ? ' on' : ''}`} onClick={() => attSetView('raw')}>
@@ -381,6 +390,134 @@ export async function attRelink() {
     toast(e.message, 'err');
   }
 }
+/* Attendance-machine outages: while an office's machine was out of order, its staff with no punch
+   (and no leave, field job, holiday or weekly off) count as Work From Home — Present in payroll.
+   Nothing is written per employee, so deleting a period undoes it. */
+let ATT_OUTAGE_LOCS = null;
+export async function attOutages() {
+  document.getElementById('attmodal-title').textContent = 'Attendance machine outages';
+  show(document.getElementById('attmodal-body'), <div className="empty">Loading…</div>);
+  openModal('attmodal');
+  let list;
+  try {
+    list = await api('/api/attendance/outages');
+    if (!ATT_OUTAGE_LOCS) {
+      ATT_OUTAGE_LOCS = (await api('/api/shared/locations').catch(() => [])).map((l) => l.name).filter(Boolean);
+    }
+  } catch (e) {
+    show(document.getElementById('attmodal-body'), <div className="empty">Failed to load: {e.message}</div>);
+    return;
+  }
+  const locs = ATT_OUTAGE_LOCS.length ? ATT_OUTAGE_LOCS : ['Karachi'];
+  show(
+    document.getElementById('attmodal-body'),
+    <div>
+      <div className="hint" style={{ marginBottom: '10px' }}>
+        While an office's attendance machine is out of order, its staff with no punch on a working day show as{' '}
+        <b>Work From Home</b> in the attendance report and count as <b>Present</b> in payroll. Leave, field jobs, holidays, weekly
+        offs and real punches are not changed, and nobody is counted before joining or after leaving. Deleting a period undoes it.
+      </div>
+      <div className="tblwrap">
+        <table>
+          <thead>
+            <tr>
+              <th>From</th>
+              <th>To</th>
+              <th>Location</th>
+              <th>Reason</th>
+              <th>Added by</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {list.length ? (
+              list.map((o) => (
+                <tr key={o.id}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{o.dateFrom}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{o.dateTo}</td>
+                  <td>{o.location === '*' ? 'All offices' : o.location}</td>
+                  <td>{o.reason}</td>
+                  <td>{o.createdBy || ''}</td>
+                  <td>
+                    <button className="btn ghost small" onClick={() => attOutageDel(o.id, o.dateFrom, o.dateTo)}>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={6} className="empty">
+                  No outage periods.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="fgrid" style={{ marginTop: '14px' }}>
+        <div className="field">
+          <label>From</label>
+          <input type="date" id="ao-from" />
+        </div>
+        <div className="field">
+          <label>To</label>
+          <input type="date" id="ao-to" />
+        </div>
+        <div className="field">
+          <label>Location</label>
+          <select id="ao-loc" defaultValue={locs.includes('Karachi') ? 'Karachi' : locs[0]}>
+            {locs.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+            <option value="*">All offices</option>
+          </select>
+        </div>
+        <div className="field" style={{ flex: '1', minWidth: '200px' }}>
+          <label>Reason</label>
+          <input id="ao-reason" defaultValue="Attendance machine out of order" />
+        </div>
+        <div className="field" style={{ alignSelf: 'end' }}>
+          <button className="btn" onClick={() => attOutageAdd()}>
+            + Add period
+          </button>
+        </div>
+      </div>
+    </div>,
+  );
+}
+function attOutageRefresh() {
+  attOutages();
+  renderLiveAttendance();
+}
+export async function attOutageAdd() {
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const from = v('ao-from'),
+    to = v('ao-to'),
+    location = v('ao-loc'),
+    reason = v('ao-reason').trim();
+  if (!from || !to) return toast('Choose the From and To dates.', 'err');
+  if (to < from) return toast('"To" must not be before "From".', 'err');
+  try {
+    await api('/api/attendance/outages', { method: 'POST', body: JSON.stringify({ from, to, location, reason }) });
+    toast('Outage period added. Staff with no punch on those days now count as Work From Home.', 'ok');
+    attOutageRefresh();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+export async function attOutageDel(id, from, to) {
+  if (!window.confirm(`Delete the outage period ${from} to ${to}? Those no-punch days will count as Absent again.`)) return;
+  try {
+    await api('/api/attendance/outages/' + id, { method: 'DELETE' });
+    toast('Outage period deleted.', 'ok');
+    attOutageRefresh();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
 /* Daily Summary row click -> every punch that employee made that one day, each in its own row. */
 export function attToggleDay(date) {
   window.__attOpenDates = window.__attOpenDates || {};
@@ -484,7 +621,7 @@ export function attExportCsv() {
           ci ? ci.toLocaleTimeString() + (r.checkInMode ? ' (' + r.checkInMode + ')' : '') : '',
           co ? co.toLocaleTimeString() + attDayTag(r.checkOut, r.date) + (r.checkOutMode ? ' (' + r.checkOutMode + ')' : '') : '',
           hrs,
-          r.unmapped ? '' : r.late ? 'Late' : 'On time',
+          r.unmapped ? '' : rptDayTypeLabel(r) || (r.late ? 'Late' : 'On time'),
           r.unmapped ? 'Yes' : '',
         ]
           .map(cell)

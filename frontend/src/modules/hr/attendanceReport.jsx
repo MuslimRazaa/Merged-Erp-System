@@ -410,6 +410,7 @@ export function rptDayTypeLabel(r) {
     case 'Absent':
       return 'Absent' + (r.fieldPausedRef ? ' — field job paused (' + r.fieldPausedRef + ')' : '');
     default:
+      if (r.workMode === 'Work From Home') return 'Work From Home';
       if (r.workMode) return 'Present (' + r.workMode + ')';
       return null; // 'Present' — show the real times
   }
