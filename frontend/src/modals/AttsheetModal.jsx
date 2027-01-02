@@ -8,10 +8,11 @@ export default function AttsheetModal() {
       <div className="box" style={{ maxWidth: '820px' }}>
         <h3>Apply Attendance Sheet</h3>
         <div className="hint" style={{ marginBottom: '12px' }}>
-          Choose the monthly sheet saved as CSV: either ID, Name and one column per day, or the office schedule (dated columns
-          like “26th Nov 2026”, “CIS ID#” in the staff name, the leave type in the row under it). AL, CL, ML, FB, LWP, WFH and L
-          (half day) are applied only to days the ERP has as Absent (or as Work From Home only because the attendance machine was
-          out of order). Saturdays are left as they are. Nothing is saved until you press Apply.
+          Choose the monthly sheet saved as CSV: either ID, Name and one column per day, the office schedule (dated columns like
+          “26th Nov 2026”, “CIS ID#” in the staff name, the leave type in the row under it), or a leave list (EMP ID, NAME, DATE,
+          LEAVE TYPE — one row per day). AL, CL, ML, FB, LWP, WFH and L (half day) are applied only to days the ERP has as Absent
+          (or as Work From Home only because the attendance machine was out of order). Saturdays are left as they are. Nothing is
+          saved until you press Apply.
         </div>
         <div className="fgrid">
           <div className="field">

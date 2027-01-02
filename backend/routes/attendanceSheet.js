@@ -28,6 +28,10 @@
      says which leave: Annual -> AL, Casual -> CL, Medical -> ML, Field Leave
      -> FB, Leave Without pay -> LWP, Half day -> L. OFF days and holidays are
      skipped; anything else (e.g. "Emergency Leave") is only listed.
+   - a leave list: "EMP ID, NAME, DATE, LEAVE TYPE", one row per day
+     ("27-Nov-26", AL / CL / ML / FB / LWP / WFH / L or the leave's name).
+     Its period runs from its first date to its last, and its import is kept
+     apart from a sheet's for the same days (its own tag, its own Undo).
 
    Everything an import adds carries the period's tag, so the whole import can
    be taken back (DELETE). Field Breaks are entered even when the balance does
@@ -53,7 +57,7 @@ const LEAVES = { AL: 'Annual Leave', CL: 'Casual Leave', ML: 'Medical Leave', FB
 const PRESENT = { P: 'Present', F: 'Field' };
 const isSaturday = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).getDay() === 6; };
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
-const tagOf = (from, to) => `Attendance sheet ${from} to ${to}`;
+const tagOf = (from, to, kind) => `${kind === 'list' ? 'Leave list' : 'Attendance sheet'} ${from} to ${to}`;
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 
 // CSV rows. A quoted cell may hold commas and line breaks ("ASSISTANT
@@ -129,15 +133,79 @@ function readSchedule(rows) {
   return { days: dates.map((d) => +d.slice(8)), from: dates[0], people: people.filter((p) => p.days.some(Boolean)) };
 }
 
+// A date cell: "27-Nov-26", "27 Nov 2026", "2026-11-27" or "27/11/2026" -> '2026-11-27'
+function cellDate(c) {
+  const v = String(c || '').trim().replace(/\s+/g, ' ');
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); // day first, as HR writes it
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = /^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3})[a-z]*\.?[\s-]+(\d{2}|\d{4})$/i.exec(v);
+  if (!m || !MONTHS[m[2].toLowerCase()]) return null;
+  const y = m[3].length === 2 ? '20' + m[3] : m[3];
+  return `${y}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+// The leave-list layout (see the top of this file), or null when the rows are not one.
+function readLeaveList(rows) {
+  const h = rows.findIndex((r) => r.some((c) => /^(emp(loyee)? ?)?(id|code|no\.?)$/i.test(c)) && r.some((c) => /^date$/i.test(c)));
+  if (h < 0) return null;
+  const head = rows[h];
+  const idCol = head.findIndex((c) => /^(emp(loyee)? ?)?(id|code|no\.?)$/i.test(c));
+  const nameCol = head.findIndex((c) => /name/i.test(c));
+  const dateCol = head.findIndex((c) => /^date$/i.test(c));
+  const typeCol = head.findIndex((c, i) => i !== idCol && /type|leave|code|status/i.test(c));
+  if (typeCol < 0) throw bad('The leave list has no "LEAVE TYPE" column.');
+  const entries = [];
+  for (const r of rows.slice(h + 1)) {
+    const code = String(r[idCol] || '').trim();
+    if (!code && !r[dateCol]) continue; // blank separator row
+    const date = cellDate(r[dateCol]);
+    if (!date) throw bad(`Row "${r.filter(Boolean).join(', ')}": "${r[dateCol] || ''}" is not a date.`);
+    entries.push({ code, name: nameCol >= 0 ? String(r[nameCol] || '').trim() : '', date, value: scheduleCode(r[typeCol], '') });
+  }
+  if (!entries.length) throw bad('The leave list has no rows.');
+  // Excel fill-down turns "1750" into 1751, 1752 … on the rows under it. One
+  // name whose IDs count up by one from its first ID is that: use the first.
+  const notes = [];
+  const byName = new Map();
+  for (const e of entries) {
+    const k = normName(e.name);
+    if (!k) continue;
+    if (!byName.has(k)) byName.set(k, []);
+    if (!byName.get(k).includes(e.code)) byName.get(k).push(e.code);
+  }
+  for (const [k, codes] of byName) {
+    if (codes.length < 2 || !codes.every((c) => /^\d+$/.test(c))) continue;
+    if (!codes.every((c, i) => +c === +codes[0] + i)) continue;
+    for (const e of entries) if (normName(e.name) === k) e.code = codes[0];
+    notes.push(`${entries.find((e) => normName(e.name) === k).name}: IDs ${codes[1]}${codes.length > 2 ? '–' + codes[codes.length - 1] : ''} look filled down from ${codes[0]} by Excel, so ${codes[0]} is used for every row.`);
+  }
+  const from = entries.reduce((a, e) => (e.date < a ? e.date : a), entries[0].date);
+  const to = entries.reduce((a, e) => (e.date > a ? e.date : a), entries[0].date);
+  const n = daysFrom(from, to) + 1;
+  if (n > 62) throw bad(`The leave list runs from ${from} to ${to}: one upload can cover at most 62 days.`);
+  const byCode = new Map();
+  for (const e of entries) {
+    const key = e.code.toLowerCase();
+    if (!byCode.has(key)) byCode.set(key, { code: e.code, name: e.name, days: Array(n).fill('') });
+    byCode.get(key).days[daysFrom(from, e.date)] = e.value || '?';
+  }
+  return { days: Array.from({ length: n }, (_, i) => +addDays(from, i).slice(8)), from, kind: 'list', notes, people: [...byCode.values()] };
+}
+const daysFrom = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
+
 // The sheet's day columns and employee rows.
 function readSheet(text) {
   const rows = parseCsv(text);
   const isDay = (c) => /^\d{1,2}$/.test(c || '') && +c >= 1 && +c <= 31;
   const h = rows.findIndex((r) => r.some((c) => /^(id|emp ?(id|code)|code)$/i.test(c)) && r.filter(isDay).length >= 1);
   if (h < 0) {
+    const list = readLeaveList(rows);
+    if (list) return list;
     const schedule = readSchedule(rows);
     if (schedule) return schedule;
-    throw bad('This does not look like the attendance sheet: no header row with "ID" and the day numbers (26, 27, …), and no dated schedule ("26th Nov 2026 …" with "CIS ID#" names) was found. Save the sheet as CSV and try again.');
+    throw bad('This does not look like the attendance sheet: no header row with "ID" and the day numbers (26, 27, …), no leave list ("EMP ID, NAME, DATE, LEAVE TYPE") and no dated schedule ("26th Nov 2026 …" with "CIS ID#" names) was found. Save the sheet as CSV and try again.');
   }
   const head = rows[h];
   const idCol = head.findIndex((c) => /^(id|emp ?(id|code)|code)$/i.test(c));
@@ -168,12 +236,12 @@ const bareCode = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=.)/, ''
 const nameWords = (s) => new Set(normName(s).split(' ').filter((w) => w.length > 2 && !/^(mrs|miss)$/.test(w)).map((w) => w.slice(0, 3)));
 
 async function buildPlan(body) {
-  const { days, people, from: sheetFrom } = readSheet(body.csv);
+  const { days, people, from: sheetFrom, kind, notes } = readSheet(body.csv);
   const today = localYmd(new Date());
   // a dated schedule says its own first day; a typed one must agree with it
   if (sheetFrom && body.from && body.from !== sheetFrom) throw bad(`This sheet starts on ${sheetFrom}, not ${body.from}.`);
   const from = sheetFrom || periodStart(days, body.from, today), to = addDays(from, days.length - 1);
-  const plan = { from, to, employees: 0, apply: [], missing: [], unknownCodes: [], unknownEmployees: [] };
+  const plan = { from, to, kind: kind || 'sheet', notes: notes || [], employees: 0, apply: [], missing: [], unknownCodes: [], unknownEmployees: [] };
 
   const [emps] = await pool.query(
     `SELECT e.id, e.employee_id AS code, e.full_name AS name, s.shift_end FROM employees e LEFT JOIN erp_employee_shifts s ON s.employee_id = e.id`);
@@ -211,7 +279,7 @@ async function buildPlan(body) {
 }
 
 async function withStatus(plan) {
-  const tag = tagOf(plan.from, plan.to);
+  const tag = tagOf(plan.from, plan.to, plan.kind);
   const [[l]] = await pool.query('SELECT COUNT(*) AS n FROM erp_leave_requests WHERE remarks = ?', [tag]);
   const [[w]] = await pool.query("SELECT COUNT(*) AS n FROM erp_attendance_logs WHERE source = 'manual-wfh' AND device_user_name = ?", [tag]);
   const [locked] = await pool.query('SELECT month_label FROM erp_payroll_runs WHERE from_date <= ? AND to_date >= ?', [plan.to, plan.from]);
@@ -231,7 +299,7 @@ router.post('/apply', route(async (req) => {
   if (!YMD.test((req.body || {}).from || '')) throw bad('from is required.');
   return withLock('attendance_sheet', async (conn) => {
     const plan = await buildPlan(req.body); // worked out again under the lock, so a double click adds nothing twice
-    const tag = tagOf(plan.from, plan.to);
+    const tag = tagOf(plan.from, plan.to, plan.kind);
     await conn.beginTransaction();
     try {
       // Consecutive days of the same leave are one leave request.
@@ -268,12 +336,13 @@ router.post('/apply', route(async (req) => {
   });
 }));
 
-// DELETE /api/attendance-sheet?from=&to= — takes back everything this period's import added.
+// DELETE /api/attendance-sheet?from=&to=&kind= — takes back everything this period's import added
+// (kind 'list' = a leave list's import, otherwise a sheet's).
 router.delete('/', route(async (req) => {
   const { from, to } = req.query;
   if (!YMD.test(from || '') || !YMD.test(to || '')) throw bad('from and to are required.');
   return withLock('attendance_sheet', async (conn) => {
-    const tag = tagOf(from, to);
+    const tag = tagOf(from, to, req.query.kind);
     await conn.beginTransaction();
     try {
       const [l] = await conn.query('DELETE FROM erp_leave_requests WHERE remarks = ?', [tag]);

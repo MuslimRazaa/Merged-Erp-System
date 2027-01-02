@@ -559,6 +559,13 @@ export function atsRender() {
           </button>
         </div>
       ) : null}
+      {p.notes && p.notes.length ? (
+        <div className="lerr" style={{ display: 'block', marginTop: '8px', background: 'var(--amber-t)', color: 'var(--amber)' }}>
+          {p.notes.map((n, i) => (
+            <div key={i}>{n}</div>
+          ))}
+        </div>
+      ) : null}
       {p.unknownEmployees.length ? (
         <div style={{ marginTop: '10px', fontSize: '12.5px' }}>
           <b>Employees not matched ({p.unknownEmployees.length})</b>
@@ -615,7 +622,7 @@ export async function atsUndo() {
   )
     return;
   await atsCall(async () => {
-    await api('/api/attendance-sheet?from=' + p.from + '&to=' + p.to, { method: 'DELETE' });
+    await api('/api/attendance-sheet?from=' + p.from + '&to=' + p.to + '&kind=' + (p.kind || 'sheet'), { method: 'DELETE' });
     toast('Removed.', 'ok');
     RPT_SUMMARY_KEY = null;
     return api('/api/attendance-sheet/preview', { method: 'POST', body: JSON.stringify({ csv: ATS.csv, from: p.from }) });
