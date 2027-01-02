@@ -100,6 +100,8 @@ function rangeParams(req) {
 // a day in timezones ahead of UTC (Pakistan Standard Time). mysql2 returns
 // DATE columns as real JS Date objects, not strings, so parseYMD branches.
 const parseYMD = (s) => (s instanceof Date ? new Date(s.getFullYear(), s.getMonth(), s.getDate()) : (() => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); })());
+// '003' and '3' are the same employee ID (the machine drops leading zeros)
+const bareEmpCode = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=.)/, '').toLowerCase();
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 /* ---------------- work day: which shift a punch belongs to ----------------
    A punch counts on the day its SHIFT started, not on the calendar date it happened on. Each employee's
@@ -232,13 +234,13 @@ router.post('/relink', requireHr, async (req, res) => {
   res.json({ ok: true, relinked: result.affectedRows });
 });
 
-// Attendance-machine outages — see erp_attendance_outages in migrate.js.
+// Attendance-machine outages / Work From Home periods — see erp_attendance_outages in migrate.js.
 // GET  /api/attendance/outages
-// POST /api/attendance/outages { from, to, location ('*' = all offices), reason }
+// POST /api/attendance/outages { from, to, location ('*' = all offices) | employees ('003, 43, …'), reason }
 // DELETE /api/attendance/outages/:id
 router.get('/outages', requireHr, async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT id, location, DATE_FORMAT(date_from, '%Y-%m-%d') AS dateFrom, DATE_FORMAT(date_to, '%Y-%m-%d') AS dateTo,
+    `SELECT id, location, employee_codes AS employeeCodes, DATE_FORMAT(date_from, '%Y-%m-%d') AS dateFrom, DATE_FORMAT(date_to, '%Y-%m-%d') AS dateTo,
             reason, created_by AS createdBy, created_at AS createdAt
      FROM erp_attendance_outages ORDER BY date_from DESC, id DESC`
   );
@@ -252,19 +254,29 @@ router.post('/outages', requireHr, async (req, res) => {
   if (!from || !to) return res.status(400).json({ error: 'From and To must be dates (YYYY-MM-DD).' });
   if (to < from) return res.status(400).json({ error: '"To" must not be before "From".' });
   if (daysBetween(from, to) > 92) return res.status(400).json({ error: 'One period can cover at most 93 days.' });
-  if (!location) return res.status(400).json({ error: 'Choose a location.' });
+  // chosen employees instead of an office: their IDs, matched like the machine does (leading zeros ignored)
+  const asked = [...new Set((Array.isArray(b.employees) ? b.employees : String(b.employees || '').split(/[\s,;]+/))
+    .map((c) => String(c).trim()).filter(Boolean))];
+  let codes = null, unknown = [];
+  if (asked.length) {
+    const [emps] = await pool.query('SELECT employee_id FROM employees');
+    const byBare = new Map(emps.map((e) => [bareEmpCode(e.employee_id), e.employee_id]));
+    codes = asked.map((c) => byBare.get(bareEmpCode(c))).filter(Boolean);
+    unknown = asked.filter((c) => !byBare.has(bareEmpCode(c)));
+    if (!codes.length) return res.status(400).json({ error: `None of these IDs is an employee in the ERP: ${unknown.join(', ')}.` });
+  } else if (!location) return res.status(400).json({ error: 'Choose a location or enter employee IDs.' });
   const [r] = await pool.query(
-    'INSERT INTO erp_attendance_outages (location, date_from, date_to, reason, created_by) VALUES (?,?,?,?,?)',
-    [location, from, to, reason, req.erpUser.employeeId]
+    'INSERT INTO erp_attendance_outages (location, employee_codes, date_from, date_to, reason, created_by) VALUES (?,?,?,?,?,?)',
+    [codes ? '' : location, codes ? codes.join(',') : null, from, to, reason, req.erpUser.employeeId]
   );
-  await audit(req.erpUser.employeeId, 'attendance-outage-added', `#${r.insertId} ${location} ${from}..${to}: ${reason}`);
-  res.status(201).json({ ok: true, id: r.insertId });
+  await audit(req.erpUser.employeeId, 'attendance-outage-added', `#${r.insertId} ${codes ? 'employees ' + codes.join(',') : location} ${from}..${to}: ${reason}`);
+  res.status(201).json({ ok: true, id: r.insertId, employees: codes ? codes.length : 0, unknown });
 });
 router.delete('/outages/:id', requireHr, async (req, res) => {
   const [rows] = await pool.query('SELECT location, date_from, date_to FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Not found.' });
   await pool.query('DELETE FROM erp_attendance_outages WHERE id = ?', [+req.params.id]);
-  await audit(req.erpUser.employeeId, 'attendance-outage-deleted', `#${req.params.id} ${rows[0].location} ${ymd(parseYMD(rows[0].date_from))}..${ymd(parseYMD(rows[0].date_to))}`);
+  await audit(req.erpUser.employeeId, 'attendance-outage-deleted', `#${req.params.id} ${rows[0].location || 'employees'} ${ymd(parseYMD(rows[0].date_from))}..${ymd(parseYMD(rows[0].date_to))}`);
   res.json({ ok: true });
 });
 
@@ -406,10 +418,11 @@ async function computeAttendanceRows(from, to, filter = {}) {
 
   // Attendance-machine outage periods touching the range (see migrate.js).
   const [outages] = await pool.query(
-    `SELECT location, DATE_FORMAT(date_from, '%Y-%m-%d') AS f, DATE_FORMAT(date_to, '%Y-%m-%d') AS t, reason
+    `SELECT location, employee_codes, DATE_FORMAT(date_from, '%Y-%m-%d') AS f, DATE_FORMAT(date_to, '%Y-%m-%d') AS t, reason
      FROM erp_attendance_outages WHERE date_from <= ? AND date_to >= ?`,
     [ymd(rangeTo), ymd(rangeFrom)]
   );
+  for (const o of outages) o.codes = o.employee_codes ? new Set(o.employee_codes.split(',').map(bareEmpCode)) : null;
 
   // Saturday weekly-off quota, per employee per month: a Saturday the
   // employee actually attended, that a leave already covers, or that a
@@ -454,7 +467,8 @@ async function computeAttendanceRows(from, to, filter = {}) {
   const outageOn = (emp, day) => {
     if (!outages.length || day > todayStr || !employedOn(emp, day)) return null;
     const loc = String(emp.location || '').trim().toLowerCase();
-    return outages.find((o) => day >= o.f && day <= o.t && (o.location === '*' || o.location.trim().toLowerCase() === loc)) || null;
+    return outages.find((o) => day >= o.f && day <= o.t && (o.codes ? o.codes.has(bareEmpCode(emp.emp_code))
+      : o.location === '*' || o.location.trim().toLowerCase() === loc)) || null;
   };
 
   const out = [];

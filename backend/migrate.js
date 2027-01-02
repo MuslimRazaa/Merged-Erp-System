@@ -165,6 +165,10 @@ async function migrate() {
       INDEX idx_att_outage_dates (date_from, date_to)
     )
   `);
+  // A period can cover chosen employees instead of an office: their IDs
+  // (employees.employee_id), comma separated. location is then ''.
+  try { await pool.query('ALTER TABLE erp_attendance_outages ADD COLUMN employee_codes TEXT NULL AFTER location'); }
+  catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   // The Karachi machine was out of order 4-17 Dec 2026. Added once, when the
   // table is first made, so deleting it in the app keeps it deleted.
   if (!outTbl.c) {

@@ -395,7 +395,7 @@ export async function attRelink() {
    Nothing is written per employee, so deleting a period undoes it. */
 let ATT_OUTAGE_LOCS = null;
 export async function attOutages() {
-  document.getElementById('attmodal-title').textContent = 'Attendance machine outages';
+  document.getElementById('attmodal-title').textContent = 'Work From Home periods (machine outages)';
   show(document.getElementById('attmodal-body'), <div className="empty">Loading…</div>);
   openModal('attmodal');
   let list;
@@ -413,9 +413,10 @@ export async function attOutages() {
     document.getElementById('attmodal-body'),
     <div>
       <div className="hint" style={{ marginBottom: '10px' }}>
-        While an office's attendance machine is out of order, its staff with no punch on a working day show as{' '}
-        <b>Work From Home</b> in the attendance report and count as <b>Present</b> in payroll. Leave, field jobs, holidays, weekly
-        offs and real punches are not changed, and nobody is counted before joining or after leaving. Deleting a period undoes it.
+        For an office whose attendance machine was out of order, or for chosen employees, a working day with no punch shows as{' '}
+        <b>Work From Home</b> in the attendance report and counts as <b>Present</b> in payroll. Leave, field jobs, holidays,
+        weekly offs and real punches are not changed, and nobody is counted before joining or after leaving. Deleting a period
+        undoes it.
       </div>
       <div className="tblwrap">
         <table>
@@ -423,7 +424,7 @@ export async function attOutages() {
             <tr>
               <th>From</th>
               <th>To</th>
-              <th>Location</th>
+              <th>Applies to</th>
               <th>Reason</th>
               <th>Added by</th>
               <th />
@@ -435,7 +436,13 @@ export async function attOutages() {
                 <tr key={o.id}>
                   <td style={{ whiteSpace: 'nowrap' }}>{o.dateFrom}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{o.dateTo}</td>
-                  <td>{o.location === '*' ? 'All offices' : o.location}</td>
+                  <td>
+                    {o.employeeCodes
+                      ? 'Employees: ' + o.employeeCodes.split(',').join(', ')
+                      : o.location === '*'
+                        ? 'All offices'
+                        : o.location}
+                  </td>
                   <td>{o.reason}</td>
                   <td>{o.createdBy || ''}</td>
                   <td>
@@ -465,15 +472,26 @@ export async function attOutages() {
           <input type="date" id="ao-to" />
         </div>
         <div className="field">
-          <label>Location</label>
-          <select id="ao-loc" defaultValue={locs.includes('Karachi') ? 'Karachi' : locs[0]}>
+          <label>Applies to</label>
+          <select
+            id="ao-loc"
+            defaultValue={locs.includes('Karachi') ? 'Karachi' : locs[0]}
+            onChange={(e) => {
+              document.getElementById('ao-emps-f').style.display = e.target.value === '@' ? '' : 'none';
+            }}
+          >
             {locs.map((l) => (
               <option key={l} value={l}>
                 {l}
               </option>
             ))}
             <option value="*">All offices</option>
+            <option value="@">Chosen employees (IDs)…</option>
           </select>
+        </div>
+        <div className="field" id="ao-emps-f" style={{ display: 'none', flex: '1 1 100%' }}>
+          <label>Employee IDs (comma, space or one per line)</label>
+          <textarea id="ao-emps" rows={3} placeholder="003, 43, 663, 664" style={{ width: '100%' }} />
         </div>
         <div className="field" style={{ flex: '1', minWidth: '200px' }}>
           <label>Reason</label>
@@ -496,13 +514,24 @@ export async function attOutageAdd() {
   const v = (id) => (document.getElementById(id) || {}).value || '';
   const from = v('ao-from'),
     to = v('ao-to'),
-    location = v('ao-loc'),
+    pick = v('ao-loc'),
+    employees = pick === '@' ? v('ao-emps').trim() : '',
+    location = pick === '@' ? '' : pick,
     reason = v('ao-reason').trim();
   if (!from || !to) return toast('Choose the From and To dates.', 'err');
   if (to < from) return toast('"To" must not be before "From".', 'err');
+  if (pick === '@' && !employees) return toast('Enter the employee IDs.', 'err');
   try {
-    await api('/api/attendance/outages', { method: 'POST', body: JSON.stringify({ from, to, location, reason }) });
-    toast('Outage period added. Staff with no punch on those days now count as Work From Home.', 'ok');
+    const r = await api('/api/attendance/outages', {
+      method: 'POST',
+      body: JSON.stringify({ from, to, location, employees, reason }),
+    });
+    toast(
+      (r.employees ? r.employees + ' employee(s) added. ' : 'Period added. ') +
+        'No-punch working days in it now count as Work From Home.' +
+        (r.unknown && r.unknown.length ? ' Not in the ERP, skipped: ' + r.unknown.join(', ') : ''),
+      r.unknown && r.unknown.length ? 'info' : 'ok',
+    );
     attOutageRefresh();
   } catch (e) {
     toast(e.message, 'err');
